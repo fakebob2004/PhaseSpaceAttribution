@@ -5,6 +5,10 @@
 > **共享云端文献总目录入口（只读派生视图）**
 > - [Google Drive 网页文献总目录入口](https://drive.google.com/file/d/12GnvBMggPzEjYPPgP4vdV0g2I2BhezO1/view)
 > - [Google Drive 文献索引文件夹](https://drive.google.com/drive/folders/1hsj_nBkUhsKZRnjk7vbiXUTrxzgrWf1F)
+>
+> **完整 DeepResearch 查新与研究缝隙调研原文（已收入本仓库）**
+> - [受控电网先验下的单端突变反事实反演：历史查新与跨领域方法论研究](deep_research/COUNTERFACTUAL_INVERSION_AND_CROSS_DOMAIN_LITERATURE_REVIEW.md)
+> - [IBR 空间布点对短路故障特征、距离/远后备保护与单端可辨识性的影响：严格查新与 Research Gap 裁定](deep_research/IBR_SPATIAL_PLACEMENT_LITERATURE_REVIEW.md)
 
 ---
 

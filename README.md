@@ -13,7 +13,7 @@
 
 传统电能质量扰动（PQD）的二维延迟相图 $[x(t), x(t-\tau)]$ 或单条轨迹上的经典 Takens / Grassberger–Procaccia (GP) / Cao (1997) 嵌入方法，直接搬到电网暂态时会遭遇三重理论障碍：
 1. **分段切换向量场（Switched DAE）而非单一自治吸引子**：每次拓扑跳变对应向量场 $f_0 \to f_{\sigma}$ 的结构切换，不同算例不共享同一套常参数自治流；
-2. **60 Hz 基波载波极限环主导的虚假维数饱和**：直接在原始三相波形上算 GP / Cao，关联维数会被工频正弦载波迅速锁死在 $D_2 \approx 1\text{–}2$，掩盖机电/电磁慢流形差异；
+2. **工频载波引起的跨尺度各向异性、初相角 $S^1$ 冗余与长窗维数偏置**：在大扰动短窗（$T \lesssim 100\text{ ms}$）下，非周期直流与高频暂态能量可观，并非完全被 60 Hz 淹没；真正破坏原始三相波形直接嵌入的是：(i) 载波与机电慢动态切速度比 $\omega_0 \tau_{\text{em}} / (\Delta A / A) \gg 1$ 导致的均匀延迟尺度撕裂与频闪混叠，(ii) 跨算例随机故障初相角 $\phi_0$ 引入的 $S^1$ 冗余距离，以及 (iii) 随观测窗拉长（$T \gg \tau_{\text{dc}}$）或在远端浅跌落双胞胎工况中渐近显现的 $D_2 \to 1\text{–}2$ 载波偏置；
 3. **几何重构饱和 $\neq$ 故障判别可辨识**：即便延迟坐标对未来波形预测不再提供新增信息（$\Delta I_{\text{pred}} \to 0$），最坏工况下的两类轨迹集合仍可能在单端观测零空间中发生重叠（**物理双胞胎 / Physical Twins**）。
 
 本仓库将非线性动力学重构、信息论与混杂控制理论中的有限时间模型证伪结合起来，统一求解随保护等待时间 $T$ 演化的**三维可辨识性函数族**：
@@ -44,7 +44,10 @@ PhaseSpaceAttribution/
 ├── pyproject.toml
 ├── docs/
 │   ├── LITERATURE_AND_BASELINES.md      # 核心理论文献、竞争基线论文对照表与 Google Drive PDF 链接
-│   └── METHODOLOGY_AND_EXPERIMENTS.md   # 三层实验设计、数学定义与小组分工建议
+│   ├── METHODOLOGY_AND_EXPERIMENTS.md   # 三层实验设计、数学定义与小组分工建议
+│   └── deep_research/                   # 完整 DeepResearch 查新与研究缝隙调研原文
+│       ├── COUNTERFACTUAL_INVERSION_AND_CROSS_DOMAIN_LITERATURE_REVIEW.md
+│       └── IBR_SPATIAL_PLACEMENT_LITERATURE_REVIEW.md
 ├── src/
 │   └── phase_space_attribution/
 │       ├── __init__.py
@@ -89,3 +92,6 @@ PYTHONPATH=src python3 scripts/run_demo_triad.py
 
 - **[文献清单、竞争基线与 Google Drive 原文链接](docs/LITERATURE_AND_BASELINES.md)**：汇总最近两轮查新与物理选型文献（非线性相空间重构、HAVOK/DynamoPMU、混杂切换 DAE 可观测性与 $T$-可区分性、Zone-3 远后备保护、IBR 故障特性与空间压力布点）。
 - **[理论方法与实验分工说明](docs/METHODOLOGY_AND_EXPERIMENTS.md)**：详细说明 $(M^*(T), I(q; Y_{0:T}), \delta(T))$ 的数学修正、三组核心实验（静态电网双胞胎、感应电机失速鞍结分岔、GFL/GFM 新能源限流饱和）以及两位小组成员的模块化分工接口。
+- **完整 DeepResearch 调研全文**：
+  - [受控电网先验下的单端突变反事实反演：历史查新与跨领域方法论研究](docs/deep_research/COUNTERFACTUAL_INVERSION_AND_CROSS_DOMAIN_LITERATURE_REVIEW.md)
+  - [IBR 空间布点对短路故障特征、距离/远后备保护与单端可辨识性的影响：严格查新与 Research Gap 裁定](docs/deep_research/IBR_SPATIAL_PLACEMENT_LITERATURE_REVIEW.md)

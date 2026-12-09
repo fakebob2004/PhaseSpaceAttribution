@@ -1,0 +1,30 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+
+# Local virtual environments
+.venv/
+venv/
+ENV/
+
+# macOS / OS metadata
+.DS_Store
+._*
+
+# Large simulation waveforms & local experiment outputs (keep external)
+data/*.npz
+data/*.mat
+data/*.h5
+data/*.hdf5
+data/*.csv
+outputs/
+*.slxc
+*.autosave
+slprj/

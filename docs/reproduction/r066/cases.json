@@ -1,0 +1,3817 @@
+{
+  "cases": {
+    "emt_04_80": {
+      "waveform": "emt_04_80.npz",
+      "sha256": "fdb879229a108c35e92fa8e961c10959c1eac969fe275cc1345ff0cb3289151a",
+      "source_sha256": "de15de8d4a8009f0cade3a6ca553edf8ab19f2f039c5da90002d481c5c683601",
+      "specs": {
+        "case": {
+          "case_id": "emt_04_80",
+          "corridor": [
+            15,
+            16
+          ],
+          "dt": 2e-05,
+          "family": "cleared_fault",
+          "fault_times_s": [
+            0.13474
+          ],
+          "fault_type": "AG",
+          "fraction": 0.25,
+          "mode": "switching",
+          "mother_id": "emt_04_80",
+          "ohms": 100.0,
+          "operating_changes": {
+            "redispatch_mw": {
+              "35": 705.0,
+              "37": 485.0
+            }
+          },
+          "operating_point": "op004",
+          "prefix_s": 0.4,
+          "single_pole": false,
+          "split": "test",
+          "stop_s": 1.0,
+          "study_corridor": [
+            15,
+            16
+          ],
+          "target_buses": [
+            15,
+            16
+          ],
+          "terminal_switches": [
+            {
+              "bus": 15,
+              "initial_state": "closed",
+              "phases": [
+                1,
+                1,
+                1
+              ],
+              "times_s": [
+                0.23974
+              ]
+            },
+            {
+              "bus": 16,
+              "initial_state": "closed",
+              "phases": [
+                1,
+                1,
+                1
+              ],
+              "times_s": [
+                0.26474000000000003
+              ]
+            }
+          ],
+          "tf_native": 1.0
+        },
+        "native_spec": {
+          "case_id": "emt_04_80_overnight_native",
+          "corridor": [
+            15,
+            16
+          ],
+          "dt": 2e-05,
+          "family": "cleared_fault",
+          "fault_times_s": [
+            0.53474
+          ],
+          "fault_type": "AG",
+          "fraction": 0.25,
+          "mode": "switching",
+          "mother_id": "emt_04_80",
+          "ohms": 100.0,
+          "operating_changes": {
+            "redispatch_mw": {
+              "35": 705.0,
+              "37": 485.0
+            }
+          },
+          "operating_point": "op004",
+          "prefix_s": 0.4,
+          "single_pole": false,
+          "split": "test",
+          "stop_s": 1.0,
+          "study_corridor": [
+            15,
+            16
+          ],
+          "target_buses": [
+            15,
+            16
+          ],
+          "terminal_switches": [
+            {
+              "bus": 15,
+              "initial_state": "closed",
+              "phases": [
+                1,
+                1,
+                1
+              ],
+              "times_s": [
+                0.6397400000000001
+              ]
+            },
+            {
+              "bus": 16,
+              "initial_state": "closed",
+              "phases": [
+                1,
+                1,
+                1
+              ],
+              "times_s": [
+                0.6647400000000001
+              ]
+            }
+          ],
+          "tf_native": 1.0
+        }
+      },
+      "events": [
+        {
+          "kind": "fault_inception",
+          "native_s": 0.13476,
+          "native_sample": 6738,
+          "nature": "AG",
+          "sample": 17112.32
+        },
+        {
+          "kind": "fault_clear_complete",
+          "native_s": 0.27186,
+          "native_sample": 13593,
+          "nature": "AG",
+          "sample": 21499.52
+        }
+      ],
+      "clock": {
+        "adc_hz": 32000,
+        "event_samples": 32000,
+        "filter_fir_coeff_sha256": "201f57f08ce91d790585d81f3222a79d798d39aa964db5067c5b2abecb42031d",
+        "filter_group_delay_s": 0.0015625,
+        "filter_up_down": [
+          16,
+          25
+        ],
+        "label_clock": "native electrical sample converted fractionally without FIR delay",
+        "native_endpoint_in_physical_qa_only": true,
+        "native_hz": 50000,
+        "prefix_samples": 12800
+      },
+      "original_native_labels": [
+        {
+          "kind": "fault_inception",
+          "native_s": 0.13476,
+          "native_sample": 6738,
+          "nature": "AG",
+          "sample": 17112.32
+        },
+        {
+          "kind": "fault_clear_complete",
+          "native_s": 0.27325999999999995,
+          "native_sample": 13663,
+          "nature": "AG",
+          "sample": 21544.32
+        }
+      ],
+      "ports": [
+        {
+          "bus": 6,
+          "current_base_rms_a": 167.347904112935,
+          "id": "B6_to_B11",
+          "in_service": true,
+          "key": "B6_to_B11",
+          "line_distance_hops": 5,
+          "remote_bus": 11,
+          "role": "L3+",
+          "voltage_base_rms_ln_v": 199185.8428704209
+        }
+      ],
+      "phasor_reference": [
+        {
+          "event_index": 0,
+          "port": "B6_to_B11",
+          "post_last_sample": 18722,
+          "v_pre_seq": [
+            [
+              0.9893239589498133,
+              -3.00514508527376e-18
+            ],
+            [
+              2.9937017230546042e-06,
+              1.3514071128866957e-06
+            ],
+            [
+              5.009613591503552e-10,
+              1.0725652107694706e-09
+            ]
+          ],
+          "i_pre_seq": [
+            [
+              -3.5473913126988483,
+              0.5772139458777535
+            ],
+            [
+              -1.1919147856813409e-05,
+              -4.6538736447127114e-06
+            ],
+            [
+              1.5855623368512677e-09,
+              -7.205273383080816e-09
+            ]
+          ],
+          "v_post_seq": [
+            [
+              0.9774540572681244,
+              -0.01900843885551525
+            ],
+            [
+              -0.010972816175053733,
+              -0.01738678518957264
+            ],
+            [
+              -0.00014561112795692717,
+              -0.0011232805356729987
+            ]
+          ],
+          "i_post_seq": [
+            [
+              -3.2792990286325687,
+              0.5454987915388768
+            ],
+            [
+              0.25722800585818606,
+              -0.03570955045030058
+            ],
+            [
+              0.03315544286601655,
+              -0.0008157264685828946
+            ]
+          ],
+          "delta_v_seq": [
+            [
+              -0.011869901681688888,
+              -0.019008438855515248
+            ],
+            [
+              -0.010975809876776788,
+              -0.017388136596685526
+            ],
+            [
+              -0.00014561162891828632,
+              -0.0011232816082382094
+            ]
+          ],
+          "delta_i_seq": [
+            [
+              0.2680922840662796,
+              -0.03171515433887673
+            ],
+            [
+              0.25723992500604287,
+              -0.03570489657665587
+            ],
+            [
+              0.033155441280454216,
+              -0.0008157192633095116
+            ]
+          ],
+          "positive_energy_fraction_current": 0.99315610820123,
+          "B0_R066_row": {
+            "case_id": "emt_04_80",
+            "regime": "S",
+            "subtype": "synchronous",
+            "ibr_bus": "none",
+            "family": "cleared_fault",
+            "split": "test",
+            "ev_idx": 0,
+            "ev_kind": "fault_inception",
+            "event_sample": 17112.32,
+            "common_support_end_sample": 18722,
+            "y_true": true,
+            "y_pred": true,
+            "fault_type": "AG",
+            "ohms": 100.0,
+            "subclass": "AG_high_Rf",
+            "nonphysical": null,
+            "role": "L3+",
+            "port_id": "B6_to_B11",
+            "e_clear_abc": 1.3245531519464953,
+            "e_fault_abc": 0.6291354085290034,
+            "e_fault_passive": 0.0015096784891448871,
+            "e_healthy_min": 0.033233911042534946,
+            "u_appear": 0.9615656506172732,
+            "y_norm": 0.27089027133559146,
+            "dv_radial_pu": -0.0119979927447517,
+            "negative_increment_pu": [
+              0.02056248274786256,
+              0.25970602352788097
+            ],
+            "negative_increment_power_pu": [
+              -0.002202574890737224,
+              -0.004864813110621567
+            ],
+            "best_healthy_kind": "line_open_scaled",
+            "sym_margin": -0.5959014974864685,
+            "fault_score": 1.9600559721281283,
+            "ray_only_margin": 0.002450562087764601,
+            "no_dict_score": 0.9915606324791524,
+            "has_planned_outage": false,
+            "has_redispatch": false,
+            "error_bucket": "OK",
+            "r065_context": "native",
+            "r065": {
+              "2161": {
+                "fault": true,
+                "confidence": 0.9821699261665344,
+                "time_error_ms": -0.7010536587238221,
+                "fault_peak_outside_collar": false,
+                "healthy_peak_in_collar": false
+              },
+              "2162": {
+                "fault": true,
+                "confidence": 0.9248297214508057,
+                "time_error_ms": -0.807277059406033,
+                "fault_peak_outside_collar": false,
+                "healthy_peak_in_collar": false
+              },
+              "2163": {
+                "fault": true,
+                "confidence": 0.6558857560157776,
+                "time_error_ms": -1.05326155781745,
+                "fault_peak_outside_collar": false,
+                "healthy_peak_in_collar": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "emt_05_117": {
+      "waveform": "emt_05_117.npz",
+      "sha256": "22ad3163348b91c90425a26e2ac09d8c904b2aee1963b4f8d110e3da3ddcb01d",
+      "source_sha256": "d5b0e2e097328602045447aa61e2ddae8dc252cab946d75bb95f8cc848fc4476",
+      "specs": {
+        "original_case": {
+          "case_id": "emt_05_117",
+          "corridor": [
+            14,
+            15
+          ],
+          "device_switches": [
+            {
+              "bus": 33,
+              "initial_state": "closed",
+              "kind": "generator",
+              "times_s": [
+                0.14534000000000002
+              ]
+            }
+          ],
+          "dt": 2e-05,
+          "event_time_s": 0.14534000000000002,
+          "family": "healthy_switch",
+          "mode": "switching",
+          "mother_id": "emt_05_117",
+          "operating_changes": {
+            "redispatch_mw": {
+              "35": 705.0,
+              "37": 485.0
+            }
+          },
+          "operating_point": "op004",
+          "operation": "gen_trip",
+          "prefix_s": 0.4,
+          "split": "test",
+          "stop_s": 1.0,
+          "study_corridor": [
+            14,
+            15
+          ],
+          "target_buses": [
+            19
+          ],
+          "tf_native": 1.0
+        },
+        "qualification_case": {
+          "case_id": "emt_05_117",
+          "corridor": [
+            14,
+            15
+          ],
+          "device_switches": [
+            {
+              "bus": 33,
+              "initial_state": "closed",
+              "kind": "generator",
+              "times_s": [
+                0.14534000000000002
+              ]
+            }
+          ],
+          "dt": 2e-05,
+          "event_time_s": 0.14534000000000002,
+          "family": "healthy_switch",
+          "mode": "switching",
+          "mother_id": "emt_05_117",
+          "operating_changes": {
+            "redispatch_mw": {
+              "35": 705.0,
+              "37": 485.0
+            }
+          },
+          "operating_point": "op004",
+          "operation": "gen_trip",
+          "prefix_s": 0.4,
+          "split": "test",
+          "stop_s": 1.0,
+          "study_corridor": [
+            14,
+            15
+          ],
+          "target_buses": [
+            19
+          ],
+          "tf_native": 1.0
+        },
+        "restart_spec": {
+          "case_id": "emt_05_117_highside_resumed",
+          "corridor": [
+            14,
+            15
+          ],
+          "device_switches": [
+            {
+              "bus": 33,
+              "initial_state": "closed",
+              "kind": "generator",
+              "times_s": [
+                0.54534
+              ]
+            }
+          ],
+          "dt": 2e-05,
+          "event_time_s": 0.14534000000000002,
+          "family": "healthy_switch",
+          "mode": "switching",
+          "mother_id": "emt_05_117",
+          "operating_changes": {
+            "redispatch_mw": {
+              "35": 705.0,
+              "37": 485.0
+            }
+          },
+          "operating_point": "op004",
+          "operation": "gen_trip",
+          "prefix_s": 0.4,
+          "split": "test",
+          "stop_s": 1.0,
+          "study_corridor": [
+            14,
+            15
+          ],
+          "target_buses": [
+            19
+          ],
+          "tf_native": 1.0
+        }
+      },
+      "events": [
+        {
+          "kind": "healthy_switch",
+          "native_s": 0.14642,
+          "native_sample": 7321,
+          "nature": "healthy_load_gen",
+          "sample": 17485.440000000002
+        }
+      ],
+      "clock": {
+        "adc_hz": 32000,
+        "event_samples": 32000,
+        "native_hz": 50000,
+        "prefix_samples": 12800
+      },
+      "original_native_labels": [
+        {
+          "kind": "healthy_switch",
+          "native_s": 0.14642,
+          "native_sample": 7321,
+          "nature": "healthy_load_gen",
+          "sample": 17485.440000000002
+        }
+      ],
+      "ports": [
+        {
+          "bus": 6,
+          "current_base_rms_a": 167.347904112935,
+          "id": "B6_to_B11",
+          "in_service": true,
+          "key": "B6_to_B11",
+          "line_distance_hops": 7,
+          "remote_bus": 11,
+          "role": "L3+",
+          "voltage_base_rms_ln_v": 199185.8428704209
+        }
+      ],
+      "phasor_reference": [
+        {
+          "event_index": 0,
+          "port": "B6_to_B11",
+          "post_last_sample": 19095,
+          "v_pre_seq": [
+            [
+              0.9893238143602743,
+              9.519466315962823e-17
+            ],
+            [
+              -1.7632056564199747e-06,
+              -3.0366098325830945e-06
+            ],
+            [
+              1.7010659068188358e-09,
+              -1.5928799475812223e-09
+            ]
+          ],
+          "i_pre_seq": [
+            [
+              -3.54740958967629,
+              0.577225093131823
+            ],
+            [
+              6.900871673465717e-06,
+              1.1340167728049402e-05
+            ],
+            [
+              -3.738399017535232e-09,
+              -3.9238721403831915e-09
+            ]
+          ],
+          "v_post_seq": [
+            [
+              0.9734416070127843,
+              -0.023178797135332916
+            ],
+            [
+              -4.743577686077267e-05,
+              -0.0001845492487627226
+            ],
+            [
+              8.592332353130178e-05,
+              -9.819425329458902e-06
+            ]
+          ],
+          "i_post_seq": [
+            [
+              -3.2788680070541076,
+              0.5425967873686025
+            ],
+            [
+              -0.0009053284646450882,
+              0.0009523817813960894
+            ],
+            [
+              7.037497929873859e-05,
+              1.9656779684875026e-05
+            ]
+          ],
+          "delta_v_seq": [
+            [
+              -0.01588220734749002,
+              -0.02317879713533301
+            ],
+            [
+              -4.567257120435269e-05,
+              -0.0001815126389301395
+            ],
+            [
+              8.592162246539496e-05,
+              -9.81783244951132e-06
+            ]
+          ],
+          "delta_i_seq": [
+            [
+              0.2685415826221824,
+              -0.03462830576322051
+            ],
+            [
+              -0.0009122293363185539,
+              0.00094104161366804
+            ],
+            [
+              7.037871769775613e-05,
+              1.966070355701541e-05
+            ]
+          ],
+          "positive_energy_fraction_current": 0.9893459240313338,
+          "B0_R066_row": {
+            "case_id": "emt_05_117",
+            "regime": "S",
+            "subtype": "synchronous",
+            "ibr_bus": "none",
+            "family": "healthy_switch",
+            "split": "test",
+            "ev_idx": 0,
+            "ev_kind": "healthy_switch",
+            "event_sample": 17485.440000000002,
+            "common_support_end_sample": 19095,
+            "y_true": false,
+            "y_pred": false,
+            "fault_type": null,
+            "ohms": null,
+            "subclass": "healthy_load_gen",
+            "nonphysical": null,
+            "role": "L3+",
+            "port_id": "B6_to_B11",
+            "e_clear_abc": 1.3207668167003466,
+            "e_fault_abc": 0.6213507511177234,
+            "e_fault_passive": 0.0038459377715657234,
+            "e_healthy_min": 0.03029752673414791,
+            "u_appear": 0.006632962845560184,
+            "y_norm": 0.2722190336918547,
+            "dv_radial_pu": -0.01605359854575008,
+            "negative_increment_pu": [
+              0.00018717056887181772,
+              0.0013106188159396834
+            ],
+            "negative_increment_power_pu": [
+              -1.2914708732225422e-07,
+              2.08560944251183e-07
+            ],
+            "best_healthy_kind": "line_open_scaled",
+            "sym_margin": -0.5910532243835755,
+            "fault_score": -1.1337547266190224,
+            "ray_only_margin": 0.000572477819291174,
+            "no_dict_score": 0.046766959209935385,
+            "has_planned_outage": false,
+            "has_redispatch": false,
+            "error_bucket": "OK",
+            "r065_context": "native",
+            "r065": {
+              "2161": {
+                "fault": false,
+                "confidence": 0.016938891261816025,
+                "time_error_ms": null,
+                "fault_peak_outside_collar": false,
+                "healthy_peak_in_collar": true
+              },
+              "2162": {
+                "fault": false,
+                "confidence": 0.005060194991528988,
+                "time_error_ms": null,
+                "fault_peak_outside_collar": false,
+                "healthy_peak_in_collar": true
+              },
+              "2163": {
+                "fault": false,
+                "confidence": 4.9731745093595237e-05,
+                "time_error_ms": null,
+                "fault_peak_outside_collar": false,
+                "healthy_peak_in_collar": true
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ibrmot_c_002": {
+      "waveform": "ibrmot_c_002.npz",
+      "sha256": "f860a7f969f75fe697d3744636a197fd5869089b20d721c6c57d1722742dde0b",
+      "source_sha256": "5fb287e2e5671f92eeba80183add2ba9a69d7250ee2df5b816b3a97b0e520f32",
+      "specs": {
+        "campaign_case": {
+          "case_id": "ibrmot_c_002",
+          "corridor": [
+            3,
+            4
+          ],
+          "dt": 2e-05,
+          "family": "cleared_fault",
+          "family_id": "line:3-4",
+          "fault_point_family": "line:3-4:0.40",
+          "fault_times_s": [
+            0.20042000000000001
+          ],
+          "fault_type": "ABC",
+          "fraction": 0.4,
+          "ibr_control": "GFL+GFM_DVI",
+          "ibr_plants": [
+            {
+              "alpha": 1.0,
+              "gen_bus": 38,
+              "limiter_mode": "dynamic_vi",
+              "mode": "gfm_c1",
+              "neg_seq_mode": "suppress"
+            },
+            {
+              "alpha": 1.0,
+              "gen_bus": 35,
+              "limiter_mode": "dynamic_vi",
+              "mode": "gfl_tb736",
+              "neg_seq_mode": "suppress"
+            }
+          ],
+          "inspection_buses": [
+            3,
+            4,
+            8,
+            15,
+            16,
+            20,
+            25,
+            26
+          ],
+          "mode": "switching",
+          "mother_id": "ibrmot_c_002",
+          "motor_loads": {
+            "H_s": 0.35,
+            "buses": [
+              3,
+              4,
+              8,
+              15,
+              16,
+              20,
+              25,
+              26
+            ],
+            "gamma": 0.55,
+            "torque_mode": "quadratic",
+            "uv_shed": {
+              "delay_s": 0.15,
+              "enabled": false,
+              "v_pickup_pu": 0.78
+            }
+          },
+          "ohms": 0.05,
+          "operating_changes": {},
+          "operating_point": "tb736_base",
+          "prefix_s": 0.0,
+          "regime": "C",
+          "split": "train",
+          "stop_s": 1.2,
+          "study_corridor": [
+            3,
+            4
+          ],
+          "subtype": "slow_clear_stall_fidvr",
+          "target_buses": [
+            3,
+            4
+          ],
+          "terminal_switches": [
+            {
+              "bus": 3,
+              "initial_state": "closed",
+              "phases": [
+                1,
+                1,
+                1
+              ],
+              "times_s": [
+                0.42042
+              ]
+            },
+            {
+              "bus": 4,
+              "initial_state": "closed",
+              "phases": [
+                1,
+                1,
+                1
+              ],
+              "times_s": [
+                0.42042
+              ]
+            }
+          ],
+          "warm_s": 0.1
+        }
+      },
+      "events": [
+        {
+          "kind": "fault_inception",
+          "native_s": 0.20044000000000003,
+          "native_sample": 10022,
+          "nature": "ABC",
+          "sample": 6414.080000000002
+        },
+        {
+          "kind": "fault_clear_complete",
+          "native_s": 0.42556000000000005,
+          "native_sample": 21278,
+          "nature": "ABC",
+          "sample": 13617.92
+        }
+      ],
+      "clock": {
+        "adc_hz": 32000,
+        "group_delay_s": 0.0015625
+      },
+      "original_native_labels": null,
+      "ports": [
+        {
+          "bus": 18,
+          "id": "B18_to_B3",
+          "in_service": true,
+          "key": "B18_to_B3",
+          "line_distance_hops": 1,
+          "remote_bus": 3,
+          "role": "L1-Fwd"
+        }
+      ],
+      "phasor_reference": [
+        {
+          "event_index": 0,
+          "port": "B18_to_B3",
+          "post_last_sample": 8024,
+          "v_pre_seq": [
+            [
+              1.0143466701382204,
+              2.8414204715167333e-17
+            ],
+            [
+              -1.287520158175066e-06,
+              6.176169538642151e-06
+            ],
+            [
+              3.530215719162149e-11,
+              2.2752632045083673e-10
+            ]
+          ],
+          "i_pre_seq": [
+            [
+              0.4291972238308876,
+              0.20875486308536073
+            ],
+            [
+              -5.163636864558054e-06,
+              6.865536762157142e-06
+            ],
+            [
+              4.968450593336556e-10,
+              -6.95355922981766e-11
+            ]
+          ],
+          "v_post_seq": [
+            [
+              0.472280406519753,
+              0.05931570807655755
+            ],
+            [
+              -0.003758717725277904,
+              0.0020759946177980773
+            ],
+            [
+              -4.3180674623012465e-10,
+              8.690469241925905e-11
+            ]
+          ],
+          "i_post_seq": [
+            [
+              3.725161157645037,
+              -11.91603842653016
+            ],
+            [
+              0.01059567718313037,
+              -0.10399766360507821
+            ],
+            [
+              -1.0382819040720353e-09,
+              3.3437329115870023e-08
+            ]
+          ],
+          "delta_v_seq": [
+            [
+              -0.5420662636184674,
+              0.05931570807655752
+            ],
+            [
+              -0.003757430205119729,
+              0.002069818448259435
+            ],
+            [
+              -4.671089034217461e-10,
+              -1.4062162803157768e-10
+            ]
+          ],
+          "delta_i_seq": [
+            [
+              3.2959639338141495,
+              -12.124793289615521
+            ],
+            [
+              0.010600840819994928,
+              -0.10400452914184037
+            ],
+            [
+              -1.5351269634056907e-09,
+              3.35068647081682e-08
+            ]
+          ],
+          "positive_energy_fraction_current": 0.9981200502035555,
+          "B0_R066_row": {
+            "case_id": "ibrmot_c_002",
+            "regime": "C",
+            "subtype": "slow_clear_stall_fidvr",
+            "ibr_bus": "B35+B38",
+            "family": "cleared_fault",
+            "split": "train",
+            "ev_idx": 0,
+            "ev_kind": "fault_inception",
+            "event_sample": 6414.080000000002,
+            "common_support_end_sample": 8024,
+            "y_true": true,
+            "y_pred": false,
+            "fault_type": "ABC",
+            "ohms": 0.05,
+            "subclass": "ABC_0.05-1ohm",
+            "nonphysical": null,
+            "role": "L1-Fwd",
+            "port_id": "B18_to_B3",
+            "e_clear_abc": 0.0954652319850173,
+            "e_fault_abc": 0.13247303518733677,
+            "e_fault_passive": 0.029411691345188916,
+            "e_healthy_min": 0.8075787868364687,
+            "u_appear": 0.008319008700565615,
+            "y_norm": 12.57661897157925,
+            "dv_radial_pu": -0.5343994115390576,
+            "negative_increment_pu": [
+              0.004289805374967631,
+              0.10454338768237231
+            ],
+            "negative_increment_power_pu": [
+              -0.00025510241261703234,
+              -0.0003688479433705189
+            ],
+            "best_healthy_kind": "line_close",
+            "sym_margin": 0.6751057516491319,
+            "fault_score": 0.6566018500479721,
+            "ray_only_margin": 0.000838105672848369,
+            "no_dict_score": 1.3443175375482095,
+            "has_planned_outage": false,
+            "has_redispatch": false,
+            "error_bucket": "FN_sym_collinear_with_line_close",
+            "r065_context": "prefault_harmonic_extension",
+            "r065": {
+              "2161": {
+                "fault": true,
+                "confidence": 0.963049054145813,
+                "time_error_ms": 0.12514403223985937,
+                "fault_peak_outside_collar": false,
+                "healthy_peak_in_collar": false
+              },
+              "2162": {
+                "fault": true,
+                "confidence": 0.9896251559257507,
+                "time_error_ms": -0.1707094335556576,
+                "fault_peak_outside_collar": false,
+                "healthy_peak_in_collar": false
+              },
+              "2163": {
+                "fault": true,
+                "confidence": 0.985680341720581,
+                "time_error_ms": -0.24439712107187006,
+                "fault_peak_outside_collar": false,
+                "healthy_peak_in_collar": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ibrmot_a_115": {
+      "waveform": "ibrmot_a_115.npz",
+      "sha256": "56762c8ec607a45d7a948dc937c56e1462d8601507474e62a976987a1e7c8d07",
+      "source_sha256": "5e9b87cdb29feca48c3a84c6c7ff4056b96853e5309cca5ab2160faf7f0f570c",
+      "specs": {
+        "campaign_case": {
+          "case_id": "ibrmot_a_115",
+          "corridor": [
+            26,
+            27
+          ],
+          "dt": 2e-05,
+          "family": "reclose_success",
+          "family_id": "line:26-27",
+          "fault_point_family": "line:26-27:0.50",
+          "fault_times_s": [
+            0.20706000000000002,
+            0.45206
+          ],
+          "fault_type": "BCG",
+          "fraction": 0.5,
+          "ibr_control": "GFL",
+          "ibr_plants": [
+            {
+              "alpha": 1.0,
+              "gen_bus": 38,
+              "limiter_mode": "dynamic_vi",
+              "mode": "gfl_tb736",
+              "neg_seq_mode": "suppress"
+            }
+          ],
+          "mode": "switching",
+          "mother_id": "ibrmot_a_115",
+          "ohms": 2.0,
+          "operating_changes": {},
+          "operating_point": "tb736_base",
+          "prefix_s": 0.0,
+          "regime": "A",
+          "split": "val",
+          "stop_s": 1.0,
+          "study_corridor": [
+            26,
+            27
+          ],
+          "subtype": "GFL",
+          "target_buses": [
+            26,
+            27
+          ],
+          "terminal_switches": [
+            {
+              "bus": 26,
+              "initial_state": "closed",
+              "phases": [
+                1,
+                1,
+                1
+              ],
+              "times_s": [
+                0.28706000000000004,
+                0.60206
+              ]
+            },
+            {
+              "bus": 27,
+              "initial_state": "closed",
+              "phases": [
+                1,
+                1,
+                1
+              ],
+              "times_s": [
+                0.30206000000000005,
+                0.6220600000000001
+              ]
+            }
+          ],
+          "warm_s": 0.0
+        }
+      },
+      "events": [
+        {
+          "kind": "fault_inception",
+          "native_s": 0.20708000000000001,
+          "native_sample": 10354,
+          "nature": "BCG",
+          "sample": 6626.560000000001
+        },
+        {
+          "kind": "fault_clear_complete",
+          "native_s": 0.30566000000000004,
+          "native_sample": 15283,
+          "nature": "BCG",
+          "sample": 9781.12
+        },
+        {
+          "kind": "healthy_switch",
+          "native_s": 0.6020800000000001,
+          "native_sample": 30104,
+          "nature": "healthy_line",
+          "sample": 19266.56
+        }
+      ],
+      "clock": {
+        "adc_hz": 32000,
+        "group_delay_s": 0.0015625
+      },
+      "original_native_labels": null,
+      "ports": [
+        {
+          "bus": 3,
+          "id": "B3_to_B2",
+          "in_service": true,
+          "key": "B3_to_B2",
+          "line_distance_hops": 3,
+          "remote_bus": 2,
+          "role": "L3+"
+        }
+      ],
+      "phasor_reference": [
+        {
+          "event_index": 0,
+          "port": "B3_to_B2",
+          "post_last_sample": 8237,
+          "v_pre_seq": [
+            [
+              1.015191617019437,
+              1.208882881053017e-16
+            ],
+            [
+              -2.9955007265555967e-07,
+              9.294989247715452e-07
+            ],
+            [
+              -3.9901781705586753e-10,
+              -3.824587817932902e-10
+            ]
+          ],
+          "i_pre_seq": [
+            [
+              -3.5720012519001365,
+              1.5899823855824586
+            ],
+            [
+              1.8532595026746818e-06,
+              -9.078002268593549e-06
+            ],
+            [
+              -6.363500201360811e-09,
+              2.7745586576012025e-09
+            ]
+          ],
+          "v_post_seq": [
+            [
+              0.7897945662673936,
+              0.05593341270316808
+            ],
+            [
+              0.11681675139428502,
+              -0.008969894306132023
+            ],
+            [
+              0.011107570426861136,
+              0.007209562121294531
+            ]
+          ],
+          "i_post_seq": [
+            [
+              -2.6445820533073965,
+              2.3891388602080297
+            ],
+            [
+              -0.490262356185072,
+              -0.3855400225279206
+            ],
+            [
+              0.04947832924912969,
+              -0.06035616010038758
+            ]
+          ],
+          "delta_v_seq": [
+            [
+              -0.22539705075204342,
+              0.05593341270316796
+            ],
+            [
+              0.11681705094435767,
+              -0.008970823805056795
+            ],
+            [
+              0.011107570825878953,
+              0.007209562503753313
+            ]
+          ],
+          "delta_i_seq": [
+            [
+              0.92741919859274,
+              0.799156474625571
+            ],
+            [
+              -0.4902642094445747,
+              -0.385530944525652
+            ],
+            [
+              0.04947833561262989,
+              -0.06035616287494624
+            ]
+          ],
+          "positive_energy_fraction_current": 0.9652651955856473,
+          "B0_R066_row": {
+            "case_id": "ibrmot_a_115",
+            "regime": "A",
+            "subtype": "GFL",
+            "ibr_bus": "B38",
+            "family": "reclose_success",
+            "split": "val",
+            "ev_idx": 0,
+            "ev_kind": "fault_inception",
+            "event_sample": 6626.560000000001,
+            "common_support_end_sample": 8237,
+            "y_true": true,
+            "y_pred": true,
+            "fault_type": "BCG",
+            "ohms": 2.0,
+            "subclass": "BCG_2.0ohm",
+            "nonphysical": null,
+            "role": "L3+",
+            "port_id": "B3_to_B2",
+            "e_clear_abc": 1.4946259348365776,
+            "e_fault_abc": 0.2064779199349783,
+            "e_fault_passive": 0.03952120040733112,
+            "e_healthy_min": 0.21736818932250235,
+            "u_appear": 0.5094085656970355,
+            "y_norm": 1.2460697484485823,
+            "dv_radial_pu": -0.2220241449725525,
+            "negative_increment_pu": [
+              0.11716099637284598,
+              0.6236931170448774
+            ],
+            "negative_increment_power_pu": [
+              -0.053812688956145376,
+              0.049434661828132165
+            ],
+            "best_healthy_kind": "line_close",
+            "sym_margin": 0.010890269387524049,
+            "fault_score": 1.4698873652897044,
+            "ray_only_margin": 0.08523462818300906,
+            "no_dict_score": 1.0644689281284168,
+            "has_planned_outage": false,
+            "has_redispatch": false,
+            "error_bucket": "OK",
+            "r065_context": "prefault_harmonic_extension",
+            "r065": {
+              "2161": {
+                "fault": true,
+                "confidence": 0.9919890761375427,
+                "time_error_ms": 0.05159619271751126,
+                "fault_peak_outside_collar": false,
+                "healthy_peak_in_collar": false
+              },
+              "2162": {
+                "fault": true,
+                "confidence": 0.9849898815155029,
+                "time_error_ms": -0.1276035960019044,
+                "fault_peak_outside_collar": false,
+                "healthy_peak_in_collar": false
+              },
+              "2163": {
+                "fault": true,
+                "confidence": 0.9946625828742981,
+                "time_error_ms": 0.10035024404521664,
+                "fault_peak_outside_collar": false,
+                "healthy_peak_in_collar": false
+              }
+            }
+          }
+        },
+        {
+          "event_index": 2,
+          "port": "B3_to_B2",
+          "post_last_sample": 20877,
+          "v_pre_seq": [
+            [
+              1.0205525152280797,
+              1.0443634899602525e-18
+            ],
+            [
+              0.010985140580603065,
+              0.0025949828511033727
+            ],
+            [
+              -2.415486326175511e-07,
+              3.5231223948876017e-07
+            ]
+          ],
+          "i_pre_seq": [
+            [
+              -5.21246185345597,
+              2.245488858480352
+            ],
+            [
+              -0.2312588534346711,
+              0.33137514013731606
+            ],
+            [
+              2.1147467280532092e-07,
+              8.258797265132671e-07
+            ]
+          ],
+          "v_post_seq": [
+            [
+              1.024542696597588,
+              0.005972883768480404
+            ],
+            [
+              -0.01198216894999781,
+              -0.014163570643445806
+            ],
+            [
+              6.765635811749695e-05,
+              7.862710883066372e-05
+            ]
+          ],
+          "i_post_seq": [
+            [
+              -3.90155483337054,
+              1.563920782979221
+            ],
+            [
+              0.06797501990631123,
+              0.0748257240605576
+            ],
+            [
+              -9.10860498549973e-06,
+              1.0229464621697154e-05
+            ]
+          ],
+          "delta_v_seq": [
+            [
+              0.003990181369508239,
+              0.0059728837684804035
+            ],
+            [
+              -0.022967309530600874,
+              -0.01675855349454918
+            ],
+            [
+              6.78979067501145e-05,
+              7.827479659117496e-05
+            ]
+          ],
+          "delta_i_seq": [
+            [
+              1.31090702008543,
+              -0.6815680755011311
+            ],
+            [
+              0.29923387334098234,
+              -0.25654941607675846
+            ],
+            [
+              -9.32007965830505e-06,
+              9.403584895183887e-06
+            ]
+          ],
+          "positive_energy_fraction_current": 0.9999763649204372,
+          "B0_R066_row": {
+            "case_id": "ibrmot_a_115",
+            "regime": "A",
+            "subtype": "GFL",
+            "ibr_bus": "B38",
+            "family": "reclose_success",
+            "split": "val",
+            "ev_idx": 2,
+            "ev_kind": "healthy_switch",
+            "event_sample": 19266.56,
+            "common_support_end_sample": 20877,
+            "y_true": false,
+            "y_pred": true,
+            "fault_type": "BCG",
+            "ohms": 2.0,
+            "subclass": "healthy_line",
+            "nonphysical": null,
+            "role": "L3+",
+            "port_id": "B3_to_B2",
+            "e_clear_abc": 1.068377116541623,
+            "e_fault_abc": 0.2914991025950872,
+            "e_fault_passive": 0.02950941551898251,
+            "e_healthy_min": 0.022946299948807754,
+            "u_appear": 0.9974578647293602,
+            "y_norm": 1.4775194935226577,
+            "dv_radial_pu": 0.003909824639074538,
+            "negative_increment_pu": [
+              0.02843143370117125,
+              0.39415544375788186
+            ],
+            "negative_increment_power_pu": [
+              -0.0025731998777452467,
+              -0.010906976722695829
+            ],
+            "best_healthy_kind": "line_close",
+            "sym_margin": -0.26855280264627945,
+            "fault_score": 1.9679484492103776,
+            "ray_only_margin": -0.025408176614373036,
+            "no_dict_score": 0.9974578647293602,
+            "has_planned_outage": false,
+            "has_redispatch": false,
+            "error_bucket": "FP_unbalance_in_healthy_line",
+            "r065_context": "native",
+            "r065": {
+              "2161": {
+                "fault": false,
+                "confidence": 0.01640314795076847,
+                "time_error_ms": null,
+                "fault_peak_outside_collar": true,
+                "healthy_peak_in_collar": true
+              },
+              "2162": {
+                "fault": false,
+                "confidence": 0.012023703195154667,
+                "time_error_ms": null,
+                "fault_peak_outside_collar": true,
+                "healthy_peak_in_collar": true
+              },
+              "2163": {
+                "fault": false,
+                "confidence": 0.007092576008290052,
+                "time_error_ms": null,
+                "fault_peak_outside_collar": true,
+                "healthy_peak_in_collar": true
+              }
+            }
+          }
+        }
+      ]
+    },
+    "emt_02_93": {
+      "waveform": "emt_02_93.npz",
+      "sha256": "0aa8ad844e5dced88fc54fb4dc9cb3476e02a30fd7bef77e57aa6dc71f58ac0c",
+      "source_sha256": "53a03db5067894caedb32daed82d73b155381f9f16d649564a3eae47e77c57a0",
+      "specs": {
+        "case": {
+          "case_id": "emt_02_93",
+          "corridor": [
+            16,
+            19
+          ],
+          "dt": 2e-05,
+          "family": "reclose_success",
+          "fault_times_s": [
+            0.14198000000000002,
+            0.42198
+          ],
+          "fault_type": "ABC",
+          "fraction": 0.5,
+          "mode": "switching",
+          "mother_id": "emt_02_93",
+          "ohms": 0.05,
+          "operating_changes": {
+            "redispatch_mw": {
+              "30": 315.0,
+              "38": 765.0
+            }
+          },
+          "operating_point": "op003",
+          "prefix_s": 0.4,
+          "single_pole": false,
+          "split": "val",
+          "stop_s": 1.0,
+          "study_corridor": [
+            16,
+            19
+          ],
+          "target_buses": [
+            16,
+            19
+          ],
+          "terminal_switches": [
+            {
+              "bus": 16,
+              "initial_state": "closed",
+              "phases": [
+                1,
+                1,
+                1
+              ],
+              "times_s": [
+                0.24698000000000003,
+                0.57198
+              ]
+            },
+            {
+              "bus": 19,
+              "initial_state": "closed",
+              "phases": [
+                1,
+                1,
+                1
+              ],
+              "times_s": [
+                0.27198000000000006,
+                0.5919800000000001
+              ]
+            }
+          ],
+          "tf_native": 1.0
+        },
+        "native_spec": {
+          "case_id": "emt_02_93_overnight_native",
+          "corridor": [
+            16,
+            19
+          ],
+          "dt": 2e-05,
+          "family": "reclose_success",
+          "fault_times_s": [
+            0.54198,
+            0.82198
+          ],
+          "fault_type": "ABC",
+          "fraction": 0.5,
+          "mode": "switching",
+          "mother_id": "emt_02_93",
+          "ohms": 0.05,
+          "operating_changes": {
+            "redispatch_mw": {
+              "30": 315.0,
+              "38": 765.0
+            }
+          },
+          "operating_point": "op003",
+          "prefix_s": 0.4,
+          "single_pole": false,
+          "split": "val",
+          "stop_s": 1.0,
+          "study_corridor": [
+            16,
+            19
+          ],
+          "target_buses": [
+            16,
+            19
+          ],
+          "terminal_switches": [
+            {
+              "bus": 16,
+              "initial_state": "closed",
+              "phases": [
+                1,
+                1,
+                1
+              ],
+              "times_s": [
+                0.64698,
+                0.9719800000000001
+              ]
+            },
+            {
+              "bus": 19,
+              "initial_state": "closed",
+              "phases": [
+                1,
+                1,
+                1
+              ],
+              "times_s": [
+                0.67198,
+                0.9919800000000001
+              ]
+            }
+          ],
+          "tf_native": 1.0
+        }
+      },
+      "events": [
+        {
+          "kind": "fault_inception",
+          "native_s": 0.14200000000000002,
+          "native_sample": 7100,
+          "nature": "ABC",
+          "sample": 17344.0
+        },
+        {
+          "kind": "fault_clear_complete",
+          "native_s": 0.27564,
+          "native_sample": 13782,
+          "nature": "ABC",
+          "sample": 21620.48
+        },
+        {
+          "kind": "healthy_switch",
+          "native_s": 0.5720000000000001,
+          "native_sample": 28600,
+          "nature": "healthy_line",
+          "sample": 31104.0
+        }
+      ],
+      "clock": {
+        "adc_hz": 32000,
+        "event_samples": 32000,
+        "filter_fir_coeff_sha256": "201f57f08ce91d790585d81f3222a79d798d39aa964db5067c5b2abecb42031d",
+        "filter_group_delay_s": 0.0015625,
+        "filter_up_down": [
+          16,
+          25
+        ],
+        "label_clock": "native electrical sample converted fractionally without FIR delay",
+        "native_endpoint_in_physical_qa_only": true,
+        "native_hz": 50000,
+        "prefix_samples": 12800
+      },
+      "original_native_labels": [
+        {
+          "kind": "fault_inception",
+          "native_s": 0.14200000000000002,
+          "native_sample": 7100,
+          "nature": "ABC",
+          "sample": 17344.0
+        },
+        {
+          "kind": "fault_clear_complete",
+          "native_s": 0.3262600000000001,
+          "native_sample": 16313,
+          "nature": "ABC",
+          "sample": 23240.32
+        },
+        {
+          "kind": "healthy_switch",
+          "native_s": 0.5720000000000001,
+          "native_sample": 28600,
+          "nature": "healthy_line",
+          "sample": 31104.0
+        }
+      ],
+      "ports": [
+        {
+          "bus": 16,
+          "current_base_rms_a": 167.347904112935,
+          "id": "B16_to_B19",
+          "in_service": true,
+          "key": "B16_to_B19",
+          "line_distance_hops": 0,
+          "remote_bus": 19,
+          "role": "L0",
+          "voltage_base_rms_ln_v": 199185.8428704209
+        },
+        {
+          "bus": 19,
+          "current_base_rms_a": 167.347904112935,
+          "id": "B19_to_B16",
+          "in_service": true,
+          "key": "B19_to_B16",
+          "line_distance_hops": 0,
+          "remote_bus": 16,
+          "role": "L0",
+          "voltage_base_rms_ln_v": 199185.8428704209
+        }
+      ],
+      "phasor_reference": [
+        {
+          "event_index": 2,
+          "port": "B16_to_B19",
+          "post_last_sample": 32714,
+          "v_pre_seq": [
+            [
+              0.9490431617950329,
+              -3.5808326202035096e-17
+            ],
+            [
+              3.5375259296680476e-07,
+              -0.0001278305886594313
+            ],
+            [
+              -3.3466223801316765e-06,
+              2.1123191952421328e-06
+            ]
+          ],
+          "i_pre_seq": [
+            [
+              1.1296313321687922e-05,
+              -5.3395274304611493e-11
+            ],
+            [
+              -1.381077692015686e-10,
+              -1.3076539021633198e-09
+            ],
+            [
+              -8.137811187133896e-11,
+              -2.4524927182840914e-10
+            ]
+          ],
+          "v_post_seq": [
+            [
+              0.5200567173837733,
+              0.09501024961187436
+            ],
+            [
+              -0.003362791103745708,
+              -0.00029018542285779017
+            ],
+            [
+              -0.00010531631833783104,
+              5.168981120988867e-06
+            ]
+          ],
+          "i_post_seq": [
+            [
+              3.403319049578351,
+              -25.74044724040155
+            ],
+            [
+              0.1849973060076857,
+              0.3018436082710746
+            ],
+            [
+              -0.00010721701402038118,
+              8.80398014100591e-05
+            ]
+          ],
+          "delta_v_seq": [
+            [
+              -0.42898644441125955,
+              0.0950102496118744
+            ],
+            [
+              -0.003363144856338675,
+              -0.00016235483419835888
+            ],
+            [
+              -0.00010196969595769936,
+              3.0566619257467342e-06
+            ]
+          ],
+          "delta_i_seq": [
+            [
+              3.4033077532650293,
+              -25.740447240348157
+            ],
+            [
+              0.1849973061457935,
+              0.3018436095787285
+            ],
+            [
+              -0.0001072169326422693,
+              8.804004665933093e-05
+            ]
+          ],
+          "positive_energy_fraction_current": 0.9997137133395756
+        },
+        {
+          "event_index": 2,
+          "port": "B19_to_B16",
+          "post_last_sample": 32714,
+          "v_pre_seq": [
+            [
+              1.2015780156751252,
+              8.973240939652841e-17
+            ],
+            [
+              -0.0017921632055742137,
+              0.017822726932774886
+            ],
+            [
+              1.228732824339064e-09,
+              1.952010515000474e-09
+            ]
+          ],
+          "i_pre_seq": [
+            [
+              1.4286477054731412e-05,
+              2.8464665203467924e-10
+            ],
+            [
+              -2.7611872434115852e-08,
+              2.1472199328270017e-07
+            ],
+            [
+              -6.1440948057370666e-09,
+              -2.7281894118324126e-09
+            ]
+          ],
+          "v_post_seq": [
+            [
+              0.044129286672009015,
+              -0.05122673538719168
+            ],
+            [
+              0.007769319075917527,
+              0.005628133295532256
+            ],
+            [
+              3.0052453644148423e-05,
+              2.6047436464564963e-05
+            ]
+          ],
+          "i_post_seq": [
+            [
+              20.751678019801894,
+              -15.739248528859934
+            ],
+            [
+              -0.08481577097890822,
+              0.34243280219960764
+            ],
+            [
+              -0.0001756239155844255,
+              3.626065945742754e-05
+            ]
+          ],
+          "delta_v_seq": [
+            [
+              -1.1574487290031161,
+              -0.05122673538719177
+            ],
+            [
+              0.009561482281491741,
+              -0.01219459363724263
+            ],
+            [
+              3.0051224911324083e-05,
+              2.6045484454049964e-05
+            ]
+          ],
+          "delta_i_seq": [
+            [
+              20.75166373332484,
+              -15.73924852914458
+            ],
+            [
+              -0.08481574336703579,
+              0.34243258747761435
+            ],
+            [
+              -0.00017561777148961976,
+              3.626338764683937e-05
+            ]
+          ],
+          "positive_energy_fraction_current": 0.9980251345062782
+        }
+      ]
+    },
+    "emt_00_14": {
+      "waveform": "emt_00_14.npz",
+      "sha256": "51c6528ddda2c6e2fed131f1dd9cb2a1448759dc16fcb7920ba14678a3fcd97d",
+      "source_sha256": "ef9bad4f2e7ce6e00b0963643bc7b1ce5a70995e83cfc1e051c8560f2901ce53",
+      "specs": {
+        "case": {
+          "case_id": "emt_00_14",
+          "corridor": [
+            25,
+            26
+          ],
+          "dt": 2e-05,
+          "family": "reclose_success",
+          "fault_times_s": [
+            0.14432,
+            0.40432
+          ],
+          "fault_type": "BCG",
+          "fraction": 0.9,
+          "mode": "switching",
+          "mother_id": "emt_00_14",
+          "ohms": 8.0,
+          "operating_changes": {
+            "line_preopen": [
+              [
+                6,
+                11
+              ]
+            ],
+            "load_scale": 0.96
+          },
+          "operating_point": "op006",
+          "prefix_s": 0.4,
+          "single_pole": false,
+          "split": "test",
+          "stop_s": 1.0,
+          "study_corridor": [
+            25,
+            26
+          ],
+          "target_buses": [
+            25,
+            26
+          ],
+          "terminal_switches": [
+            {
+              "bus": 25,
+              "initial_state": "closed",
+              "phases": [
+                1,
+                1,
+                1
+              ],
+              "times_s": [
+                0.23432,
+                0.5543199999999999
+              ]
+            },
+            {
+              "bus": 26,
+              "initial_state": "closed",
+              "phases": [
+                1,
+                1,
+                1
+              ],
+              "times_s": [
+                0.25432,
+                0.5743199999999999
+              ]
+            }
+          ],
+          "tf_native": 1.0
+        },
+        "native_spec": {
+          "case_id": "emt_00_14_overnight_native",
+          "corridor": [
+            25,
+            26
+          ],
+          "dt": 2e-05,
+          "family": "reclose_success",
+          "fault_times_s": [
+            0.54432,
+            0.80432
+          ],
+          "fault_type": "BCG",
+          "fraction": 0.9,
+          "mode": "switching",
+          "mother_id": "emt_00_14",
+          "ohms": 8.0,
+          "operating_changes": {
+            "line_preopen": [
+              [
+                6,
+                11
+              ]
+            ],
+            "load_scale": 0.96
+          },
+          "operating_point": "op006",
+          "prefix_s": 0.4,
+          "single_pole": false,
+          "split": "test",
+          "stop_s": 1.0,
+          "study_corridor": [
+            25,
+            26
+          ],
+          "target_buses": [
+            25,
+            26
+          ],
+          "terminal_switches": [
+            {
+              "bus": 25,
+              "initial_state": "closed",
+              "phases": [
+                1,
+                1,
+                1
+              ],
+              "times_s": [
+                0.6343200000000001,
+                0.9543200000000001
+              ]
+            },
+            {
+              "bus": 26,
+              "initial_state": "closed",
+              "phases": [
+                1,
+                1,
+                1
+              ],
+              "times_s": [
+                0.65432,
+                0.9743200000000001
+              ]
+            }
+          ],
+          "tf_native": 1.0
+        }
+      },
+      "events": [
+        {
+          "kind": "fault_inception",
+          "native_s": 0.14434000000000002,
+          "native_sample": 7217,
+          "nature": "BCG",
+          "sample": 17418.88
+        },
+        {
+          "kind": "fault_clear_complete",
+          "native_s": 0.2625,
+          "native_sample": 13125,
+          "nature": "BCG",
+          "sample": 21200.0
+        },
+        {
+          "kind": "healthy_switch",
+          "native_s": 0.55434,
+          "native_sample": 27717,
+          "nature": "healthy_line",
+          "sample": 30538.88
+        }
+      ],
+      "clock": {
+        "adc_hz": 32000,
+        "event_samples": 32000,
+        "filter_fir_coeff_sha256": "201f57f08ce91d790585d81f3222a79d798d39aa964db5067c5b2abecb42031d",
+        "filter_group_delay_s": 0.0015625,
+        "filter_up_down": [
+          16,
+          25
+        ],
+        "label_clock": "native electrical sample converted fractionally without FIR delay",
+        "native_endpoint_in_physical_qa_only": true,
+        "native_hz": 50000,
+        "prefix_samples": 12800
+      },
+      "original_native_labels": [
+        {
+          "kind": "fault_inception",
+          "native_s": 0.14434000000000002,
+          "native_sample": 7217,
+          "nature": "BCG",
+          "sample": 17418.88
+        },
+        {
+          "kind": "fault_clear_complete",
+          "native_s": 0.40484,
+          "native_sample": 20242,
+          "nature": "BCG",
+          "sample": 25754.88
+        },
+        {
+          "kind": "healthy_switch",
+          "native_s": 0.55434,
+          "native_sample": 27717,
+          "nature": "healthy_line",
+          "sample": 30538.88
+        }
+      ],
+      "ports": [
+        {
+          "bus": 10,
+          "current_base_rms_a": 167.347904112935,
+          "id": "B10_to_B11",
+          "in_service": true,
+          "key": "B10_to_B11",
+          "line_distance_hops": 7,
+          "remote_bus": 11,
+          "role": "L3+",
+          "voltage_base_rms_ln_v": 199185.8428704209
+        }
+      ],
+      "phasor_reference": [
+        {
+          "event_index": 0,
+          "port": "B10_to_B11",
+          "post_last_sample": 19029,
+          "v_pre_seq": [
+            [
+              1.007273727528131,
+              -2.1179076002942638e-16
+            ],
+            [
+              1.6216235066634506e-06,
+              -3.14176415505591e-06
+            ],
+            [
+              1.7711210147109697e-09,
+              -1.2705057344873977e-09
+            ]
+          ],
+          "i_pre_seq": [
+            [
+              0.2894892038339786,
+              -0.4029069939969209
+            ],
+            [
+              1.6353975498309672e-06,
+              -3.3242686609014096e-07
+            ],
+            [
+              3.59865143744133e-11,
+              5.145320154102417e-10
+            ]
+          ],
+          "v_post_seq": [
+            [
+              0.8913199679052766,
+              0.04471806074386717
+            ],
+            [
+              0.055466418922013074,
+              -0.025113911415733773
+            ],
+            [
+              0.00015540442754154927,
+              0.00029670440815941773
+            ]
+          ],
+          "i_post_seq": [
+            [
+              0.28766002614325215,
+              -0.414765939936619
+            ],
+            [
+              0.009404341697341495,
+              0.012318741616580312
+            ],
+            [
+              0.005148829667335537,
+              -0.002570805382868852
+            ]
+          ],
+          "delta_v_seq": [
+            [
+              -0.11595375962285437,
+              0.04471806074386739
+            ],
+            [
+              0.05546479729850641,
+              -0.025110769651578716
+            ],
+            [
+              0.00015540265642053456,
+              0.0002967056786651522
+            ]
+          ],
+          "delta_i_seq": [
+            [
+              -0.0018291776907264357,
+              -0.011858945939698051
+            ],
+            [
+              0.009402706299791664,
+              0.012319074043446402
+            ],
+            [
+              0.005148829631349023,
+              -0.0025708058974008674
+            ]
+          ],
+          "positive_energy_fraction_current": 0.009236054971810717,
+          "B0_R066_row": {
+            "case_id": "emt_00_14",
+            "regime": "S",
+            "subtype": "synchronous",
+            "ibr_bus": "none",
+            "family": "reclose_success",
+            "split": "test",
+            "ev_idx": 0,
+            "ev_kind": "fault_inception",
+            "event_sample": 17418.88,
+            "common_support_end_sample": 19029,
+            "y_true": true,
+            "y_pred": false,
+            "fault_type": "BCG",
+            "ohms": 8.0,
+            "subclass": "BCG_8.0ohm",
+            "nonphysical": null,
+            "role": "L3+",
+            "port_id": "B10_to_B11",
+            "e_clear_abc": 1.8901412332254244,
+            "e_fault_abc": 0.9771196943059088,
+            "e_fault_passive": 0.7059267601361436,
+            "e_healthy_min": 0.9090223463147266,
+            "u_appear": 1.2807879980798722,
+            "y_norm": 0.12485575604349139,
+            "dv_radial_pu": -0.1151164340475822,
+            "negative_increment_pu": [
+              0.06088427130104335,
+              0.015497434337594618
+            ],
+            "negative_increment_power_pu": [
+              0.0002121777683496089,
+              -0.0009193841367205629
+            ],
+            "best_healthy_kind": "line_open_scaled",
+            "sym_margin": -0.06809734799118228,
+            "fault_score": -1.3223367366029999,
+            "ray_only_margin": 0.042592348145811254,
+            "no_dict_score": 1.5685790831988278,
+            "has_planned_outage": false,
+            "has_redispatch": false,
+            "error_bucket": "FN_weak_remote_increment",
+            "r065_context": "native",
+            "r065": {
+              "2161": {
+                "fault": true,
+                "confidence": 0.9954466223716736,
+                "time_error_ms": -0.40816506385806406,
+                "fault_peak_outside_collar": false,
+                "healthy_peak_in_collar": false
+              },
+              "2162": {
+                "fault": true,
+                "confidence": 0.9961697459220886,
+                "time_error_ms": -0.5951210820675215,
+                "fault_peak_outside_collar": false,
+                "healthy_peak_in_collar": false
+              },
+              "2163": {
+                "fault": true,
+                "confidence": 0.9970390796661377,
+                "time_error_ms": -0.45424618214372003,
+                "fault_peak_outside_collar": false,
+                "healthy_peak_in_collar": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "emt_00_91": {
+      "waveform": "emt_00_91.npz",
+      "sha256": "3086bfc35b1d71c625d1251cd25a3f23cc1f698dcf39a66a140ae50215e76c09",
+      "source_sha256": "033e0c0fd8049d396917e8fac6894e9be77f453d0066ed5a644408c072ff91a8",
+      "specs": {
+        "case": {
+          "case_id": "emt_00_91",
+          "corridor": [
+            25,
+            26
+          ],
+          "dt": 2e-05,
+          "family": "partial_clear",
+          "fault_times_s": [
+            0.12990000000000002
+          ],
+          "fault_type": "ABC",
+          "fraction": 0.75,
+          "mode": "switching",
+          "mother_id": "emt_00_91",
+          "ohms": 8.0,
+          "operating_changes": {
+            "redispatch_mw": {
+              "30": 315.0,
+              "38": 765.0
+            }
+          },
+          "operating_point": "op003",
+          "prefix_s": 0.4,
+          "single_pole": false,
+          "split": "test",
+          "stop_s": 1.0,
+          "study_corridor": [
+            25,
+            26
+          ],
+          "target_buses": [
+            25,
+            26
+          ],
+          "terminal_switches": [
+            {
+              "bus": 25,
+              "initial_state": "closed",
+              "phases": [
+                1,
+                1,
+                1
+              ],
+              "times_s": [
+                0.5949
+              ]
+            },
+            {
+              "bus": 26,
+              "initial_state": "closed",
+              "phases": [
+                1,
+                1,
+                1
+              ],
+              "times_s": [
+                0.2349
+              ]
+            }
+          ],
+          "tf_native": 1.0
+        },
+        "native_spec": {
+          "case_id": "emt_00_91_overnight_native",
+          "corridor": [
+            25,
+            26
+          ],
+          "dt": 2e-05,
+          "family": "partial_clear",
+          "fault_times_s": [
+            0.5299
+          ],
+          "fault_type": "ABC",
+          "fraction": 0.75,
+          "mode": "switching",
+          "mother_id": "emt_00_91",
+          "ohms": 8.0,
+          "operating_changes": {
+            "redispatch_mw": {
+              "30": 315.0,
+              "38": 765.0
+            }
+          },
+          "operating_point": "op003",
+          "prefix_s": 0.4,
+          "single_pole": false,
+          "split": "test",
+          "stop_s": 1.0,
+          "study_corridor": [
+            25,
+            26
+          ],
+          "target_buses": [
+            25,
+            26
+          ],
+          "terminal_switches": [
+            {
+              "bus": 25,
+              "initial_state": "closed",
+              "phases": [
+                1,
+                1,
+                1
+              ],
+              "times_s": [
+                0.9949000000000001
+              ]
+            },
+            {
+              "bus": 26,
+              "initial_state": "closed",
+              "phases": [
+                1,
+                1,
+                1
+              ],
+              "times_s": [
+                0.6349
+              ]
+            }
+          ],
+          "tf_native": 1.0
+        }
+      },
+      "events": [
+        {
+          "kind": "fault_inception",
+          "native_s": 0.12992000000000004,
+          "native_sample": 6496,
+          "nature": "ABC",
+          "sample": 16957.440000000002
+        },
+        {
+          "kind": "partial_clear_fault_persists",
+          "native_s": 0.24329999999999996,
+          "native_sample": 12165,
+          "nature": "ABC",
+          "sample": 20585.6
+        },
+        {
+          "kind": "fault_clear_complete",
+          "native_s": 0.59988,
+          "native_sample": 29994,
+          "nature": "ABC",
+          "sample": 31996.16
+        }
+      ],
+      "clock": {
+        "adc_hz": 32000,
+        "event_samples": 32000,
+        "filter_fir_coeff_sha256": "201f57f08ce91d790585d81f3222a79d798d39aa964db5067c5b2abecb42031d",
+        "filter_group_delay_s": 0.0015625,
+        "filter_up_down": [
+          16,
+          25
+        ],
+        "label_clock": "native electrical sample converted fractionally without FIR delay",
+        "native_endpoint_in_physical_qa_only": true,
+        "native_hz": 50000,
+        "prefix_samples": 12800
+      },
+      "original_native_labels": [
+        {
+          "kind": "fault_inception",
+          "native_s": 0.12992000000000004,
+          "native_sample": 6496,
+          "nature": "ABC",
+          "sample": 16957.440000000002
+        },
+        {
+          "kind": "partial_clear_fault_persists",
+          "native_s": 0.24329999999999996,
+          "native_sample": 12165,
+          "nature": "ABC",
+          "sample": 20585.6
+        },
+        {
+          "kind": "fault_clear_complete",
+          "native_s": 0.6422800000000001,
+          "native_sample": 32114,
+          "nature": "ABC",
+          "sample": 33352.96
+        }
+      ],
+      "ports": [
+        {
+          "bus": 23,
+          "current_base_rms_a": 167.347904112935,
+          "id": "B23_to_B24",
+          "in_service": true,
+          "key": "B23_to_B24",
+          "line_distance_hops": 5,
+          "remote_bus": 24,
+          "role": "L3+",
+          "voltage_base_rms_ln_v": 199185.8428704209
+        }
+      ],
+      "phasor_reference": [
+        {
+          "event_index": 0,
+          "port": "B23_to_B24",
+          "post_last_sample": 18567,
+          "v_pre_seq": [
+            [
+              1.0368871723137583,
+              -1.0900028013716178e-16
+            ],
+            [
+              -2.8164615142213386e-06,
+              -2.0577362869971097e-06
+            ],
+            [
+              3.415818198022181e-10,
+              -5.96472445412915e-10
+            ]
+          ],
+          "i_pre_seq": [
+            [
+              3.297473467405074,
+              -0.10936737434606428
+            ],
+            [
+              -9.043065655902147e-06,
+              -6.4385838805741575e-06
+            ],
+            [
+              -4.687218004595316e-09,
+              -1.9709511446550673e-10
+            ]
+          ],
+          "v_post_seq": [
+            [
+              0.8620153205301972,
+              0.052428028424148274
+            ],
+            [
+              0.001789756236409074,
+              2.4602172609264964e-05
+            ],
+            [
+              -7.007217303718647e-10,
+              -9.549141978991245e-10
+            ]
+          ],
+          "i_post_seq": [
+            [
+              3.4496976969988205,
+              -1.8738742408735718
+            ],
+            [
+              0.003913758807652711,
+              0.007497068994047653
+            ],
+            [
+              -8.652329496998953e-09,
+              4.53699303418097e-09
+            ]
+          ],
+          "delta_v_seq": [
+            [
+              -0.17487185178356102,
+              0.052428028424148385
+            ],
+            [
+              0.0017925726979232952,
+              2.6659908896262076e-05
+            ],
+            [
+              -1.0423035501740827e-09,
+              -3.584417524862095e-10
+            ]
+          ],
+          "delta_i_seq": [
+            [
+              0.1522242295937466,
+              -1.7645068665275074
+            ],
+            [
+              0.003922801873308613,
+              0.007503507577928227
+            ],
+            [
+              -3.9651114924036375e-09,
+              4.7340881486464765e-09
+            ]
+          ],
+          "positive_energy_fraction_current": 0.9894861152925406,
+          "B0_R066_row": {
+            "case_id": "emt_00_91",
+            "regime": "S",
+            "subtype": "synchronous",
+            "ibr_bus": "none",
+            "family": "partial_clear",
+            "split": "test",
+            "ev_idx": 0,
+            "ev_kind": "fault_inception",
+            "event_sample": 16957.440000000002,
+            "common_support_end_sample": 18567,
+            "y_true": true,
+            "y_pred": false,
+            "fault_type": "ABC",
+            "ohms": 8.0,
+            "subclass": "ABC_5-8ohm",
+            "nonphysical": null,
+            "role": "L3+",
+            "port_id": "B23_to_B24",
+            "e_clear_abc": 0.7896705045673631,
+            "e_fault_abc": 0.1649571379652651,
+            "e_fault_passive": 0.023414522698618483,
+            "e_healthy_min": 0.09374787442011381,
+            "u_appear": 0.009780018842968556,
+            "y_norm": 1.7804453265429936,
+            "dv_radial_pu": -0.16865080063951782,
+            "negative_increment_pu": [
+              0.0017927709357534662,
+              0.008467053826996725
+            ],
+            "negative_increment_power_pu": [
+              7.231950365885356e-06,
+              -1.3346001282294199e-05
+            ],
+            "best_healthy_kind": "line_close",
+            "sym_margin": -0.07120926354515128,
+            "fault_score": -0.07120926354515128,
+            "ray_only_margin": 0.0045701161992678895,
+            "no_dict_score": 0.43140702044176304,
+            "has_planned_outage": false,
+            "has_redispatch": false,
+            "error_bucket": "FN_sym_collinear_with_line_close",
+            "r065_context": "native",
+            "r065": {
+              "2161": {
+                "fault": true,
+                "confidence": 0.9960318207740784,
+                "time_error_ms": -0.1162000876665843,
+                "fault_peak_outside_collar": false,
+                "healthy_peak_in_collar": false
+              },
+              "2162": {
+                "fault": true,
+                "confidence": 0.9962320923805237,
+                "time_error_ms": -0.24912647724158887,
+                "fault_peak_outside_collar": false,
+                "healthy_peak_in_collar": false
+              },
+              "2163": {
+                "fault": true,
+                "confidence": 0.9680501818656921,
+                "time_error_ms": -0.21200133681304578,
+                "fault_peak_outside_collar": false,
+                "healthy_peak_in_collar": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "emt_06_45": {
+      "waveform": "emt_06_45.npz",
+      "sha256": "24d1778e74a3775a9d2f282186c639bdc0797160b5ab7312cf6d4a37960b028b",
+      "source_sha256": "9f6c054510b18d83b3492b836d838887a95eaea113b5cdb3eef1db4d98bbd688",
+      "specs": {
+        "case": {
+          "case_id": "emt_06_45",
+          "corridor": [
+            4,
+            14
+          ],
+          "dt": 2e-05,
+          "family": "cleared_fault",
+          "fault_times_s": [
+            0.11936000000000001
+          ],
+          "fault_type": "ABC",
+          "fraction": 0.25,
+          "mode": "switching",
+          "mother_id": "emt_06_45",
+          "ohms": 0.05,
+          "operating_changes": {
+            "generator_off": [
+              30
+            ],
+            "load_scale": 0.96
+          },
+          "operating_point": "op007",
+          "prefix_s": 0.4,
+          "single_pole": false,
+          "split": "test",
+          "stop_s": 1.0,
+          "study_corridor": [
+            4,
+            14
+          ],
+          "target_buses": [
+            4,
+            14
+          ],
+          "terminal_switches": [
+            {
+              "bus": 4,
+              "initial_state": "closed",
+              "phases": [
+                1,
+                1,
+                1
+              ],
+              "times_s": [
+                0.19936
+              ]
+            },
+            {
+              "bus": 14,
+              "initial_state": "closed",
+              "phases": [
+                1,
+                1,
+                1
+              ],
+              "times_s": [
+                0.21436
+              ]
+            }
+          ],
+          "tf_native": 1.0
+        },
+        "native_spec": {
+          "case_id": "emt_06_45_overnight_native",
+          "corridor": [
+            4,
+            14
+          ],
+          "dt": 2e-05,
+          "family": "cleared_fault",
+          "fault_times_s": [
+            0.51936
+          ],
+          "fault_type": "ABC",
+          "fraction": 0.25,
+          "mode": "switching",
+          "mother_id": "emt_06_45",
+          "ohms": 0.05,
+          "operating_changes": {
+            "generator_off": [
+              30
+            ],
+            "load_scale": 0.96
+          },
+          "operating_point": "op007",
+          "prefix_s": 0.4,
+          "single_pole": false,
+          "split": "test",
+          "stop_s": 1.0,
+          "study_corridor": [
+            4,
+            14
+          ],
+          "target_buses": [
+            4,
+            14
+          ],
+          "terminal_switches": [
+            {
+              "bus": 4,
+              "initial_state": "closed",
+              "phases": [
+                1,
+                1,
+                1
+              ],
+              "times_s": [
+                0.59936
+              ]
+            },
+            {
+              "bus": 14,
+              "initial_state": "closed",
+              "phases": [
+                1,
+                1,
+                1
+              ],
+              "times_s": [
+                0.61436
+              ]
+            }
+          ],
+          "tf_native": 1.0
+        }
+      },
+      "events": [
+        {
+          "kind": "fault_inception",
+          "native_s": 0.11938000000000004,
+          "native_sample": 5969,
+          "nature": "ABC",
+          "sample": 16620.16
+        },
+        {
+          "kind": "fault_clear_complete",
+          "native_s": 0.21996,
+          "native_sample": 10998,
+          "nature": "ABC",
+          "sample": 19838.72
+        }
+      ],
+      "clock": {
+        "adc_hz": 32000,
+        "event_samples": 32000,
+        "filter_fir_coeff_sha256": "201f57f08ce91d790585d81f3222a79d798d39aa964db5067c5b2abecb42031d",
+        "filter_group_delay_s": 0.0015625,
+        "filter_up_down": [
+          16,
+          25
+        ],
+        "label_clock": "native electrical sample converted fractionally without FIR delay",
+        "native_endpoint_in_physical_qa_only": true,
+        "native_hz": 50000,
+        "prefix_samples": 12800
+      },
+      "original_native_labels": [
+        {
+          "kind": "fault_inception",
+          "native_s": 0.11938000000000004,
+          "native_sample": 5969,
+          "nature": "ABC",
+          "sample": 16620.16
+        },
+        {
+          "kind": "fault_clear_complete",
+          "native_s": 0.24650000000000005,
+          "native_sample": 12325,
+          "nature": "ABC",
+          "sample": 20688.0
+        }
+      ],
+      "ports": [
+        {
+          "bus": 8,
+          "current_base_rms_a": 167.347904112935,
+          "id": "B8_to_B5",
+          "in_service": true,
+          "key": "B8_to_B5",
+          "line_distance_hops": 2,
+          "remote_bus": 5,
+          "role": "L2",
+          "voltage_base_rms_ln_v": 199185.8428704209
+        }
+      ],
+      "phasor_reference": [
+        {
+          "event_index": 0,
+          "port": "B8_to_B5",
+          "post_last_sample": 18230,
+          "v_pre_seq": [
+            [
+              0.9735095305554243,
+              -1.978563678702847e-18
+            ],
+            [
+              1.181107669514863e-06,
+              -4.5709240929401406e-07
+            ],
+            [
+              2.475198785986671e-10,
+              -1.6597971885709222e-10
+            ]
+          ],
+          "i_pre_seq": [
+            [
+              -3.1073212477050003,
+              0.6976720852951421
+            ],
+            [
+              -1.0288212030809282e-06,
+              6.519945904555533e-06
+            ],
+            [
+              5.734543421416982e-09,
+              -9.321055725221094e-10
+            ]
+          ],
+          "v_post_seq": [
+            [
+              0.4006163592903322,
+              0.059359375616072976
+            ],
+            [
+              -0.00043217018072687477,
+              0.0015073635200989846
+            ],
+            [
+              9.576616679519027e-11,
+              3.606334827491748e-10
+            ]
+          ],
+          "i_post_seq": [
+            [
+              -0.9742602832001517,
+              -5.8243211303256635
+            ],
+            [
+              -0.00820606495354444,
+              -0.006765074894990822
+            ],
+            [
+              4.174867666347929e-09,
+              1.4933039211642668e-08
+            ]
+          ],
+          "delta_v_seq": [
+            [
+              -0.5728931712650922,
+              0.059359375616072976
+            ],
+            [
+              -0.0004333512883963896,
+              0.0015078206125082785
+            ],
+            [
+              -1.5175371180347682e-10,
+              5.26613201606267e-10
+            ]
+          ],
+          "delta_i_seq": [
+            [
+              2.133060964504849,
+              -6.521993215620806
+            ],
+            [
+              -0.008205036132341359,
+              -0.006771594840895377
+            ],
+            [
+              -1.5596757550690534e-09,
+              1.586514478416478e-08
+            ]
+          ],
+          "positive_energy_fraction_current": 0.9930041419179059,
+          "B0_R066_row": {
+            "case_id": "emt_06_45",
+            "regime": "S",
+            "subtype": "synchronous",
+            "ibr_bus": "none",
+            "family": "cleared_fault",
+            "split": "test",
+            "ev_idx": 0,
+            "ev_kind": "fault_inception",
+            "event_sample": 16620.16,
+            "common_support_end_sample": 18230,
+            "y_true": true,
+            "y_pred": false,
+            "fault_type": "ABC",
+            "ohms": 0.05,
+            "subclass": "ABC_0.05-1ohm",
+            "nonphysical": null,
+            "role": "L2",
+            "port_id": "B8_to_B5",
+            "e_clear_abc": 0.1376814350740483,
+            "e_fault_abc": 0.20428177685374455,
+            "e_fault_passive": 0.05482101805461989,
+            "e_healthy_min": 0.69048440259592,
+            "u_appear": 0.0027199009104124294,
+            "y_norm": 6.886078325437047,
+            "dv_radial_pu": -0.5884823448397416,
+            "negative_increment_pu": [
+              0.0015688582914526253,
+              0.010638473321970035
+            ],
+            "negative_increment_power_pu": [
+              -6.654687301367709e-06,
+              -1.5306201955519862e-05
+            ],
+            "best_healthy_kind": "line_close",
+            "sym_margin": 0.4862026257421755,
+            "fault_score": 0.4529024548523274,
+            "ray_only_margin": -0.005574198256131752,
+            "no_dict_score": 1.4739257630097664,
+            "has_planned_outage": false,
+            "has_redispatch": false,
+            "error_bucket": "FN_bolted_subtransient_decay",
+            "r065_context": "native",
+            "r065": {
+              "2161": {
+                "fault": true,
+                "confidence": 0.9614642262458801,
+                "time_error_ms": -0.30506604641675494,
+                "fault_peak_outside_collar": false,
+                "healthy_peak_in_collar": false
+              },
+              "2162": {
+                "fault": true,
+                "confidence": 0.9026390910148621,
+                "time_error_ms": -0.4870127189159348,
+                "fault_peak_outside_collar": false,
+                "healthy_peak_in_collar": false
+              },
+              "2163": {
+                "fault": true,
+                "confidence": 0.9347001910209656,
+                "time_error_ms": -0.23543897747993014,
+                "fault_peak_outside_collar": false,
+                "healthy_peak_in_collar": false
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "critical_clearing_observed": [
+    {
+      "actual_clear_duration_s": 0.07228000000000004,
+      "case_id": "ibrmot_c_001",
+      "corridor": [
+        15,
+        16
+      ],
+      "counted_in_inventory": false,
+      "fault_ohms": 0.05,
+      "fault_position": 0.4,
+      "fault_type": "ABC",
+      "native_path": "native_pending/ibrmot_c_001.mat",
+      "native_sha256": "96c6683b192c0926e7456ac1d24ba4134cf267193a0f049c5a49592e373c27db",
+      "observed": {
+        "longest_v_below_090_s": 0.915,
+        "min_end_speed_pu": 0.43772529997872356,
+        "min_end_v_pu": 0.12952728402115074,
+        "min_speed_pu": 0.4167164055927338,
+        "passes_planned_subtype": false,
+        "prefault_speed_by_bus_pu": {
+          "3": 0.9872974181259633,
+          "4": 0.9872979296328974,
+          "8": 0.9872981245335573,
+          "15": 0.9872979494686603,
+          "16": 0.9872980412312394,
+          "20": 0.9872991680199296,
+          "25": 0.987296943266813,
+          "26": 0.9872928171295882
+        },
+        "stalled_buses": [
+          15,
+          16,
+          20
+        ],
+        "uv_disconnected_buses": []
+      },
+      "planned_subtype": "fast_clear_recovery",
+      "split": "train",
+      "t_inception_s": 0.19834000000000004,
+      "t_open_last_s": 0.2706200000000001,
+      "motor_speed_waveform": "ibrmot_c_001_motor_speed.npz",
+      "motor_speed_waveform_sha256": "9239319c08f75a2a07436280c997e7a04fb819c74d861e67529c0e0327d26580",
+      "simulation_spec": {
+        "case_id": "ibrmot_c_001",
+        "corridor": [
+          15,
+          16
+        ],
+        "dt": 2e-05,
+        "family": "cleared_fault",
+        "family_id": "line:15-16",
+        "fault_point_family": "line:15-16:0.40",
+        "fault_times_s": [
+          0.19832000000000002
+        ],
+        "fault_type": "ABC",
+        "fraction": 0.4,
+        "ibr_control": "GFL+GFM_DVI",
+        "ibr_plants": [
+          {
+            "alpha": 1.0,
+            "gen_bus": 38,
+            "limiter_mode": "dynamic_vi",
+            "mode": "gfl_tb736",
+            "neg_seq_mode": "suppress"
+          },
+          {
+            "alpha": 1.0,
+            "gen_bus": 35,
+            "limiter_mode": "dynamic_vi",
+            "mode": "gfm_c1",
+            "neg_seq_mode": "suppress"
+          }
+        ],
+        "inspection_buses": [
+          3,
+          4,
+          8,
+          15,
+          16,
+          20,
+          25,
+          26
+        ],
+        "mode": "switching",
+        "mother_id": "ibrmot_c_001",
+        "motor_loads": {
+          "H_s": 0.35,
+          "buses": [
+            3,
+            4,
+            8,
+            15,
+            16,
+            20,
+            25,
+            26
+          ],
+          "gamma": 0.55,
+          "torque_mode": "quadratic",
+          "uv_shed": {
+            "delay_s": 0.15,
+            "enabled": false,
+            "v_pickup_pu": 0.78
+          }
+        },
+        "ohms": 0.05,
+        "operating_changes": {},
+        "operating_point": "tb736_base",
+        "prefix_s": 0.0,
+        "regime": "C",
+        "split": "train",
+        "stop_s": 1.2,
+        "study_corridor": [
+          15,
+          16
+        ],
+        "subtype": "fast_clear_recovery",
+        "target_buses": [
+          15,
+          16
+        ],
+        "terminal_switches": [
+          {
+            "bus": 15,
+            "initial_state": "closed",
+            "phases": [
+              1,
+              1,
+              1
+            ],
+            "times_s": [
+              0.26332
+            ]
+          },
+          {
+            "bus": 16,
+            "initial_state": "closed",
+            "phases": [
+              1,
+              1,
+              1
+            ],
+            "times_s": [
+              0.26332
+            ]
+          }
+        ],
+        "warm_s": 0.1
+      }
+    },
+    {
+      "actual_clear_duration_s": 0.2564200000000001,
+      "case_id": "ibrmot_c_006",
+      "corridor": [
+        25,
+        26
+      ],
+      "counted_in_inventory": false,
+      "fault_ohms": 0.2,
+      "fault_position": 0.5,
+      "fault_type": "ABC",
+      "native_path": "native_pending/ibrmot_c_006.mat",
+      "native_sha256": "ed6e23d7ba2f9c92265d5c6f7320a21adabc248cf2974d55ed53367f3a7c5a4c",
+      "observed": {
+        "longest_v_below_090_s": 0.72,
+        "min_end_speed_pu": 0.631893111730308,
+        "min_end_v_pu": 0.7255618023060912,
+        "min_speed_pu": 0.6305601455088492,
+        "passes_planned_subtype": false,
+        "prefault_speed_by_bus_pu": {
+          "3": 0.9872974276638288,
+          "4": 0.9872979494819863,
+          "8": 0.9872981408568179,
+          "15": 0.987298000835932,
+          "16": 0.9872980369595952,
+          "20": 0.9872991781198613,
+          "25": 0.9872969594792096,
+          "26": 0.9872927891601677
+        },
+        "stalled_buses": [],
+        "uv_disconnected_buses": []
+      },
+      "planned_subtype": "slow_clear_stall_fidvr",
+      "split": "train",
+      "t_inception_s": 0.20792000000000002,
+      "t_open_last_s": 0.4643400000000001,
+      "motor_speed_waveform": "ibrmot_c_006_motor_speed.npz",
+      "motor_speed_waveform_sha256": "a653eced0236e766a7def3151b31a80f681e66ba82553706394eeebcfdf9c9b8",
+      "simulation_spec": {
+        "case_id": "ibrmot_c_006",
+        "corridor": [
+          25,
+          26
+        ],
+        "dt": 2e-05,
+        "family": "cleared_fault",
+        "family_id": "line:25-26",
+        "fault_point_family": "line:25-26:0.50",
+        "fault_times_s": [
+          0.20790000000000003
+        ],
+        "fault_type": "ABC",
+        "fraction": 0.5,
+        "ibr_control": "GFL+GFM_DVI",
+        "ibr_plants": [
+          {
+            "alpha": 1.0,
+            "gen_bus": 38,
+            "limiter_mode": "dynamic_vi",
+            "mode": "gfl_tb736",
+            "neg_seq_mode": "suppress"
+          },
+          {
+            "alpha": 1.0,
+            "gen_bus": 35,
+            "limiter_mode": "dynamic_vi",
+            "mode": "gfm_c1",
+            "neg_seq_mode": "suppress"
+          }
+        ],
+        "inspection_buses": [
+          3,
+          4,
+          8,
+          15,
+          16,
+          20,
+          25,
+          26
+        ],
+        "mode": "switching",
+        "mother_id": "ibrmot_c_006",
+        "motor_loads": {
+          "H_s": 0.35,
+          "buses": [
+            3,
+            4,
+            8,
+            15,
+            16,
+            20,
+            25,
+            26
+          ],
+          "gamma": 0.55,
+          "torque_mode": "quadratic",
+          "uv_shed": {
+            "delay_s": 0.15,
+            "enabled": false,
+            "v_pickup_pu": 0.78
+          }
+        },
+        "ohms": 0.2,
+        "operating_changes": {},
+        "operating_point": "tb736_base",
+        "prefix_s": 0.0,
+        "regime": "C",
+        "split": "train",
+        "stop_s": 1.2,
+        "study_corridor": [
+          25,
+          26
+        ],
+        "subtype": "slow_clear_stall_fidvr",
+        "target_buses": [
+          25,
+          26
+        ],
+        "terminal_switches": [
+          {
+            "bus": 25,
+            "initial_state": "closed",
+            "phases": [
+              1,
+              1,
+              1
+            ],
+            "times_s": [
+              0.45790000000000003
+            ]
+          },
+          {
+            "bus": 26,
+            "initial_state": "closed",
+            "phases": [
+              1,
+              1,
+              1
+            ],
+            "times_s": [
+              0.45790000000000003
+            ]
+          }
+        ],
+        "warm_s": 0.1
+      }
+    },
+    {
+      "actual_clear_duration_s": 0.08838000000000004,
+      "case_id": "ibrmot_c_033",
+      "corridor": [
+        16,
+        21
+      ],
+      "counted_in_inventory": false,
+      "fault_ohms": 0.5,
+      "fault_position": 0.6,
+      "fault_type": "ABC",
+      "native_path": "native_pending/ibrmot_c_033.mat",
+      "native_sha256": "d02f035ff8d8327ec76d3dc4d0d2e06fef46d1c1e351888b7be656d2bc939433",
+      "observed": {
+        "longest_v_below_090_s": 0.895,
+        "min_end_speed_pu": 0.5463541349378987,
+        "min_end_v_pu": 0.2868166009702238,
+        "min_speed_pu": 0.523864759336029,
+        "passes_planned_subtype": false,
+        "prefault_speed_by_bus_pu": {
+          "3": 0.9872974042185583,
+          "4": 0.9872979275497541,
+          "8": 0.9872981238237328,
+          "15": 0.9872979683616919,
+          "16": 0.9872980009903771,
+          "20": 0.9872991482197728,
+          "25": 0.9872969329080283,
+          "26": 0.9872927935998155
+        },
+        "stalled_buses": [
+          15,
+          16,
+          20
+        ],
+        "uv_disconnected_buses": []
+      },
+      "planned_subtype": "fast_clear_recovery",
+      "split": "train",
+      "t_inception_s": 0.20118,
+      "t_open_last_s": 0.28956000000000004,
+      "motor_speed_waveform": "ibrmot_c_033_motor_speed.npz",
+      "motor_speed_waveform_sha256": "4c9338fbba3071f4fe8d0628a6635812ad4f132050b04d0fa55995674214e35e",
+      "simulation_spec": {
+        "case_id": "ibrmot_c_033",
+        "corridor": [
+          16,
+          21
+        ],
+        "dt": 2e-05,
+        "family": "cleared_fault",
+        "family_id": "line:16-21",
+        "fault_point_family": "line:16-21:0.60",
+        "fault_times_s": [
+          0.20116
+        ],
+        "fault_type": "ABC",
+        "fraction": 0.6,
+        "ibr_control": "GFL+GFM_DVI",
+        "ibr_plants": [
+          {
+            "alpha": 1.0,
+            "gen_bus": 38,
+            "limiter_mode": "dynamic_vi",
+            "mode": "gfl_tb736",
+            "neg_seq_mode": "suppress"
+          },
+          {
+            "alpha": 1.0,
+            "gen_bus": 35,
+            "limiter_mode": "dynamic_vi",
+            "mode": "gfm_c1",
+            "neg_seq_mode": "suppress"
+          }
+        ],
+        "inspection_buses": [
+          3,
+          4,
+          8,
+          15,
+          16,
+          20,
+          25,
+          26
+        ],
+        "mode": "switching",
+        "mother_id": "ibrmot_c_033",
+        "motor_loads": {
+          "H_s": 0.35,
+          "buses": [
+            3,
+            4,
+            8,
+            15,
+            16,
+            20,
+            25,
+            26
+          ],
+          "gamma": 0.55,
+          "torque_mode": "quadratic",
+          "uv_shed": {
+            "delay_s": 0.15,
+            "enabled": false,
+            "v_pickup_pu": 0.78
+          }
+        },
+        "ohms": 0.5,
+        "operating_changes": {},
+        "operating_point": "tb736_base",
+        "prefix_s": 0.0,
+        "regime": "C",
+        "split": "train",
+        "stop_s": 1.2,
+        "study_corridor": [
+          16,
+          21
+        ],
+        "subtype": "fast_clear_recovery",
+        "target_buses": [
+          16,
+          21
+        ],
+        "terminal_switches": [
+          {
+            "bus": 16,
+            "initial_state": "closed",
+            "phases": [
+              1,
+              1,
+              1
+            ],
+            "times_s": [
+              0.28116
+            ]
+          },
+          {
+            "bus": 21,
+            "initial_state": "closed",
+            "phases": [
+              1,
+              1,
+              1
+            ],
+            "times_s": [
+              0.28116
+            ]
+          }
+        ],
+        "warm_s": 0.1
+      }
+    },
+    {
+      "actual_clear_duration_s": 0.2563399999999999,
+      "case_id": "ibrmot_c_042",
+      "corridor": [
+        26,
+        27
+      ],
+      "counted_in_inventory": false,
+      "fault_ohms": 0.2,
+      "fault_position": 0.5,
+      "fault_type": "ABC",
+      "native_path": "native_pending/ibrmot_c_042.mat",
+      "native_sha256": "adc11e0f90cf778843f4d8c0c193e3717b3de1502f0947ef77af1208719c636f",
+      "observed": {
+        "longest_v_below_090_s": 0.725,
+        "min_end_speed_pu": 0.6511784324751142,
+        "min_end_v_pu": 0.8603697493212827,
+        "min_speed_pu": 0.6278682475401944,
+        "passes_planned_subtype": false,
+        "prefault_speed_by_bus_pu": {
+          "3": 0.9872974248800171,
+          "4": 0.9872979465319744,
+          "8": 0.9872981378510132,
+          "15": 0.9872979992947742,
+          "16": 0.987298035870369,
+          "20": 0.9872991733607526,
+          "25": 0.9872969511524579,
+          "26": 0.9872928306535317
+        },
+        "stalled_buses": [],
+        "uv_disconnected_buses": []
+      },
+      "planned_subtype": "slow_clear_stall_fidvr",
+      "split": "val",
+      "t_inception_s": 0.20534000000000005,
+      "t_open_last_s": 0.46168,
+      "motor_speed_waveform": "ibrmot_c_042_motor_speed.npz",
+      "motor_speed_waveform_sha256": "f806ff91c42aaa04f456e600ed5ea448c788aabe06d2188a1dd6f2b38fad1374",
+      "simulation_spec": {
+        "case_id": "ibrmot_c_042",
+        "corridor": [
+          26,
+          27
+        ],
+        "dt": 2e-05,
+        "family": "cleared_fault",
+        "family_id": "line:26-27",
+        "fault_point_family": "line:26-27:0.50",
+        "fault_times_s": [
+          0.20532000000000003
+        ],
+        "fault_type": "ABC",
+        "fraction": 0.5,
+        "ibr_control": "GFL+GFM_DVI",
+        "ibr_plants": [
+          {
+            "alpha": 1.0,
+            "gen_bus": 38,
+            "limiter_mode": "dynamic_vi",
+            "mode": "gfl_tb736",
+            "neg_seq_mode": "suppress"
+          },
+          {
+            "alpha": 1.0,
+            "gen_bus": 35,
+            "limiter_mode": "dynamic_vi",
+            "mode": "gfm_c1",
+            "neg_seq_mode": "suppress"
+          }
+        ],
+        "inspection_buses": [
+          3,
+          4,
+          8,
+          15,
+          16,
+          20,
+          25,
+          26
+        ],
+        "mode": "switching",
+        "mother_id": "ibrmot_c_042",
+        "motor_loads": {
+          "H_s": 0.35,
+          "buses": [
+            3,
+            4,
+            8,
+            15,
+            16,
+            20,
+            25,
+            26
+          ],
+          "gamma": 0.55,
+          "torque_mode": "quadratic",
+          "uv_shed": {
+            "delay_s": 0.15,
+            "enabled": false,
+            "v_pickup_pu": 0.78
+          }
+        },
+        "ohms": 0.2,
+        "operating_changes": {},
+        "operating_point": "tb736_base",
+        "prefix_s": 0.0,
+        "regime": "C",
+        "split": "val",
+        "stop_s": 1.2,
+        "study_corridor": [
+          26,
+          27
+        ],
+        "subtype": "slow_clear_stall_fidvr",
+        "target_buses": [
+          26,
+          27
+        ],
+        "terminal_switches": [
+          {
+            "bus": 26,
+            "initial_state": "closed",
+            "phases": [
+              1,
+              1,
+              1
+            ],
+            "times_s": [
+              0.45532000000000006
+            ]
+          },
+          {
+            "bus": 27,
+            "initial_state": "closed",
+            "phases": [
+              1,
+              1,
+              1
+            ],
+            "times_s": [
+              0.45532000000000006
+            ]
+          }
+        ],
+        "warm_s": 0.1
+      }
+    },
+    {
+      "actual_clear_duration_s": 0.07020000000000007,
+      "case_id": "ibrmot_c_049",
+      "corridor": [
+        16,
+        17
+      ],
+      "counted_in_inventory": false,
+      "fault_ohms": 0.05,
+      "fault_position": 0.4,
+      "fault_type": "ABC",
+      "native_path": "native_pending/ibrmot_c_049.mat",
+      "native_sha256": "917f288ff23b478010db63dacce60e068e7538d0d352ac9ff8d79aef3c653715",
+      "observed": {
+        "longest_v_below_090_s": 0.92,
+        "min_end_speed_pu": 0.38483408531021496,
+        "min_end_v_pu": 0.18522380906632335,
+        "min_speed_pu": 0.3650210827977194,
+        "passes_planned_subtype": false,
+        "prefault_speed_by_bus_pu": {
+          "3": 0.9872974139726383,
+          "4": 0.987297943799979,
+          "8": 0.9872981368830895,
+          "15": 0.9872980076139561,
+          "16": 0.9872980471554405,
+          "20": 0.9872991793082183,
+          "25": 0.9872969397342544,
+          "26": 0.9872928009527431
+        },
+        "stalled_buses": [
+          15,
+          16,
+          20
+        ],
+        "uv_disconnected_buses": []
+      },
+      "planned_subtype": "fast_clear_recovery",
+      "split": "test",
+      "t_inception_s": 0.19496,
+      "t_open_last_s": 0.26516000000000006,
+      "motor_speed_waveform": "ibrmot_c_049_motor_speed.npz",
+      "motor_speed_waveform_sha256": "d83b6b4d9e6eba1a39ac14ae16974d588bf433fe266ba864cf799d514f0baeb9",
+      "simulation_spec": {
+        "case_id": "ibrmot_c_049",
+        "corridor": [
+          16,
+          17
+        ],
+        "dt": 2e-05,
+        "family": "cleared_fault",
+        "family_id": "line:16-17",
+        "fault_point_family": "line:16-17:0.40",
+        "fault_times_s": [
+          0.19494
+        ],
+        "fault_type": "ABC",
+        "fraction": 0.4,
+        "ibr_control": "GFL+GFM_DVI",
+        "ibr_plants": [
+          {
+            "alpha": 1.0,
+            "gen_bus": 38,
+            "limiter_mode": "dynamic_vi",
+            "mode": "gfl_tb736",
+            "neg_seq_mode": "suppress"
+          },
+          {
+            "alpha": 1.0,
+            "gen_bus": 35,
+            "limiter_mode": "dynamic_vi",
+            "mode": "gfm_c1",
+            "neg_seq_mode": "suppress"
+          }
+        ],
+        "inspection_buses": [
+          3,
+          4,
+          8,
+          15,
+          16,
+          20,
+          25,
+          26
+        ],
+        "mode": "switching",
+        "mother_id": "ibrmot_c_049",
+        "motor_loads": {
+          "H_s": 0.35,
+          "buses": [
+            3,
+            4,
+            8,
+            15,
+            16,
+            20,
+            25,
+            26
+          ],
+          "gamma": 0.55,
+          "torque_mode": "quadratic",
+          "uv_shed": {
+            "delay_s": 0.15,
+            "enabled": false,
+            "v_pickup_pu": 0.78
+          }
+        },
+        "ohms": 0.05,
+        "operating_changes": {},
+        "operating_point": "tb736_base",
+        "prefix_s": 0.0,
+        "regime": "C",
+        "split": "test",
+        "stop_s": 1.2,
+        "study_corridor": [
+          16,
+          17
+        ],
+        "subtype": "fast_clear_recovery",
+        "target_buses": [
+          16,
+          17
+        ],
+        "terminal_switches": [
+          {
+            "bus": 16,
+            "initial_state": "closed",
+            "phases": [
+              1,
+              1,
+              1
+            ],
+            "times_s": [
+              0.25994
+            ]
+          },
+          {
+            "bus": 17,
+            "initial_state": "closed",
+            "phases": [
+              1,
+              1,
+              1
+            ],
+            "times_s": [
+              0.25994
+            ]
+          }
+        ],
+        "warm_s": 0.1
+      }
+    },
+    {
+      "actual_clear_duration_s": 0.25560000000000005,
+      "case_id": "ibrmot_c_054",
+      "corridor": [
+        26,
+        28
+      ],
+      "counted_in_inventory": false,
+      "fault_ohms": 0.2,
+      "fault_position": 0.5,
+      "fault_type": "ABC",
+      "native_path": "native_pending/ibrmot_c_054.mat",
+      "native_sha256": "5e3e687e5774c816735e298a1390b30e6f3a43293cc9aa6a529f2e100282c4aa",
+      "observed": {
+        "longest_v_below_090_s": 0.33,
+        "min_end_speed_pu": 0.9838829049176455,
+        "min_end_v_pu": 0.9762804994728594,
+        "min_speed_pu": 0.8612752105493187,
+        "passes_planned_subtype": false,
+        "prefault_speed_by_bus_pu": {
+          "3": 0.9872974363870187,
+          "4": 0.9872979560985953,
+          "8": 0.9872981453849569,
+          "15": 0.9872980106401232,
+          "16": 0.9872980478460389,
+          "20": 0.9872991822025674,
+          "25": 0.9872969614428575,
+          "26": 0.9872928428920009
+        },
+        "stalled_buses": [],
+        "uv_disconnected_buses": []
+      },
+      "planned_subtype": "slow_clear_stall_fidvr",
+      "split": "test",
+      "t_inception_s": 0.20870000000000002,
+      "t_open_last_s": 0.46430000000000005,
+      "motor_speed_waveform": "ibrmot_c_054_motor_speed.npz",
+      "motor_speed_waveform_sha256": "92631ae0dd02a40503de0073139bd56cf310d5cc3f34fe449704c3e5935d79d9",
+      "simulation_spec": {
+        "case_id": "ibrmot_c_054",
+        "corridor": [
+          26,
+          28
+        ],
+        "dt": 2e-05,
+        "family": "cleared_fault",
+        "family_id": "line:26-28",
+        "fault_point_family": "line:26-28:0.50",
+        "fault_times_s": [
+          0.20868
+        ],
+        "fault_type": "ABC",
+        "fraction": 0.5,
+        "ibr_control": "GFL+GFM_DVI",
+        "ibr_plants": [
+          {
+            "alpha": 1.0,
+            "gen_bus": 38,
+            "limiter_mode": "dynamic_vi",
+            "mode": "gfl_tb736",
+            "neg_seq_mode": "suppress"
+          },
+          {
+            "alpha": 1.0,
+            "gen_bus": 35,
+            "limiter_mode": "dynamic_vi",
+            "mode": "gfm_c1",
+            "neg_seq_mode": "suppress"
+          }
+        ],
+        "inspection_buses": [
+          3,
+          4,
+          8,
+          15,
+          16,
+          20,
+          25,
+          26
+        ],
+        "mode": "switching",
+        "mother_id": "ibrmot_c_054",
+        "motor_loads": {
+          "H_s": 0.35,
+          "buses": [
+            3,
+            4,
+            8,
+            15,
+            16,
+            20,
+            25,
+            26
+          ],
+          "gamma": 0.55,
+          "torque_mode": "quadratic",
+          "uv_shed": {
+            "delay_s": 0.15,
+            "enabled": false,
+            "v_pickup_pu": 0.78
+          }
+        },
+        "ohms": 0.2,
+        "operating_changes": {},
+        "operating_point": "tb736_base",
+        "prefix_s": 0.0,
+        "regime": "C",
+        "split": "test",
+        "stop_s": 1.2,
+        "study_corridor": [
+          26,
+          28
+        ],
+        "subtype": "slow_clear_stall_fidvr",
+        "target_buses": [
+          26,
+          28
+        ],
+        "terminal_switches": [
+          {
+            "bus": 26,
+            "initial_state": "closed",
+            "phases": [
+              1,
+              1,
+              1
+            ],
+            "times_s": [
+              0.45868000000000003
+            ]
+          },
+          {
+            "bus": 28,
+            "initial_state": "closed",
+            "phases": [
+              1,
+              1,
+              1
+            ],
+            "times_s": [
+              0.45868000000000003
+            ]
+          }
+        ],
+        "warm_s": 0.1
+      }
+    }
+  ]
+}

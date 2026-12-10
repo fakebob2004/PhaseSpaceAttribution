@@ -1,6 +1,11 @@
 """PhaseSpaceAttribution: Finite-time dynamical distinguishability & analytical baselines."""
 
-from .dataset import WaveformEpisode, generate_multiscale_benchmark, load_npz_episode
+from .dataset import (
+    WaveformEpisode,
+    generate_multiscale_benchmark,
+    load_npz_episode,
+    load_r062_case,
+)
 from .havok_baseline import (
     HAVOKModel,
     build_hankel_matrix,
@@ -47,6 +52,7 @@ from .protection_baselines import (
 __all__ = [
     "WaveformEpisode",
     "load_npz_episode",
+    "load_r062_case",
     "generate_multiscale_benchmark",
     "delay_embed",
     "phase_portrait_2d",

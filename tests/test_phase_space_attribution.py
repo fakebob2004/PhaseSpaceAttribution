@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import pathlib
 import sys
 import tempfile
@@ -32,6 +33,7 @@ from phase_space_attribution import (
     higuchi_fractal_dimension,
     linear_counterfactual_woodbury_score,
     load_npz_episode,
+    load_r062_case,
     multiscale_box_fractal_features,
     phase_portrait_2d,
     ragwitz_kantz_prediction_error,
@@ -205,6 +207,39 @@ class TestReproducedProtectionBaselines(unittest.TestCase):
         t_ms, tr = sliding_demodulated_trajectory(ep.wave, ep.event_sample, fs=ep.fs, hz=ep.hz, step_ms=10.0)
         self.assertEqual(tr.shape[1], 9)
         self.assertEqual(len(t_ms), tr.shape[0])
+
+    def test_load_r062_case_filtering_and_downsample(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cdir = pathlib.Path(tmp) / "ibrmot_demo_001"
+            cdir.mkdir()
+            wave_all = np.random.default_rng(3).normal(0.0, 1.0, size=(3, 128, 6)).astype(np.float32)
+            time_s = np.arange(128, dtype=np.float64) / 32_000.0
+            port_ids = np.array(["B14_to_B15", "B13_to_B14", "B03_to_B04"])
+            np.savez_compressed(cdir / "waveforms_32k_f32.npz", wave=wave_all, time_s=time_s, port_ids=port_ids)
+            meta = {
+                "case_id": "ibrmot_demo_001",
+                "regime": "A",
+                "subtype": "GFL",
+                "family": "cleared_fault",
+                "family_id": "fam_demo",
+                "sample_rate_hz": 32000,
+                "frequency_hz": 60,
+                "events": [{"kind": "fault_inception", "sample": 64}],
+                "ports": [
+                    {"id": "B14_to_B15", "role": "L1-Fwd", "in_service": True},
+                    {"id": "B13_to_B14", "role": "L2", "in_service": False},
+                    {"id": "B03_to_B04", "role": "L3+", "in_service": True},
+                ],
+            }
+            (cdir / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+
+            eps = load_r062_case(cdir, roles=("L1-Fwd", "L2", "L3+"), in_service_only=True, downsample_factor=4)
+            self.assertEqual(len(eps), 2)
+            self.assertEqual([e.case_id for e in eps], ["ibrmot_demo_001__B14_to_B15", "ibrmot_demo_001__B03_to_B04"])
+            self.assertEqual(eps[0].label, 1)
+            self.assertEqual(eps[0].fs, 8000.0)
+            self.assertEqual(eps[0].event_sample, 16)
+            self.assertEqual(eps[0].wave.shape, (32, 6))
 
 
 if __name__ == "__main__":

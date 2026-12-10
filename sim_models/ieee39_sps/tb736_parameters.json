@@ -1,0 +1,4314 @@
+{
+  "base_mva": 100,
+  "frequency_hz": 60,
+  "slack_bus": 31,
+  "table_pages": {
+    "2-1": [
+      17
+    ],
+    "2-2": [
+      21,
+      22
+    ],
+    "2-3": [
+      22
+    ],
+    "2-4": [
+      23
+    ],
+    "2-5": [
+      23,
+      24
+    ],
+    "2-6": [
+      24
+    ],
+    "2-7": [
+      24
+    ],
+    "2-8": [
+      25
+    ],
+    "2-9": [
+      25
+    ],
+    "2-10": [
+      25,
+      26
+    ],
+    "2-11": [
+      26,
+      27,
+      28,
+      29
+    ],
+    "2-12": [
+      30
+    ],
+    "2-13": [
+      31,
+      32
+    ]
+  },
+  "buses": [
+    {
+      "bus": 1,
+      "kv": 345
+    },
+    {
+      "bus": 2,
+      "kv": 345
+    },
+    {
+      "bus": 3,
+      "kv": 345
+    },
+    {
+      "bus": 4,
+      "kv": 345
+    },
+    {
+      "bus": 5,
+      "kv": 345
+    },
+    {
+      "bus": 6,
+      "kv": 345
+    },
+    {
+      "bus": 7,
+      "kv": 345
+    },
+    {
+      "bus": 8,
+      "kv": 345
+    },
+    {
+      "bus": 9,
+      "kv": 345
+    },
+    {
+      "bus": 10,
+      "kv": 345
+    },
+    {
+      "bus": 11,
+      "kv": 345
+    },
+    {
+      "bus": 12,
+      "kv": 25
+    },
+    {
+      "bus": 13,
+      "kv": 345
+    },
+    {
+      "bus": 14,
+      "kv": 345
+    },
+    {
+      "bus": 15,
+      "kv": 345
+    },
+    {
+      "bus": 16,
+      "kv": 345
+    },
+    {
+      "bus": 17,
+      "kv": 345
+    },
+    {
+      "bus": 18,
+      "kv": 345
+    },
+    {
+      "bus": 19,
+      "kv": 345
+    },
+    {
+      "bus": 20,
+      "kv": 300
+    },
+    {
+      "bus": 21,
+      "kv": 345
+    },
+    {
+      "bus": 22,
+      "kv": 345
+    },
+    {
+      "bus": 23,
+      "kv": 345
+    },
+    {
+      "bus": 24,
+      "kv": 345
+    },
+    {
+      "bus": 25,
+      "kv": 345
+    },
+    {
+      "bus": 26,
+      "kv": 345
+    },
+    {
+      "bus": 27,
+      "kv": 345
+    },
+    {
+      "bus": 28,
+      "kv": 345
+    },
+    {
+      "bus": 29,
+      "kv": 345
+    },
+    {
+      "bus": 30,
+      "kv": 20
+    },
+    {
+      "bus": 31,
+      "kv": 20
+    },
+    {
+      "bus": 32,
+      "kv": 20
+    },
+    {
+      "bus": 33,
+      "kv": 20
+    },
+    {
+      "bus": 34,
+      "kv": 20
+    },
+    {
+      "bus": 35,
+      "kv": 20
+    },
+    {
+      "bus": 36,
+      "kv": 20
+    },
+    {
+      "bus": 37,
+      "kv": 20
+    },
+    {
+      "bus": 38,
+      "kv": 20
+    },
+    {
+      "bus": 39,
+      "kv": 345
+    }
+  ],
+  "generic_line_models": [
+    {
+      "model": 1,
+      "wires": [
+        {
+          "wire": 1,
+          "phase": 0,
+          "dc_r_ohm_km": 0.136,
+          "diameter_cm": 0.98,
+          "horizontal_m": -6.55,
+          "tower_height_m": 28.8,
+          "midspan_height_m": 28.8
+        },
+        {
+          "wire": 2,
+          "phase": 0,
+          "dc_r_ohm_km": 0.136,
+          "diameter_cm": 0.98,
+          "horizontal_m": 6.55,
+          "tower_height_m": 28.8,
+          "midspan_height_m": 28.8
+        },
+        {
+          "wire": 3,
+          "phase": 1,
+          "dc_r_ohm_km": 0.06,
+          "diameter_cm": 2.96,
+          "horizontal_m": -9.75,
+          "tower_height_m": 23.77,
+          "midspan_height_m": 23.77
+        },
+        {
+          "wire": 4,
+          "phase": 2,
+          "dc_r_ohm_km": 0.06,
+          "diameter_cm": 2.96,
+          "horizontal_m": 0,
+          "tower_height_m": 23.77,
+          "midspan_height_m": 23.77
+        },
+        {
+          "wire": 5,
+          "phase": 3,
+          "dc_r_ohm_km": 0.06,
+          "diameter_cm": 2.96,
+          "horizontal_m": 9.75,
+          "tower_height_m": 23.77,
+          "midspan_height_m": 23.77
+        }
+      ],
+      "conductor": "single ACSR 45/7"
+    },
+    {
+      "model": 2,
+      "wires": [
+        {
+          "wire": 1,
+          "phase": 0,
+          "dc_r_ohm_km": 0.854,
+          "diameter_cm": 1.23,
+          "horizontal_m": -5.03,
+          "tower_height_m": 26.67,
+          "midspan_height_m": 26.67
+        },
+        {
+          "wire": 2,
+          "phase": 0,
+          "dc_r_ohm_km": 0.854,
+          "diameter_cm": 1.23,
+          "horizontal_m": 5.03,
+          "tower_height_m": 26.67,
+          "midspan_height_m": 26.67
+        },
+        {
+          "wire": 3,
+          "phase": 1,
+          "dc_r_ohm_km": 0.027,
+          "diameter_cm": 4.48,
+          "horizontal_m": -7.47,
+          "tower_height_m": 21.34,
+          "midspan_height_m": 21.34
+        },
+        {
+          "wire": 4,
+          "phase": 2,
+          "dc_r_ohm_km": 0.027,
+          "diameter_cm": 4.48,
+          "horizontal_m": 0,
+          "tower_height_m": 21.34,
+          "midspan_height_m": 21.34
+        },
+        {
+          "wire": 5,
+          "phase": 3,
+          "dc_r_ohm_km": 0.027,
+          "diameter_cm": 4.48,
+          "horizontal_m": 7.47,
+          "tower_height_m": 21.34,
+          "midspan_height_m": 21.34
+        }
+      ],
+      "conductor": "single ACSR 84/19"
+    },
+    {
+      "model": 3,
+      "wires": [
+        {
+          "wire": 1,
+          "phase": 0,
+          "dc_r_ohm_km": 1.6216,
+          "diameter_cm": 0.9844,
+          "horizontal_m": -4.88,
+          "tower_height_m": 26.67,
+          "midspan_height_m": 26.67
+        },
+        {
+          "wire": 2,
+          "phase": 0,
+          "dc_r_ohm_km": 1.6216,
+          "diameter_cm": 0.9844,
+          "horizontal_m": 4.88,
+          "tower_height_m": 26.67,
+          "midspan_height_m": 26.67
+        },
+        {
+          "wire": 3,
+          "phase": 1,
+          "dc_r_ohm_km": 0.0733,
+          "diameter_cm": 2.54,
+          "horizontal_m": -7.239,
+          "tower_height_m": 22.098,
+          "midspan_height_m": 22.098
+        },
+        {
+          "wire": 4,
+          "phase": 2,
+          "dc_r_ohm_km": 0.0733,
+          "diameter_cm": 2.54,
+          "horizontal_m": 0,
+          "tower_height_m": 22.098,
+          "midspan_height_m": 22.098
+        },
+        {
+          "wire": 5,
+          "phase": 3,
+          "dc_r_ohm_km": 0.0733,
+          "diameter_cm": 2.54,
+          "horizontal_m": 7.239,
+          "tower_height_m": 22.098,
+          "midspan_height_m": 22.098
+        }
+      ],
+      "conductor": "single ACSR 26/7"
+    },
+    {
+      "model": 4,
+      "wires": [
+        {
+          "wire": 1,
+          "phase": 0,
+          "dc_r_ohm_km": 0.136,
+          "diameter_cm": 0.98,
+          "horizontal_m": -5.18,
+          "tower_height_m": 41.29,
+          "midspan_height_m": 41.29
+        },
+        {
+          "wire": 2,
+          "phase": 0,
+          "dc_r_ohm_km": 0.136,
+          "diameter_cm": 0.98,
+          "horizontal_m": 5.18,
+          "tower_height_m": 41.29,
+          "midspan_height_m": 41.29
+        },
+        {
+          "wire": 3,
+          "phase": 1,
+          "dc_r_ohm_km": 0.036,
+          "diameter_cm": 2.98,
+          "horizontal_m": -4.34,
+          "tower_height_m": 38.55,
+          "midspan_height_m": 38.55
+        },
+        {
+          "wire": 4,
+          "phase": 1,
+          "dc_r_ohm_km": 0.036,
+          "diameter_cm": 2.98,
+          "horizontal_m": 4.34,
+          "tower_height_m": 38.55,
+          "midspan_height_m": 38.55
+        },
+        {
+          "wire": 5,
+          "phase": 2,
+          "dc_r_ohm_km": 0.036,
+          "diameter_cm": 2.98,
+          "horizontal_m": -6.48,
+          "tower_height_m": 30.78,
+          "midspan_height_m": 30.78
+        },
+        {
+          "wire": 6,
+          "phase": 2,
+          "dc_r_ohm_km": 0.036,
+          "diameter_cm": 2.98,
+          "horizontal_m": 6.48,
+          "tower_height_m": 30.78,
+          "midspan_height_m": 30.78
+        },
+        {
+          "wire": 7,
+          "phase": 3,
+          "dc_r_ohm_km": 0.036,
+          "diameter_cm": 2.98,
+          "horizontal_m": -4.34,
+          "tower_height_m": 23.16,
+          "midspan_height_m": 23.16
+        },
+        {
+          "wire": 8,
+          "phase": 3,
+          "dc_r_ohm_km": 0.036,
+          "diameter_cm": 2.98,
+          "horizontal_m": 4.34,
+          "tower_height_m": 23.16,
+          "midspan_height_m": 23.16
+        }
+      ],
+      "conductor": "double ACSR 48/7"
+    },
+    {
+      "model": 5,
+      "wires": [
+        {
+          "wire": 1,
+          "phase": 1,
+          "dc_r_ohm_km": 0.0455,
+          "diameter_cm": 3.505,
+          "horizontal_m": -9.75,
+          "tower_height_m": 39.27,
+          "midspan_height_m": 39.27
+        },
+        {
+          "wire": 2,
+          "phase": 2,
+          "dc_r_ohm_km": 0.0455,
+          "diameter_cm": 3.505,
+          "horizontal_m": 0,
+          "tower_height_m": 39.27,
+          "midspan_height_m": 39.27
+        },
+        {
+          "wire": 3,
+          "phase": 3,
+          "dc_r_ohm_km": 0.0455,
+          "diameter_cm": 3.505,
+          "horizontal_m": 9.75,
+          "tower_height_m": 39.27,
+          "midspan_height_m": 39.27
+        },
+        {
+          "wire": 4,
+          "phase": 0,
+          "dc_r_ohm_km": 0.137,
+          "diameter_cm": 2.29,
+          "horizontal_m": -6.55,
+          "tower_height_m": 42.37,
+          "midspan_height_m": 42.37
+        },
+        {
+          "wire": 5,
+          "phase": 0,
+          "dc_r_ohm_km": 0.137,
+          "diameter_cm": 2.29,
+          "horizontal_m": 6.55,
+          "tower_height_m": 42.37,
+          "midspan_height_m": 42.37
+        }
+      ],
+      "conductor": null
+    }
+  ],
+  "lines": [
+    {
+      "from_bus": 1,
+      "to_bus": 2,
+      "length_km": 134.8,
+      "r1_ohm_km": 0.0386,
+      "x1_ohm_km": 0.3683,
+      "b1_us_km": 4.4932,
+      "r0_ohm_km": 0.4254,
+      "x0_ohm_km": 1.107,
+      "b0_us_km": 2.7367,
+      "generic_model": 1
+    },
+    {
+      "from_bus": 1,
+      "to_bus": 39,
+      "length_km": 109.0,
+      "r1_ohm_km": 0.0289,
+      "x1_ohm_km": 0.3378,
+      "b1_us_km": 4.7481,
+      "r0_ohm_km": 2.5645,
+      "x0_ohm_km": 0.673,
+      "b0_us_km": 2.8399,
+      "generic_model": 2
+    },
+    {
+      "from_bus": 2,
+      "to_bus": 3,
+      "length_km": 49.6,
+      "r1_ohm_km": 0.0315,
+      "x1_ohm_km": 0.3757,
+      "b1_us_km": 4.303,
+      "r0_ohm_km": 0.1268,
+      "x0_ohm_km": 0.7773,
+      "b0_us_km": 2.8045,
+      "generic_model": 1
+    },
+    {
+      "from_bus": 2,
+      "to_bus": 25,
+      "length_km": 28.2,
+      "r1_ohm_km": 0.0386,
+      "x1_ohm_km": 0.3683,
+      "b1_us_km": 4.4932,
+      "r0_ohm_km": 0.4254,
+      "x0_ohm_km": 1.107,
+      "b0_us_km": 2.7367,
+      "generic_model": 3
+    },
+    {
+      "from_bus": 3,
+      "to_bus": 4,
+      "length_km": 54.6,
+      "r1_ohm_km": 0.0478,
+      "x1_ohm_km": 0.4853,
+      "b1_us_km": 3.2787,
+      "r0_ohm_km": 0.1462,
+      "x0_ohm_km": 0.821,
+      "b0_us_km": 2.29,
+      "generic_model": 5
+    },
+    {
+      "from_bus": 3,
+      "to_bus": 18,
+      "length_km": 42.4,
+      "r1_ohm_km": 0.0315,
+      "x1_ohm_km": 0.3757,
+      "b1_us_km": 4.303,
+      "r0_ohm_km": 0.1268,
+      "x0_ohm_km": 0.7774,
+      "b0_us_km": 2.8046,
+      "generic_model": 1
+    },
+    {
+      "from_bus": 4,
+      "to_bus": 5,
+      "length_km": 33.0,
+      "r1_ohm_km": 0.0478,
+      "x1_ohm_km": 0.4853,
+      "b1_us_km": 3.2787,
+      "r0_ohm_km": 0.1462,
+      "x0_ohm_km": 0.821,
+      "b0_us_km": 2.29,
+      "generic_model": 5
+    },
+    {
+      "from_bus": 4,
+      "to_bus": 14,
+      "length_km": 33.6,
+      "r1_ohm_km": 0.0478,
+      "x1_ohm_km": 0.4853,
+      "b1_us_km": 3.2788,
+      "r0_ohm_km": 0.1462,
+      "x0_ohm_km": 0.821,
+      "b0_us_km": 2.2899,
+      "generic_model": 5
+    },
+    {
+      "from_bus": 5,
+      "to_bus": 6,
+      "length_km": 8.5,
+      "r1_ohm_km": 0.0315,
+      "x1_ohm_km": 0.3757,
+      "b1_us_km": 4.303,
+      "r0_ohm_km": 0.1268,
+      "x0_ohm_km": 0.7774,
+      "b0_us_km": 2.8046,
+      "generic_model": 1
+    },
+    {
+      "from_bus": 5,
+      "to_bus": 8,
+      "length_km": 32.4,
+      "r1_ohm_km": 0.0478,
+      "x1_ohm_km": 0.4853,
+      "b1_us_km": 3.2787,
+      "r0_ohm_km": 0.1462,
+      "x0_ohm_km": 0.821,
+      "b0_us_km": 2.29,
+      "generic_model": 5
+    },
+    {
+      "from_bus": 6,
+      "to_bus": 7,
+      "length_km": 25.7,
+      "r1_ohm_km": 0.0478,
+      "x1_ohm_km": 0.4853,
+      "b1_us_km": 3.2787,
+      "r0_ohm_km": 0.1462,
+      "x0_ohm_km": 0.821,
+      "b0_us_km": 2.29,
+      "generic_model": 5
+    },
+    {
+      "from_bus": 6,
+      "to_bus": 11,
+      "length_km": 26.9,
+      "r1_ohm_km": 0.0315,
+      "x1_ohm_km": 0.3757,
+      "b1_us_km": 4.303,
+      "r0_ohm_km": 0.1268,
+      "x0_ohm_km": 0.7773,
+      "b0_us_km": 2.8045,
+      "generic_model": 1
+    },
+    {
+      "from_bus": 7,
+      "to_bus": 8,
+      "length_km": 15.1,
+      "r1_ohm_km": 0.0315,
+      "x1_ohm_km": 0.3757,
+      "b1_us_km": 4.303,
+      "r0_ohm_km": 0.1268,
+      "x0_ohm_km": 0.7774,
+      "b0_us_km": 2.8045,
+      "generic_model": 1
+    },
+    {
+      "from_bus": 8,
+      "to_bus": 9,
+      "length_km": 93.5,
+      "r1_ohm_km": 0.0478,
+      "x1_ohm_km": 0.4853,
+      "b1_us_km": 3.2787,
+      "r0_ohm_km": 0.1462,
+      "x0_ohm_km": 0.821,
+      "b0_us_km": 2.29,
+      "generic_model": 5
+    },
+    {
+      "from_bus": 9,
+      "to_bus": 39,
+      "length_km": 137.8,
+      "r1_ohm_km": 0.0098,
+      "x1_ohm_km": 0.1916,
+      "b1_us_km": 8.6124,
+      "r0_ohm_km": 0.1037,
+      "x0_ohm_km": 0.6412,
+      "b0_us_km": 3.7309,
+      "generic_model": 4
+    },
+    {
+      "from_bus": 10,
+      "to_bus": 11,
+      "length_km": 14.1,
+      "r1_ohm_km": 0.0315,
+      "x1_ohm_km": 0.3757,
+      "b1_us_km": 4.303,
+      "r0_ohm_km": 0.1268,
+      "x0_ohm_km": 0.7774,
+      "b0_us_km": 2.8045,
+      "generic_model": 1
+    },
+    {
+      "from_bus": 10,
+      "to_bus": 13,
+      "length_km": 14.1,
+      "r1_ohm_km": 0.0315,
+      "x1_ohm_km": 0.3757,
+      "b1_us_km": 4.303,
+      "r0_ohm_km": 0.1268,
+      "x0_ohm_km": 0.7774,
+      "b0_us_km": 2.8045,
+      "generic_model": 1
+    },
+    {
+      "from_bus": 13,
+      "to_bus": 14,
+      "length_km": 33.2,
+      "r1_ohm_km": 0.0315,
+      "x1_ohm_km": 0.3757,
+      "b1_us_km": 4.303,
+      "r0_ohm_km": 0.1268,
+      "x0_ohm_km": 0.7774,
+      "b0_us_km": 2.8045,
+      "generic_model": 1
+    },
+    {
+      "from_bus": 14,
+      "to_bus": 15,
+      "length_km": 70.9,
+      "r1_ohm_km": 0.0315,
+      "x1_ohm_km": 0.3757,
+      "b1_us_km": 4.303,
+      "r0_ohm_km": 0.1268,
+      "x0_ohm_km": 0.7774,
+      "b0_us_km": 2.8046,
+      "generic_model": 1
+    },
+    {
+      "from_bus": 15,
+      "to_bus": 16,
+      "length_km": 31.9,
+      "r1_ohm_km": 0.0386,
+      "x1_ohm_km": 0.3683,
+      "b1_us_km": 4.4932,
+      "r0_ohm_km": 0.4254,
+      "x0_ohm_km": 1.107,
+      "b0_us_km": 2.7367,
+      "generic_model": 3
+    },
+    {
+      "from_bus": 16,
+      "to_bus": 17,
+      "length_km": 27.5,
+      "r1_ohm_km": 0.0315,
+      "x1_ohm_km": 0.3757,
+      "b1_us_km": 4.303,
+      "r0_ohm_km": 0.1268,
+      "x0_ohm_km": 0.7773,
+      "b0_us_km": 2.8045,
+      "generic_model": 1
+    },
+    {
+      "from_bus": 16,
+      "to_bus": 19,
+      "length_km": 61.3,
+      "r1_ohm_km": 0.0315,
+      "x1_ohm_km": 0.3757,
+      "b1_us_km": 4.303,
+      "r0_ohm_km": 0.1268,
+      "x0_ohm_km": 0.7773,
+      "b0_us_km": 2.8045,
+      "generic_model": 1
+    },
+    {
+      "from_bus": 16,
+      "to_bus": 21,
+      "length_km": 46.7,
+      "r1_ohm_km": 0.0152,
+      "x1_ohm_km": 0.3405,
+      "b1_us_km": 4.7481,
+      "r0_ohm_km": 0.3484,
+      "x0_ohm_km": 0.9129,
+      "b0_us_km": 2.8399,
+      "generic_model": 2
+    },
+    {
+      "from_bus": 16,
+      "to_bus": 24,
+      "length_km": 15.9,
+      "r1_ohm_km": 0.0478,
+      "x1_ohm_km": 0.4853,
+      "b1_us_km": 3.2787,
+      "r0_ohm_km": 0.1462,
+      "x0_ohm_km": 0.821,
+      "b0_us_km": 2.29,
+      "generic_model": 5
+    },
+    {
+      "from_bus": 17,
+      "to_bus": 18,
+      "length_km": 26.2,
+      "r1_ohm_km": 0.0315,
+      "x1_ohm_km": 0.3757,
+      "b1_us_km": 4.303,
+      "r0_ohm_km": 0.1268,
+      "x0_ohm_km": 0.7774,
+      "b0_us_km": 2.8046,
+      "generic_model": 1
+    },
+    {
+      "from_bus": 17,
+      "to_bus": 27,
+      "length_km": 59.4,
+      "r1_ohm_km": 0.0152,
+      "x1_ohm_km": 0.3405,
+      "b1_us_km": 4.7481,
+      "r0_ohm_km": 0.3484,
+      "x0_ohm_km": 0.9129,
+      "b0_us_km": 2.8399,
+      "generic_model": 2
+    },
+    {
+      "from_bus": 21,
+      "to_bus": 22,
+      "length_km": 47.7,
+      "r1_ohm_km": 0.0152,
+      "x1_ohm_km": 0.3405,
+      "b1_us_km": 4.7481,
+      "r0_ohm_km": 0.3484,
+      "x0_ohm_km": 0.9129,
+      "b0_us_km": 2.8399,
+      "generic_model": 2
+    },
+    {
+      "from_bus": 22,
+      "to_bus": 23,
+      "length_km": 33.5,
+      "r1_ohm_km": 0.0152,
+      "x1_ohm_km": 0.3405,
+      "b1_us_km": 4.7481,
+      "r0_ohm_km": 0.3484,
+      "x0_ohm_km": 0.9129,
+      "b0_us_km": 2.8399,
+      "generic_model": 2
+    },
+    {
+      "from_bus": 23,
+      "to_bus": 24,
+      "length_km": 89.4,
+      "r1_ohm_km": 0.0478,
+      "x1_ohm_km": 0.4853,
+      "b1_us_km": 3.2787,
+      "r0_ohm_km": 0.1462,
+      "x0_ohm_km": 0.821,
+      "b0_us_km": 2.29,
+      "generic_model": 5
+    },
+    {
+      "from_bus": 25,
+      "to_bus": 26,
+      "length_km": 102.4,
+      "r1_ohm_km": 0.0315,
+      "x1_ohm_km": 0.3757,
+      "b1_us_km": 4.303,
+      "r0_ohm_km": 0.1268,
+      "x0_ohm_km": 0.7773,
+      "b0_us_km": 2.8045,
+      "generic_model": 1
+    },
+    {
+      "from_bus": 26,
+      "to_bus": 27,
+      "length_km": 47.2,
+      "r1_ohm_km": 0.0315,
+      "x1_ohm_km": 0.3757,
+      "b1_us_km": 4.303,
+      "r0_ohm_km": 0.1268,
+      "x0_ohm_km": 0.7773,
+      "b0_us_km": 2.8045,
+      "generic_model": 1
+    },
+    {
+      "from_bus": 26,
+      "to_bus": 28,
+      "length_km": 153.0,
+      "r1_ohm_km": 0.0315,
+      "x1_ohm_km": 0.3757,
+      "b1_us_km": 4.303,
+      "r0_ohm_km": 0.0315,
+      "x0_ohm_km": 0.3757,
+      "b0_us_km": 4.303,
+      "generic_model": 1
+    },
+    {
+      "from_bus": 26,
+      "to_bus": 29,
+      "length_km": 201.8,
+      "r1_ohm_km": 0.0315,
+      "x1_ohm_km": 0.3757,
+      "b1_us_km": 4.303,
+      "r0_ohm_km": 0.1268,
+      "x0_ohm_km": 0.7774,
+      "b0_us_km": 2.8045,
+      "generic_model": 1
+    },
+    {
+      "from_bus": 28,
+      "to_bus": 29,
+      "length_km": 48.8,
+      "r1_ohm_km": 0.0315,
+      "x1_ohm_km": 0.3757,
+      "b1_us_km": 4.303,
+      "r0_ohm_km": 0.1268,
+      "x0_ohm_km": 0.7774,
+      "b0_us_km": 2.8046,
+      "generic_model": 1
+    }
+  ],
+  "saturation": {
+    "imag_pu": [
+      0.001,
+      0.01,
+      0.025,
+      0.05,
+      0.1,
+      0.5,
+      1,
+      2
+    ],
+    "flux_pu": [
+      1,
+      1.075,
+      1.15,
+      1.2,
+      1.23,
+      1.37,
+      1.55,
+      1.86
+    ],
+    "rm_pu": 500,
+    "full_saturation_slope_pu": 0.31,
+    "air_core_reactance_example_pu": 0.36,
+    "connection": "magnetizing branch at half-leakage node on high-voltage side"
+  },
+  "generator_transformers": [
+    {
+      "from_bus": 2,
+      "to_bus": 30,
+      "r_pu": 0.003,
+      "x_pu": 0.18,
+      "tap": 1.025,
+      "mva": 1000,
+      "kv1": 345,
+      "kv2": 20,
+      "connection": "Yd1"
+    },
+    {
+      "from_bus": 6,
+      "to_bus": 31,
+      "r_pu": 0.003,
+      "x_pu": 0.25,
+      "tap": 1.07,
+      "mva": 1000,
+      "kv1": 345,
+      "kv2": 20,
+      "connection": "Yd1"
+    },
+    {
+      "from_bus": 10,
+      "to_bus": 32,
+      "r_pu": 0.003,
+      "x_pu": 0.2,
+      "tap": 1.07,
+      "mva": 1000,
+      "kv1": 345,
+      "kv2": 20,
+      "connection": "Yd1"
+    },
+    {
+      "from_bus": 19,
+      "to_bus": 33,
+      "r_pu": 0.007,
+      "x_pu": 0.142,
+      "tap": 1.07,
+      "mva": 1000,
+      "kv1": 345,
+      "kv2": 20,
+      "connection": "Yd1"
+    },
+    {
+      "from_bus": 20,
+      "to_bus": 34,
+      "r_pu": 0.005,
+      "x_pu": 0.11,
+      "tap": 1.009,
+      "mva": 600,
+      "kv1": 300,
+      "kv2": 20,
+      "connection": "Yd1"
+    },
+    {
+      "from_bus": 22,
+      "to_bus": 35,
+      "r_pu": 0.003,
+      "x_pu": 0.143,
+      "tap": 1.025,
+      "mva": 1000,
+      "kv1": 345,
+      "kv2": 20,
+      "connection": "Yd1"
+    },
+    {
+      "from_bus": 23,
+      "to_bus": 36,
+      "r_pu": 0.005,
+      "x_pu": 0.27,
+      "tap": 1,
+      "mva": 1000,
+      "kv1": 345,
+      "kv2": 20,
+      "connection": "Yd1"
+    },
+    {
+      "from_bus": 25,
+      "to_bus": 37,
+      "r_pu": 0.006,
+      "x_pu": 0.23,
+      "tap": 1.025,
+      "mva": 1000,
+      "kv1": 345,
+      "kv2": 20,
+      "connection": "Yd1"
+    },
+    {
+      "from_bus": 29,
+      "to_bus": 38,
+      "r_pu": 0.008,
+      "x_pu": 0.156,
+      "tap": 1.025,
+      "mva": 1000,
+      "kv1": 345,
+      "kv2": 20,
+      "connection": "Yd1"
+    },
+    {
+      "from_bus": 39,
+      "to_bus": null,
+      "r_pu": 0,
+      "x_pu": 0,
+      "tap": 1,
+      "mva": 1000,
+      "kv1": 345,
+      "kv2": 345,
+      "connection": "Yd1"
+    }
+  ],
+  "load_transformers": [
+    {
+      "from_bus": 12,
+      "to_bus": 11,
+      "r_pu": 0.002,
+      "x_pu": 0.1,
+      "tap": 1.006,
+      "mva": 200,
+      "kv1": 345,
+      "kv2": 25,
+      "connection": "Yd1"
+    },
+    {
+      "from_bus": 12,
+      "to_bus": 13,
+      "r_pu": 0.002,
+      "x_pu": 0.1,
+      "tap": 1.006,
+      "mva": 200,
+      "kv1": 345,
+      "kv2": 25,
+      "connection": "Yd1"
+    },
+    {
+      "from_bus": 15,
+      "to_bus": null,
+      "r_pu": 0.002,
+      "x_pu": 0.1,
+      "tap": 1,
+      "mva": 500,
+      "kv1": 345,
+      "kv2": 25,
+      "connection": "Yd1"
+    },
+    {
+      "from_bus": 16,
+      "to_bus": null,
+      "r_pu": 0.002,
+      "x_pu": 0.1,
+      "tap": 1,
+      "mva": 500,
+      "kv1": 345,
+      "kv2": 25,
+      "connection": "Yd1"
+    },
+    {
+      "from_bus": 18,
+      "to_bus": null,
+      "r_pu": 0.002,
+      "x_pu": 0.1,
+      "tap": 1,
+      "mva": 400,
+      "kv1": 345,
+      "kv2": 25,
+      "connection": "Yd1"
+    },
+    {
+      "from_bus": 20,
+      "to_bus": null,
+      "r_pu": 0.002,
+      "x_pu": 0.1,
+      "tap": 0.87,
+      "mva": 800,
+      "kv1": 345,
+      "kv2": 25,
+      "connection": "Yd1"
+    },
+    {
+      "from_bus": 21,
+      "to_bus": null,
+      "r_pu": 0.002,
+      "x_pu": 0.1,
+      "tap": 1,
+      "mva": 800,
+      "kv1": 345,
+      "kv2": 25,
+      "connection": "Yd1"
+    },
+    {
+      "from_bus": 23,
+      "to_bus": null,
+      "r_pu": 0.002,
+      "x_pu": 0.1,
+      "tap": 1,
+      "mva": 400,
+      "kv1": 345,
+      "kv2": 25,
+      "connection": "Yd1"
+    },
+    {
+      "from_bus": 24,
+      "to_bus": null,
+      "r_pu": 0.002,
+      "x_pu": 0.1,
+      "tap": 1,
+      "mva": 400,
+      "kv1": 345,
+      "kv2": 25,
+      "connection": "Yd1"
+    },
+    {
+      "from_bus": 25,
+      "to_bus": null,
+      "r_pu": 0.002,
+      "x_pu": 0.1,
+      "tap": 1,
+      "mva": 400,
+      "kv1": 345,
+      "kv2": 25,
+      "connection": "Yd1"
+    },
+    {
+      "from_bus": 26,
+      "to_bus": null,
+      "r_pu": 0.002,
+      "x_pu": 0.1,
+      "tap": 1,
+      "mva": 200,
+      "kv1": 345,
+      "kv2": 25,
+      "connection": "Yd1"
+    },
+    {
+      "from_bus": 27,
+      "to_bus": null,
+      "r_pu": 0.002,
+      "x_pu": 0.1,
+      "tap": 1,
+      "mva": 300,
+      "kv1": 345,
+      "kv2": 25,
+      "connection": "Yd1"
+    },
+    {
+      "from_bus": 28,
+      "to_bus": null,
+      "r_pu": 0.002,
+      "x_pu": 0.1,
+      "tap": 1,
+      "mva": 300,
+      "kv1": 345,
+      "kv2": 25,
+      "connection": "Yd1"
+    },
+    {
+      "from_bus": 28,
+      "to_bus": null,
+      "r_pu": 0.002,
+      "x_pu": 0.1,
+      "tap": 1,
+      "mva": 400,
+      "kv1": 345,
+      "kv2": 25,
+      "connection": "Yd1"
+    }
+  ],
+  "grid_transformer": {
+    "from_bus": 19,
+    "to_bus": 20,
+    "r12_pu": 0.0022,
+    "r13_pu": 0.0058,
+    "r23_pu": 0.0058,
+    "x12_pu": 0.193,
+    "x13_pu": 0.292,
+    "x23_pu": 0.1,
+    "tap": 1.06,
+    "mva": 1400,
+    "kv1": 345,
+    "kv2": 300,
+    "kv3": 12.5,
+    "connection": "Yyd1",
+    "tertiary_external_circuit": "open"
+  },
+  "generators": [
+    {
+      "bus": 30,
+      "mva": 1000,
+      "x0_pu": 0.125,
+      "x1_pu": 0.125,
+      "xd_pu": 1,
+      "xq_pu": 0.69,
+      "xdp_pu": 0.31,
+      "xqp_pu": 0.08,
+      "tdp0_s": 10.2,
+      "tqp0_s": 0,
+      "h_s": 4.2,
+      "kv": 20,
+      "ra_pu": 0
+    },
+    {
+      "bus": 31,
+      "mva": 1000,
+      "x0_pu": 0.35,
+      "x1_pu": 0.35,
+      "xd_pu": 2.95,
+      "xq_pu": 2.82,
+      "xdp_pu": 0.697,
+      "xqp_pu": 1.7,
+      "tdp0_s": 6.56,
+      "tqp0_s": 1.5,
+      "h_s": 3.03,
+      "kv": 20,
+      "ra_pu": 0
+    },
+    {
+      "bus": 32,
+      "mva": 1000,
+      "x0_pu": 0.304,
+      "x1_pu": 0.304,
+      "xd_pu": 2.495,
+      "xq_pu": 2.37,
+      "xdp_pu": 0.531,
+      "xqp_pu": 0.876,
+      "tdp0_s": 5.7,
+      "tqp0_s": 1.5,
+      "h_s": 358,
+      "kv": 20,
+      "ra_pu": 0
+    },
+    {
+      "bus": 33,
+      "mva": 1000,
+      "x0_pu": 0.295,
+      "x1_pu": 0.295,
+      "xd_pu": 2.62,
+      "xq_pu": 2.58,
+      "xdp_pu": 0.436,
+      "xqp_pu": 1.66,
+      "tdp0_s": 5.69,
+      "tqp0_s": 1.5,
+      "h_s": 2.86,
+      "kv": 20,
+      "ra_pu": 0
+    },
+    {
+      "bus": 34,
+      "mva": 600,
+      "x0_pu": 0.324,
+      "x1_pu": 0.324,
+      "xd_pu": 4,
+      "xq_pu": 3.7,
+      "xdp_pu": 0.792,
+      "xqp_pu": 1,
+      "tdp0_s": 5.4,
+      "tqp0_s": 0.44,
+      "h_s": 4.33,
+      "kv": 20,
+      "ra_pu": 0
+    },
+    {
+      "bus": 35,
+      "mva": 1000,
+      "x0_pu": 0.224,
+      "x1_pu": 0.224,
+      "xd_pu": 2.54,
+      "xq_pu": 2.41,
+      "xdp_pu": 0.5,
+      "xqp_pu": 0.814,
+      "tdp0_s": 7.3,
+      "tqp0_s": 0.4,
+      "h_s": 3.48,
+      "kv": 20,
+      "ra_pu": 0
+    },
+    {
+      "bus": 36,
+      "mva": 1000,
+      "x0_pu": 0.322,
+      "x1_pu": 0.322,
+      "xd_pu": 2.95,
+      "xq_pu": 2.92,
+      "xdp_pu": 0.49,
+      "xqp_pu": 1.86,
+      "tdp0_s": 5.66,
+      "tqp0_s": 1.5,
+      "h_s": 2.64,
+      "kv": 20,
+      "ra_pu": 0
+    },
+    {
+      "bus": 37,
+      "mva": 1000,
+      "x0_pu": 0.28,
+      "x1_pu": 0.28,
+      "xd_pu": 2.9,
+      "xq_pu": 2.8,
+      "xdp_pu": 0.57,
+      "xqp_pu": 0.911,
+      "tdp0_s": 6.7,
+      "tqp0_s": 0.41,
+      "h_s": 2.43,
+      "kv": 20,
+      "ra_pu": 0
+    },
+    {
+      "bus": 38,
+      "mva": 1000,
+      "x0_pu": 0.298,
+      "x1_pu": 0.298,
+      "xd_pu": 2.106,
+      "xq_pu": 2.05,
+      "xdp_pu": 0.57,
+      "xqp_pu": 0.587,
+      "tdp0_s": 4.79,
+      "tqp0_s": 1.96,
+      "h_s": 3.45,
+      "kv": 20,
+      "ra_pu": 0
+    },
+    {
+      "bus": 39,
+      "mva": 10000,
+      "x0_pu": 0.3,
+      "x1_pu": 0.3,
+      "xd_pu": 2,
+      "xq_pu": 1.9,
+      "xdp_pu": 0.6,
+      "xqp_pu": 0.8,
+      "tdp0_s": 7,
+      "tqp0_s": 0.7,
+      "h_s": 5,
+      "kv": 345,
+      "ra_pu": 0
+    }
+  ],
+  "pss": [
+    {
+      "bus": 30,
+      "t5_s": 10,
+      "t6_s": 0,
+      "ks": 1,
+      "a1": 0,
+      "a2": 0,
+      "t1_s": 1,
+      "t3_s": 3,
+      "t2_s": 0.05,
+      "t4_s": 0.5,
+      "vstmax_pu": 0.2,
+      "vstmin_pu": -0.2
+    },
+    {
+      "bus": 31,
+      "t5_s": 10,
+      "t6_s": 0,
+      "ks": 0.5,
+      "a1": 0,
+      "a2": 0,
+      "t1_s": 5,
+      "t3_s": 1,
+      "t2_s": 0.4,
+      "t4_s": 0.1,
+      "vstmax_pu": 0.2,
+      "vstmin_pu": -0.2
+    },
+    {
+      "bus": 32,
+      "t5_s": 10,
+      "t6_s": 0,
+      "ks": 0.5,
+      "a1": 0,
+      "a2": 0,
+      "t1_s": 3,
+      "t3_s": 2,
+      "t2_s": 0.2,
+      "t4_s": 0.2,
+      "vstmax_pu": 0.2,
+      "vstmin_pu": -0.2
+    },
+    {
+      "bus": 33,
+      "t5_s": 10,
+      "t6_s": 0,
+      "ks": 2,
+      "a1": 0,
+      "a2": 0,
+      "t1_s": 1,
+      "t3_s": 1,
+      "t2_s": 0.1,
+      "t4_s": 0.3,
+      "vstmax_pu": 0.2,
+      "vstmin_pu": -0.2
+    },
+    {
+      "bus": 34,
+      "t5_s": 10,
+      "t6_s": 0,
+      "ks": 1,
+      "a1": 0,
+      "a2": 0,
+      "t1_s": 1.5,
+      "t3_s": 1,
+      "t2_s": 0.2,
+      "t4_s": 0.1,
+      "vstmax_pu": 0.2,
+      "vstmin_pu": -0.2
+    },
+    {
+      "bus": 35,
+      "t5_s": 10,
+      "t6_s": 0,
+      "ks": 4,
+      "a1": 0,
+      "a2": 0,
+      "t1_s": 0.5,
+      "t3_s": 0.5,
+      "t2_s": 0.1,
+      "t4_s": 0.05,
+      "vstmax_pu": 0.2,
+      "vstmin_pu": -0.2
+    },
+    {
+      "bus": 36,
+      "t5_s": 10,
+      "t6_s": 0,
+      "ks": 7.5,
+      "a1": 0,
+      "a2": 0,
+      "t1_s": 0.2,
+      "t3_s": 0.5,
+      "t2_s": 0.02,
+      "t4_s": 0.1,
+      "vstmax_pu": 0.2,
+      "vstmin_pu": -0.2
+    },
+    {
+      "bus": 37,
+      "t5_s": 10,
+      "t6_s": 0,
+      "ks": 2,
+      "a1": 0,
+      "a2": 0,
+      "t1_s": 1,
+      "t3_s": 1,
+      "t2_s": 0.2,
+      "t4_s": 0.1,
+      "vstmax_pu": 0.2,
+      "vstmin_pu": -0.2
+    },
+    {
+      "bus": 38,
+      "t5_s": 10,
+      "t6_s": 0,
+      "ks": 2,
+      "a1": 0,
+      "a2": 0,
+      "t1_s": 1,
+      "t3_s": 2,
+      "t2_s": 0.5,
+      "t4_s": 0.1,
+      "vstmax_pu": 0.2,
+      "vstmin_pu": -0.2
+    },
+    {
+      "bus": 39,
+      "t5_s": 10,
+      "t6_s": 0,
+      "ks": 1,
+      "a1": 0,
+      "a2": 0,
+      "t1_s": 5,
+      "t3_s": 3,
+      "t2_s": 0.6,
+      "t4_s": 0.5,
+      "vstmax_pu": 0.2,
+      "vstmin_pu": -0.2
+    }
+  ],
+  "exciter": {
+    "tb_s": 10,
+    "tc_s": 1,
+    "kf": 0,
+    "tf_s": 1,
+    "ka": 200,
+    "ta_s": 0.015,
+    "kc": 0,
+    "vimax_pu": 0.1,
+    "vimin_pu": -0.1,
+    "vrmax_pu": 5,
+    "vrmin_pu": -5,
+    "model": "ST1A",
+    "print_labels_for_output_limits": [
+      "VIMAX",
+      "VIMIM"
+    ]
+  },
+  "governor": {
+    "k": 20,
+    "t1_s": 0,
+    "t2_s": 0,
+    "t3_s": 0.075,
+    "uo_pu_s": 0.6786,
+    "uc_pu_s": -1,
+    "pmax_pu": 0.9,
+    "pmin_pu": 0,
+    "t4_s": 0.3,
+    "t5_s": 10,
+    "t6_s": 0.6,
+    "t7_s": 0,
+    "k1": 0.2,
+    "k3": 0.4,
+    "k5": 0.4,
+    "k7": 0,
+    "k2": 0,
+    "k4": 0,
+    "k6": 0,
+    "model": "IEEEG1",
+    "k8": null
+  },
+  "loads": [
+    {
+      "bus": 3,
+      "p_mw": 322,
+      "q_mvar": 2.4,
+      "mva": 400
+    },
+    {
+      "bus": 4,
+      "p_mw": 500,
+      "q_mvar": 184,
+      "mva": 700
+    },
+    {
+      "bus": 7,
+      "p_mw": 233.8,
+      "q_mvar": 84,
+      "mva": 400
+    },
+    {
+      "bus": 8,
+      "p_mw": 522,
+      "q_mvar": 176,
+      "mva": 700
+    },
+    {
+      "bus": 12,
+      "p_mw": 7.5,
+      "q_mvar": 88,
+      "mva": null
+    },
+    {
+      "bus": 15,
+      "p_mw": 320,
+      "q_mvar": 153,
+      "mva": 500
+    },
+    {
+      "bus": 16,
+      "p_mw": 329,
+      "q_mvar": 32.3,
+      "mva": 500
+    },
+    {
+      "bus": 18,
+      "p_mw": 158,
+      "q_mvar": 30,
+      "mva": 400
+    },
+    {
+      "bus": 20,
+      "p_mw": 628,
+      "q_mvar": 103,
+      "mva": 800
+    },
+    {
+      "bus": 21,
+      "p_mw": 274,
+      "q_mvar": 115,
+      "mva": 800
+    },
+    {
+      "bus": 23,
+      "p_mw": 247.5,
+      "q_mvar": 84.6,
+      "mva": 400
+    },
+    {
+      "bus": 24,
+      "p_mw": 308.6,
+      "q_mvar": 0,
+      "mva": 400
+    },
+    {
+      "bus": 25,
+      "p_mw": 224,
+      "q_mvar": 47.2,
+      "mva": 400
+    },
+    {
+      "bus": 26,
+      "p_mw": 139,
+      "q_mvar": 17,
+      "mva": 200
+    },
+    {
+      "bus": 27,
+      "p_mw": 281,
+      "q_mvar": 75.5,
+      "mva": 300
+    },
+    {
+      "bus": 28,
+      "p_mw": 206,
+      "q_mvar": 27.6,
+      "mva": 300
+    },
+    {
+      "bus": 29,
+      "p_mw": 283.5,
+      "q_mvar": 26.9,
+      "mva": 400
+    },
+    {
+      "bus": 31,
+      "p_mw": 9.2,
+      "q_mvar": 4.6,
+      "mva": 1000
+    },
+    {
+      "bus": 39,
+      "p_mw": 1104,
+      "q_mvar": 250,
+      "mva": 1500
+    }
+  ],
+  "loads_printed": [
+    {
+      "bus": 3,
+      "p_mw": 322,
+      "q_mvar": 2.4,
+      "mva": 400
+    },
+    {
+      "bus": 18,
+      "p_mw": 158,
+      "q_mvar": 30,
+      "mva": 400
+    },
+    {
+      "bus": 27,
+      "p_mw": 281,
+      "q_mvar": 75.5,
+      "mva": 300
+    },
+    {
+      "bus": 4,
+      "p_mw": 500,
+      "q_mvar": 184,
+      "mva": 700
+    },
+    {
+      "bus": 20,
+      "p_mw": 628,
+      "q_mvar": 103,
+      "mva": 800
+    },
+    {
+      "bus": 28,
+      "p_mw": 206,
+      "q_mvar": 27.6,
+      "mva": 300
+    },
+    {
+      "bus": 7,
+      "p_mw": 233.8,
+      "q_mvar": 84,
+      "mva": 400
+    },
+    {
+      "bus": 21,
+      "p_mw": 274,
+      "q_mvar": 115,
+      "mva": 800
+    },
+    {
+      "bus": 29,
+      "p_mw": 283.5,
+      "q_mvar": 26.9,
+      "mva": 400
+    },
+    {
+      "bus": 8,
+      "p_mw": 522,
+      "q_mvar": 176,
+      "mva": 700
+    },
+    {
+      "bus": 23,
+      "p_mw": 247.5,
+      "q_mvar": 84.6,
+      "mva": 400
+    },
+    {
+      "bus": 31,
+      "p_mw": 9.2,
+      "q_mvar": 4.6,
+      "mva": 1000
+    },
+    {
+      "bus": 12,
+      "p_mw": 7.5,
+      "q_mvar": 88,
+      "mva": null
+    },
+    {
+      "bus": 24,
+      "p_mw": 308.6,
+      "q_mvar": 0,
+      "mva": 400
+    },
+    {
+      "bus": 39,
+      "p_mw": 1104,
+      "q_mvar": 250,
+      "mva": 1500
+    },
+    {
+      "bus": 15,
+      "p_mw": 320,
+      "q_mvar": 153,
+      "mva": 500
+    },
+    {
+      "bus": 25,
+      "p_mw": 224,
+      "q_mvar": 47.2,
+      "mva": 400
+    },
+    {
+      "bus": 16,
+      "p_mw": 329,
+      "q_mvar": 32.3,
+      "mva": 500
+    },
+    {
+      "bus": 26,
+      "p_mw": 139,
+      "q_mvar": 17,
+      "mva": 200
+    },
+    {
+      "bus": 15,
+      "p_mw": 320,
+      "q_mvar": 153,
+      "mva": 500
+    },
+    {
+      "bus": 25,
+      "p_mw": 224,
+      "q_mvar": 47.2,
+      "mva": 400
+    }
+  ],
+  "table_2_13": [
+    {
+      "bus": 1,
+      "v_pu": 1.05,
+      "angle_deg": -9.8,
+      "v_print": "1.05",
+      "angle_print": "-9.8"
+    },
+    {
+      "bus": 2,
+      "v_pu": 1.04,
+      "angle_deg": -7.0,
+      "v_print": "1.04",
+      "angle_print": "-7.0"
+    },
+    {
+      "bus": 3,
+      "v_pu": 1.03,
+      "angle_deg": -11.8,
+      "v_print": "1.03",
+      "angle_print": "-11.8"
+    },
+    {
+      "bus": 4,
+      "v_pu": 0.98,
+      "angle_deg": -10.9,
+      "v_print": "0.98",
+      "angle_print": "-10.9"
+    },
+    {
+      "bus": 5,
+      "v_pu": 0.99,
+      "angle_deg": -9.6,
+      "v_print": "0.99",
+      "angle_print": "-9.6"
+    },
+    {
+      "bus": 6,
+      "v_pu": 0.99,
+      "angle_deg": -8.9,
+      "v_print": "0.99",
+      "angle_print": "-8.9"
+    },
+    {
+      "bus": 7,
+      "v_pu": 0.97,
+      "angle_deg": -11.5,
+      "v_print": "0.97",
+      "angle_print": "-11.5"
+    },
+    {
+      "bus": 8,
+      "v_pu": 0.97,
+      "angle_deg": -12.0,
+      "v_print": "0.97",
+      "angle_print": "-12.0"
+    },
+    {
+      "bus": 9,
+      "v_pu": 1.02,
+      "angle_deg": -12.0,
+      "v_print": "1.02",
+      "angle_print": "-12.0"
+    },
+    {
+      "bus": 10,
+      "v_pu": 1.0,
+      "angle_deg": -6.3,
+      "v_print": "1.00",
+      "angle_print": "-6.3"
+    },
+    {
+      "bus": 11,
+      "v_pu": 1.0,
+      "angle_deg": -7.2,
+      "v_print": "1.00",
+      "angle_print": "-7.2"
+    },
+    {
+      "bus": 12,
+      "v_pu": 0.97,
+      "angle_deg": -37.2,
+      "v_print": "0.97",
+      "angle_print": "-37.2"
+    },
+    {
+      "bus": 13,
+      "v_pu": 1.0,
+      "angle_deg": -7.1,
+      "v_print": "1.00",
+      "angle_print": "-7.1"
+    },
+    {
+      "bus": 14,
+      "v_pu": 0.99,
+      "angle_deg": -8.8,
+      "v_print": "0.99",
+      "angle_print": "-8.8"
+    },
+    {
+      "bus": 15,
+      "v_pu": 1.0,
+      "angle_deg": -9.2,
+      "v_print": "1.00",
+      "angle_print": "-9.2"
+    },
+    {
+      "bus": 16,
+      "v_pu": 1.02,
+      "angle_deg": -7.6,
+      "v_print": "1.02",
+      "angle_print": "-7.6"
+    },
+    {
+      "bus": 17,
+      "v_pu": 1.02,
+      "angle_deg": -8.7,
+      "v_print": "1.02",
+      "angle_print": "-8.7"
+    },
+    {
+      "bus": 18,
+      "v_pu": 1.01,
+      "angle_deg": -9.7,
+      "v_print": "1.01",
+      "angle_print": "-9.7"
+    },
+    {
+      "bus": 19,
+      "v_pu": 1.04,
+      "angle_deg": -2.4,
+      "v_print": "1.04",
+      "angle_print": "-2.4"
+    },
+    {
+      "bus": 20,
+      "v_pu": 0.98,
+      "angle_deg": -3.5,
+      "v_print": "0.98",
+      "angle_print": "-3.5"
+    },
+    {
+      "bus": 21,
+      "v_pu": 1.02,
+      "angle_deg": -5.1,
+      "v_print": "1.02",
+      "angle_print": "-5.1"
+    },
+    {
+      "bus": 22,
+      "v_pu": 1.04,
+      "angle_deg": -0.7,
+      "v_print": "1.04",
+      "angle_print": "-0.7"
+    },
+    {
+      "bus": 23,
+      "v_pu": 1.04,
+      "angle_deg": -0.8,
+      "v_print": "1.04",
+      "angle_print": "-0.8"
+    },
+    {
+      "bus": 24,
+      "v_pu": 1.02,
+      "angle_deg": -7.5,
+      "v_print": "1.02",
+      "angle_print": "-7.5"
+    },
+    {
+      "bus": 25,
+      "v_pu": 1.04,
+      "angle_deg": -5.9,
+      "v_print": "1.04",
+      "angle_print": "-5.9"
+    },
+    {
+      "bus": 26,
+      "v_pu": 1.04,
+      "angle_deg": -7.01,
+      "v_print": "1.04",
+      "angle_print": "-7.01"
+    },
+    {
+      "bus": 27,
+      "v_pu": 1.02,
+      "angle_deg": -9.0,
+      "v_print": "1.02",
+      "angle_print": "-9.0"
+    },
+    {
+      "bus": 28,
+      "v_pu": 1.04,
+      "angle_deg": -3.4,
+      "v_print": "1.04",
+      "angle_print": "-3.4"
+    },
+    {
+      "bus": 29,
+      "v_pu": 1.04,
+      "angle_deg": -0.6,
+      "v_print": "1.04",
+      "angle_print": "-0.6"
+    },
+    {
+      "bus": 30,
+      "v_pu": 1.04,
+      "angle_deg": -34.6,
+      "v_print": "1.04",
+      "angle_print": "-34.6"
+    },
+    {
+      "bus": 31,
+      "v_pu": 0.98,
+      "angle_deg": -30.0,
+      "v_print": "0.98",
+      "angle_print": "-30.0"
+    },
+    {
+      "bus": 32,
+      "v_pu": 0.98,
+      "angle_deg": -28.3,
+      "v_print": "0.98",
+      "angle_print": "-28.3"
+    },
+    {
+      "bus": 33,
+      "v_pu": 1.0,
+      "angle_deg": -27.2,
+      "v_print": "1.00",
+      "angle_print": "-27.2"
+    },
+    {
+      "bus": 34,
+      "v_pu": 1.01,
+      "angle_deg": -28.1,
+      "v_print": "1.01",
+      "angle_print": "-28.1"
+    },
+    {
+      "bus": 35,
+      "v_pu": 1.05,
+      "angle_deg": -25.7,
+      "v_print": "1.05",
+      "angle_print": "-25.7"
+    },
+    {
+      "bus": 36,
+      "v_pu": 1.06,
+      "angle_deg": -23.0,
+      "v_print": "1.06",
+      "angle_print": "-23.0"
+    },
+    {
+      "bus": 37,
+      "v_pu": 1.03,
+      "angle_deg": -29.1,
+      "v_print": "1.03",
+      "angle_print": "-29.1"
+    },
+    {
+      "bus": 38,
+      "v_pu": 1.03,
+      "angle_deg": -23.5,
+      "v_print": "1.03",
+      "angle_print": "-23.5"
+    },
+    {
+      "bus": 39,
+      "v_pu": 1.03,
+      "angle_deg": -41.8,
+      "v_print": "1.03",
+      "angle_print": "-41.8"
+    }
+  ],
+  "shunt": {
+    "bus": 24,
+    "q_nominal_mvar": 92,
+    "fig_2_1_susceptance_us": 772.9
+  },
+  "load_models": {
+    "static": {
+      "np": 0,
+      "nq": 0
+    },
+    "dynamic": {
+      "kpv": 1,
+      "kqv": 1.8,
+      "kpf": 0,
+      "kqf": 0,
+      "tp1_s": 0,
+      "tp2_s": 0,
+      "tq1_s": 0,
+      "tq2_s": 0
+    }
+  },
+  "figure_2_5": {
+    "pages": [
+      32,
+      33
+    ],
+    "fault_bus": 3,
+    "fault_phase": "AB",
+    "inception_s": 0.2,
+    "isolation_command_s": 0.3,
+    "load_model": "static",
+    "figure_readout_approx": {
+      "b30_prefault_p_mw": 250,
+      "b30_speed_peak_pu": 1.004,
+      "fault_phase_first_cycle_peak_ka": 18,
+      "i1_i2_plateau_ka": 7.5,
+      "i0_and_ic": "near zero",
+      "sequence_final_decay_s": 0.32
+    },
+    "measurement_bus": 30,
+    "readout_precision": "visual estimate, source curves only"
+  },
+  "figure_2_6": {
+    "page": 33,
+    "fault_bus": 3,
+    "inception_s": 0.2,
+    "isolation_command_s": 0.3,
+    "fault_phase_caption": "ABC",
+    "fault_phase_body_cross_reference": "AB",
+    "figure_readout_approx": {
+      "b30_speed_peak_pu": 1.006,
+      "fault_phase_first_positive_peak_ka": 25,
+      "static_dynamic": "speed, active power and phase B current traces largely overlap"
+    },
+    "readout_precision": "visual estimate, source curves only"
+  },
+  "source": {
+    "document": "CIGRE TB 736 (2018), Chapter 2, §2.1",
+    "pdf_name": "CIGREWorkingGroupC4503_2018_PowersystemtestcasesforEMT_e658abc491.pdf",
+    "pdf_sha256": "e658abc491193f6cb3552873924e0c6b7e6e0e3662726ba3d8f45c8cc4fb5a67",
+    "implementation_repo": "https://github.com/JeanMahseredjian/EMT_Benchmarks",
+    "implementation_commit": "5b1f36ab6d3c61cf6ab3f1028520f38fde9fd6d4",
+    "cp_ecf_sha256": "70e3517939df92c7729b2d2aa7ab1c73db447d6ccc97eba3d0b5c55e86e3cf0d",
+    "fd_net_sha256": "3a3324212835b4115883f64e6be0535428867ed4f6bf885ca6d1b122f18bba22"
+  },
+  "author_reference": {
+    "lf_constraints": [
+      {
+        "bus": 30,
+        "terminal_port": "B30a",
+        "type": "PV",
+        "v_kv_ll": 20.9,
+        "source_record": "60,20.90kVRMSLL,0,1,1,,,250MW,-300MVAR,300MVAR,1,1,1Ohm,1,SM:SM1,",
+        "p_mw": 250.0,
+        "qmin_mvar": -300.0,
+        "qmax_mvar": 300.0
+      },
+      {
+        "bus": 31,
+        "terminal_port": "B31a",
+        "type": "slack",
+        "v_kv_ll": 19.6,
+        "source_record": "60,19.6kVRMSLL,-30,1,1,1Ohm,1,SM:SM1,",
+        "angle_deg": -30.0
+      },
+      {
+        "bus": 32,
+        "terminal_port": "B32a",
+        "type": "PV",
+        "v_kv_ll": 19.662,
+        "source_record": "60,19.662kVRMSLL,0,1,1,,,650MW,-300MVAR,300MVAR,1,1,1Ohm,1,SM:SM1,",
+        "p_mw": 650.0,
+        "qmin_mvar": -300.0,
+        "qmax_mvar": 300.0
+      },
+      {
+        "bus": 33,
+        "terminal_port": "B33a",
+        "type": "PV",
+        "v_kv_ll": 19.944,
+        "source_record": "60,19.944kVRMSLL,0,1,1,,,632MW,-300MVAR,300MVAR,1,1,1Ohm,1,SM:SM1,",
+        "p_mw": 632.0,
+        "qmin_mvar": -300.0,
+        "qmax_mvar": 300.0
+      },
+      {
+        "bus": 34,
+        "terminal_port": "B34a",
+        "type": "PV",
+        "v_kv_ll": 20.15,
+        "source_record": "60,20.15kVRMSLL,0,1,1,,,508MW,-250MVAR,250MVAR,1,1,1Ohm,1,SM:SM1,",
+        "p_mw": 508.0,
+        "qmin_mvar": -250.0,
+        "qmax_mvar": 250.0
+      },
+      {
+        "bus": 35,
+        "terminal_port": "B35a",
+        "type": "PV",
+        "v_kv_ll": 20.986,
+        "source_record": "60,20.986kVRMSLL,0,1,1,,,650MW,-300MVAR,300MVAR,1,1,1Ohm,1,SM:SM1,",
+        "p_mw": 650.0,
+        "qmin_mvar": -300.0,
+        "qmax_mvar": 300.0
+      },
+      {
+        "bus": 36,
+        "terminal_port": "B36a",
+        "type": "PV",
+        "v_kv_ll": 21.27,
+        "source_record": "60,21.27kVRMSLL,0,1,1,,,560MW,-250MVAR,250MVAR,1,1,1Ohm,1,SM:SM1,",
+        "p_mw": 560.0,
+        "qmin_mvar": -250.0,
+        "qmax_mvar": 250.0
+      },
+      {
+        "bus": 37,
+        "terminal_port": "B37a",
+        "type": "PV",
+        "v_kv_ll": 20.556,
+        "source_record": "60,20.556kVRMSLL,0,1,1,,,540MW,-250MVAR,250MVAR,1,1,1Ohm,1,SM:SM1,",
+        "p_mw": 540.0,
+        "qmin_mvar": -250.0,
+        "qmax_mvar": 250.0
+      },
+      {
+        "bus": 38,
+        "terminal_port": "B38a",
+        "type": "PV",
+        "v_kv_ll": 20.53,
+        "source_record": "60,20.530kVRMSLL,0,1,1,,,830MW,-400MVAR,400MVAR,1,1,1Ohm,1,SM:SM1,",
+        "p_mw": 830.0,
+        "qmin_mvar": -400.0,
+        "qmax_mvar": 400.0
+      },
+      {
+        "bus": 39,
+        "terminal_port": "BUSSMa",
+        "type": "PV",
+        "v_kv_ll": 355.35,
+        "source_record": "60,355.35kVRMSLL,0,1,1,,,1000MW,-500MVAR,500MVAR,1,1,1Ohm,1,SM:SM1,",
+        "p_mw": 1000.0,
+        "qmin_mvar": -500.0,
+        "qmax_mvar": 500.0
+      }
+    ],
+    "pq_audit": {
+      "3": {
+        "p_mw": 322.0,
+        "q_mvar": 2.4,
+        "source_record_per_phase": "25kVRMSLL,107.33333333333333MW,0,0.7999999999999999MVAR,0,60,1,0,",
+        "np": 0,
+        "nq": 0
+      },
+      "4": {
+        "p_mw": 500.0,
+        "q_mvar": 184.0,
+        "source_record_per_phase": "25kVRMSLL,166.66666666666666MW,0,61.333333333333336MVAR,0,60,1,0,",
+        "np": 0,
+        "nq": 0
+      },
+      "7": {
+        "p_mw": 233.8,
+        "q_mvar": 84.0,
+        "source_record_per_phase": "25kVRMSLL,77.93333333333334MW,0,28MVAR,0,60,1,0,",
+        "np": 0,
+        "nq": 0
+      },
+      "8": {
+        "p_mw": 522.0,
+        "q_mvar": 176.0,
+        "source_record_per_phase": "25kVRMSLL,174MW,0,58.666666666666664MVAR,0,60,1,0,",
+        "np": 0,
+        "nq": 0
+      },
+      "12": {
+        "p_mw": 7.5,
+        "q_mvar": 88.0,
+        "source_record_per_phase": "25kVRMSLL,2.5MW,0,29.333333333333332MVAR,0,60,1,0,",
+        "np": 0,
+        "nq": 0
+      },
+      "15": {
+        "p_mw": 320.0,
+        "q_mvar": 153.0,
+        "source_record_per_phase": "25kVRMSLL,106.66666666666667MW,0,51MVAR,0,60,1,0,",
+        "np": 0,
+        "nq": 0
+      },
+      "16": {
+        "p_mw": 329.0,
+        "q_mvar": 32.3,
+        "source_record_per_phase": "25kVRMSLL,109.66666666666667MW,0,10.766666666666665MVAR,0,60,1,0,",
+        "np": 0,
+        "nq": 0
+      },
+      "18": {
+        "p_mw": 158.0,
+        "q_mvar": 30.0,
+        "source_record_per_phase": "25kVRMSLL,52.666666666666664MW,0,10MVAR,0,60,1,0,",
+        "np": 0,
+        "nq": 0
+      },
+      "20": {
+        "p_mw": 628.0,
+        "q_mvar": 103.0,
+        "source_record_per_phase": "25kVRMSLL,209.33333333333334MW,0,34.333333333333336MVAR,0,60,1,0,",
+        "np": 0,
+        "nq": 0
+      },
+      "21": {
+        "p_mw": 274.0,
+        "q_mvar": 115.0,
+        "source_record_per_phase": "25kVRMSLL,91.33333333333333MW,0,38.333333333333336MVAR,0,60,1,0,",
+        "np": 0,
+        "nq": 0
+      },
+      "23": {
+        "p_mw": 247.5,
+        "q_mvar": 84.6,
+        "source_record_per_phase": "25kVRMSLL,82.5MW,0,28.2MVAR,0,60,1,0,",
+        "np": 0,
+        "nq": 0
+      },
+      "24": {
+        "p_mw": 308.6,
+        "q_mvar": 0.0,
+        "source_record_per_phase": "25kVRMSLL,102.86666666666667MW,0,0,0,60,1,0,",
+        "np": 0,
+        "nq": 0
+      },
+      "25": {
+        "p_mw": 224.0,
+        "q_mvar": 47.2,
+        "source_record_per_phase": "25kVRMSLL,74.66666666666667MW,0,15.733333333333334MVAR,0,60,1,0,",
+        "np": 0,
+        "nq": 0
+      },
+      "26": {
+        "p_mw": 139.0,
+        "q_mvar": 17.0,
+        "source_record_per_phase": "25kVRMSLL,46.333333333333336MW,0,5.666666666666667MVAR,0,60,1,0,",
+        "np": 0,
+        "nq": 0
+      },
+      "27": {
+        "p_mw": 281.0,
+        "q_mvar": 75.5,
+        "source_record_per_phase": "25kVRMSLL,93.66666666666667MW,0,25.166666666666668MVAR,0,60,1,0,",
+        "np": 0,
+        "nq": 0
+      },
+      "28": {
+        "p_mw": 206.0,
+        "q_mvar": 27.6,
+        "source_record_per_phase": "25kVRMSLL,68.66666666666667MW,0,9.200000000000001MVAR,0,60,1,0,",
+        "np": 0,
+        "nq": 0
+      },
+      "29": {
+        "p_mw": 283.5,
+        "q_mvar": 26.9,
+        "source_record_per_phase": "25kVRMSLL,94.5MW,0,8.966666666666666MVAR,0,60,1,0,",
+        "np": 0,
+        "nq": 0
+      },
+      "39": {
+        "p_mw": 1104.0,
+        "q_mvar": 250.0,
+        "source_record_per_phase": "25kVRMSLL,368MW,0,83.33333333333333MVAR,0,60,1,0,",
+        "np": 0,
+        "nq": 0
+      },
+      "31": {
+        "p_mw": 9.2,
+        "q_mvar": 4.6,
+        "source_record_per_phase": "20kVRMSLL,3.0666666666666664MW,0,1.5333333333333332MVAR,0,60,1,0,",
+        "np": 0,
+        "nq": 0
+      }
+    },
+    "cached_ecf_voltage_labels": {
+      "1": {
+        "v_print": "1.05",
+        "angle_print": "-9.8"
+      },
+      "3": {
+        "v_print": "1.01",
+        "angle_print": "-9.9"
+      },
+      "4": {
+        "v_print": "0.98",
+        "angle_print": "-10.8"
+      },
+      "5": {
+        "v_print": "0.99",
+        "angle_print": "-9.6"
+      },
+      "6": {
+        "v_print": "0.99",
+        "angle_print": "-8.8"
+      },
+      "7": {
+        "v_print": "0.97",
+        "angle_print": "-11.5"
+      },
+      "8": {
+        "v_print": "0.97",
+        "angle_print": "-12.0"
+      },
+      "9": {
+        "v_print": "1.02",
+        "angle_print": "-12.0"
+      },
+      "10": {
+        "v_print": "1.00",
+        "angle_print": "-6.3"
+      },
+      "11": {
+        "v_print": "1.00",
+        "angle_print": "-7.1"
+      },
+      "12": {
+        "v_print": "0.97",
+        "angle_print": "-37.2"
+      },
+      "13": {
+        "v_print": "1.00",
+        "angle_print": "-7.0"
+      },
+      "14": {
+        "v_print": "0.99",
+        "angle_print": "-8.8"
+      },
+      "15": {
+        "v_print": "1.00",
+        "angle_print": "-9.1"
+      },
+      "18": {
+        "v_print": "1.01",
+        "angle_print": "-9.6"
+      },
+      "19": {
+        "v_print": "1.04",
+        "angle_print": "-2.4"
+      },
+      "20": {
+        "v_print": "0.98",
+        "angle_print": "-3.4"
+      },
+      "21": {
+        "v_print": "1.02",
+        "angle_print": "-5.1"
+      },
+      "22": {
+        "v_print": "1.04",
+        "angle_print": "-0.6"
+      },
+      "23": {
+        "v_print": "1.04",
+        "angle_print": "-0.8"
+      },
+      "24": {
+        "v_print": "1.02",
+        "angle_print": "-7.5"
+      },
+      "25": {
+        "v_print": "1.04",
+        "angle_print": "-5.8"
+      },
+      "26": {
+        "v_print": "1.04",
+        "angle_print": "-6.94"
+      },
+      "28": {
+        "v_print": "1.04",
+        "angle_print": "-3.4"
+      },
+      "29": {
+        "v_print": "1.04",
+        "angle_print": "-0.5"
+      },
+      "31": {
+        "v_print": "0.98",
+        "angle_print": "-30.0"
+      },
+      "39": {
+        "v_print": "1.03",
+        "angle_print": "-11.8"
+      }
+    },
+    "table_2_8_h_s_overrides": {
+      "32": 3.58
+    },
+    "cp_line_audit": [
+      {
+        "from_bus": 1,
+        "to_bus": 2,
+        "length_km": 134.8,
+        "tlm_positive": [
+          0.0386061,
+          286.311,
+          0.000459997
+        ],
+        "tlm_zero": [
+          0.425403,
+          636.011,
+          0.000622374
+        ],
+        "derived": {
+          "r0_ohm_km": 0.425403,
+          "x0_ohm_km": 1.1070246592124284,
+          "b0_us_km": 2.73670534912593,
+          "r1_ohm_km": 0.0386061,
+          "x1_ohm_km": 0.3683275970329611,
+          "b1_us_km": 4.4932252630352165
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 2.9999999999752447e-06,
+          "x0_ohm_km": 2.4659212428446153e-05,
+          "b0_us_km": 5.3491259301985394e-06,
+          "r1_ohm_km": 6.099999999994998e-06,
+          "x1_ohm_km": 2.7597032961068635e-05,
+          "b1_us_km": 2.5263035216660512e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 1,
+        "to_bus": 39,
+        "length_km": 109.0,
+        "tlm_positive": [
+          0.0289056,
+          266.721,
+          0.000366159
+        ],
+        "tlm_zero": [
+          2.56453,
+          486.802,
+          0.000399715
+        ],
+        "derived": {
+          "r0_ohm_km": 2.56453,
+          "x0_ohm_km": 0.672988155642766,
+          "b0_us_km": 2.8398978124474032,
+          "r1_ohm_km": 0.0289056,
+          "x1_ohm_km": 0.33777814389424315,
+          "b1_us_km": 4.748070112830137
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 3.0000000000196536e-05,
+          "x0_ohm_km": -1.1844357234003233e-05,
+          "b0_us_km": -2.187552596844e-06,
+          "r1_ohm_km": 5.600000000001437e-06,
+          "x1_ohm_km": -2.18561057568345e-05,
+          "b1_us_km": -2.9887169863407337e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 2,
+        "to_bus": 3,
+        "length_km": 49.6,
+        "tlm_positive": [
+          0.0315113,
+          295.494,
+          0.000167291
+        ],
+        "tlm_zero": [
+          0.126832,
+          526.474,
+          0.000194263
+        ],
+        "derived": {
+          "r0_ohm_km": 0.126832,
+          "x0_ohm_km": 0.7773497475452565,
+          "b0_us_km": 2.804546242017867,
+          "r1_ohm_km": 0.0315113,
+          "x1_ohm_km": 0.37572551329280984,
+          "b1_us_km": 4.303019879654425
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 3.200000000000425e-05,
+          "x0_ohm_km": 4.974754525655101e-05,
+          "b0_us_km": 4.6242017866848784e-05,
+          "r1_ohm_km": 1.1299999999998811e-05,
+          "x1_ohm_km": 2.5513292809864474e-05,
+          "b1_us_km": 1.987965442484807e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 2,
+        "to_bus": 25,
+        "length_km": 28.2,
+        "tlm_positive": [
+          0.0386061,
+          286.311,
+          9.62308e-05
+        ],
+        "tlm_zero": [
+          0.425403,
+          636.011,
+          0.0001302
+        ],
+        "derived": {
+          "r0_ohm_km": 0.425403,
+          "x0_ohm_km": 1.107025491801443,
+          "b0_us_km": 2.7367074073915627,
+          "r1_ohm_km": 0.0386061,
+          "x1_ohm_km": 0.3683274959494892,
+          "b1_us_km": 4.493224029918793
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 2.9999999999752447e-06,
+          "x0_ohm_km": 2.5491801443067175e-05,
+          "b0_us_km": 7.407391562797017e-06,
+          "r1_ohm_km": 6.099999999994998e-06,
+          "x1_ohm_km": 2.749594948919798e-05,
+          "b1_us_km": 2.402991879346672e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 3,
+        "to_bus": 4,
+        "length_km": 54.6,
+        "tlm_positive": [
+          0.0477688,
+          384.714,
+          0.000182687
+        ],
+        "tlm_zero": [
+          0.146239,
+          598.773,
+          0.000198587
+        ],
+        "derived": {
+          "r0_ohm_km": 0.146239,
+          "x0_ohm_km": 0.8210157716071989,
+          "b0_us_km": 2.289955707768306,
+          "r1_ohm_km": 0.0477688,
+          "x1_ohm_km": 0.48527074579941887,
+          "b1_us_km": 3.278748683730969
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 3.900000000001125e-05,
+          "x0_ohm_km": 1.577160719890003e-05,
+          "b0_us_km": -4.429223169388763e-05,
+          "r1_ohm_km": -3.120000000000206e-05,
+          "x1_ohm_km": -2.9254200581141365e-05,
+          "b1_us_km": 4.8683730968779315e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 3,
+        "to_bus": 18,
+        "length_km": 42.4,
+        "tlm_positive": [
+          0.0315113,
+          295.494,
+          0.000143007
+        ],
+        "tlm_zero": [
+          0.126832,
+          526.474,
+          0.000166064
+        ],
+        "derived": {
+          "r0_ohm_km": 0.126832,
+          "x0_ohm_km": 0.7773519370631509,
+          "b0_us_km": 2.8045541414276256,
+          "r1_ohm_km": 0.0315113,
+          "x1_ohm_km": 0.37572597943125674,
+          "b1_us_km": 4.303025218134067
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 3.200000000000425e-05,
+          "x0_ohm_km": -4.806293684911367e-05,
+          "b0_us_km": -4.585857237460189e-05,
+          "r1_ohm_km": 1.1299999999998811e-05,
+          "x1_ohm_km": 2.597943125676183e-05,
+          "b1_us_km": 2.5218134067195308e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 4,
+        "to_bus": 5,
+        "length_km": 33.0,
+        "tlm_positive": [
+          0.0477688,
+          384.714,
+          0.000110415
+        ],
+        "tlm_zero": [
+          0.146239,
+          598.773,
+          0.000120025
+        ],
+        "derived": {
+          "r0_ohm_km": 0.146239,
+          "x0_ohm_km": 0.8210150199185444,
+          "b0_us_km": 2.289953611177979,
+          "r1_ohm_km": 0.0477688,
+          "x1_ohm_km": 0.48526977987360376,
+          "b1_us_km": 3.2787421574195803
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 3.900000000001125e-05,
+          "x0_ohm_km": 1.5019918544467714e-05,
+          "b0_us_km": -4.638882202101513e-05,
+          "r1_ohm_km": -3.120000000000206e-05,
+          "x1_ohm_km": -3.0220126396252045e-05,
+          "b1_us_km": 4.2157419580135524e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 4,
+        "to_bus": 14,
+        "length_km": 33.6,
+        "tlm_positive": [
+          0.0477688,
+          384.714,
+          0.000112423
+        ],
+        "tlm_zero": [
+          0.146239,
+          598.773,
+          0.000122207
+        ],
+        "derived": {
+          "r0_ohm_km": 0.146239,
+          "x0_ohm_km": 0.8210131876774489,
+          "b0_us_km": 2.2899485007390576,
+          "r1_ohm_km": 0.0477688,
+          "x1_ohm_km": 0.48527174191041567,
+          "b1_us_km": 3.2787554139895874
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 3.900000000001125e-05,
+          "x0_ohm_km": 1.3187677448955881e-05,
+          "b0_us_km": 4.850073905782182e-05,
+          "r1_ohm_km": -3.120000000000206e-05,
+          "x1_ohm_km": -2.825808958434317e-05,
+          "b1_us_km": -4.458601041257282e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 5,
+        "to_bus": 6,
+        "length_km": 8.5,
+        "tlm_positive": [
+          0.0315113,
+          295.494,
+          2.86688e-05
+        ],
+        "tlm_zero": [
+          0.126832,
+          526.474,
+          3.32911e-05
+        ],
+        "derived": {
+          "r0_ohm_km": 0.126832,
+          "x0_ohm_km": 0.7773511880970297,
+          "b0_us_km": 2.804551439284701,
+          "r1_ohm_km": 0.0315113,
+          "x1_ohm_km": 0.3757252437800352,
+          "b1_us_km": 4.30301679304256
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 3.200000000000425e-05,
+          "x0_ohm_km": -4.8811902970236076e-05,
+          "b0_us_km": -4.856071529912853e-05,
+          "r1_ohm_km": 1.1299999999998811e-05,
+          "x1_ohm_km": 2.5243780035211216e-05,
+          "b1_us_km": 1.6793042560081517e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 5,
+        "to_bus": 8,
+        "length_km": 32.4,
+        "tlm_positive": [
+          0.0477688,
+          384.714,
+          0.000108407
+        ],
+        "tlm_zero": [
+          0.146239,
+          598.773,
+          0.000117843
+        ],
+        "derived": {
+          "r0_ohm_km": 0.146239,
+          "x0_ohm_km": 0.8210169200204211,
+          "b0_us_km": 2.2899589108924165,
+          "r1_ohm_km": 0.0477688,
+          "x1_ohm_km": 0.48526774516876187,
+          "b1_us_km": 3.278728409865498
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 3.900000000001125e-05,
+          "x0_ohm_km": 1.6920020421196114e-05,
+          "b0_us_km": -4.1089107583491824e-05,
+          "r1_ohm_km": -3.120000000000206e-05,
+          "x1_ohm_km": -3.225483123814321e-05,
+          "b1_us_km": 2.8409865497902587e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 6,
+        "to_bus": 7,
+        "length_km": 25.7,
+        "tlm_positive": [
+          0.0477688,
+          384.714,
+          8.59899e-05
+        ],
+        "tlm_zero": [
+          0.146239,
+          598.773,
+          9.3474e-05
+        ],
+        "derived": {
+          "r0_ohm_km": 0.146239,
+          "x0_ohm_km": 0.8210148868374793,
+          "b0_us_km": 2.2899532399917546,
+          "r1_ohm_km": 0.0477688,
+          "x1_ohm_km": 0.48526998508585867,
+          "b1_us_km": 3.2787435439433223
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 3.900000000001125e-05,
+          "x0_ohm_km": 1.4886837479299864e-05,
+          "b0_us_km": -4.676000824543891e-05,
+          "r1_ohm_km": -3.120000000000206e-05,
+          "x1_ohm_km": -3.001491414134083e-05,
+          "b1_us_km": 4.354394332217737e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 6,
+        "to_bus": 11,
+        "length_km": 26.9,
+        "tlm_positive": [
+          0.0315113,
+          295.494,
+          9.07283e-05
+        ],
+        "tlm_zero": [
+          0.126832,
+          526.474,
+          0.000105356
+        ],
+        "derived": {
+          "r0_ohm_km": 0.126832,
+          "x0_ohm_km": 0.7773472038200064,
+          "b0_us_km": 2.8045370646879535,
+          "r1_ohm_km": 0.0315113,
+          "x1_ohm_km": 0.37572516095578723,
+          "b1_us_km": 4.303015844492693
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 3.200000000000425e-05,
+          "x0_ohm_km": 4.7203820006447295e-05,
+          "b0_us_km": 3.706468795350304e-05,
+          "r1_ohm_km": 1.1299999999998811e-05,
+          "x1_ohm_km": 2.5160955787251194e-05,
+          "b1_us_km": 1.5844492692984602e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 7,
+        "to_bus": 8,
+        "length_km": 15.1,
+        "tlm_positive": [
+          0.0315113,
+          295.494,
+          5.09293e-05
+        ],
+        "tlm_zero": [
+          0.126832,
+          526.474,
+          5.91406e-05
+        ],
+        "derived": {
+          "r0_ohm_km": 0.126832,
+          "x0_ohm_km": 0.7773503994505844,
+          "b0_us_km": 2.804548593981887,
+          "r1_ohm_km": 0.0315113,
+          "x1_ohm_km": 0.3757253913278677,
+          "b1_us_km": 4.303018482843316
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 3.200000000000425e-05,
+          "x0_ohm_km": -4.96005494156071e-05,
+          "b0_us_km": 4.859398188683528e-05,
+          "r1_ohm_km": 1.1299999999998811e-05,
+          "x1_ohm_km": 2.5391327867718694e-05,
+          "b1_us_km": 1.848284331629202e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 8,
+        "to_bus": 9,
+        "length_km": 93.5,
+        "tlm_positive": [
+          0.0477688,
+          384.714,
+          0.000312842
+        ],
+        "tlm_zero": [
+          0.146239,
+          598.773,
+          0.000340071
+        ],
+        "derived": {
+          "r0_ohm_km": 0.146239,
+          "x0_ohm_km": 0.8210154222930597,
+          "b0_us_km": 2.2899547334704486,
+          "r1_ohm_km": 0.0477688,
+          "x1_ohm_km": 0.48526900429199354,
+          "b1_us_km": 3.2787369171754364
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 3.900000000001125e-05,
+          "x0_ohm_km": 1.5422293059730308e-05,
+          "b0_us_km": -4.526652955139099e-05,
+          "r1_ohm_km": -3.120000000000206e-05,
+          "x1_ohm_km": -3.0995708006464895e-05,
+          "b1_us_km": 3.6917175436190774e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 9,
+        "to_bus": 39,
+        "length_km": 137.8,
+        "tlm_positive": [
+          0.00982897,
+          149.141,
+          0.000469502
+        ],
+        "tlm_zero": [
+          0.103735,
+          414.556,
+          0.000565351
+        ],
+        "derived": {
+          "r0_ohm_km": 0.103735,
+          "x0_ohm_km": 0.6411848778051438,
+          "b0_us_km": 3.73092793652549,
+          "r1_ohm_km": 0.00982897,
+          "x1_ohm_km": 0.19156510347310182,
+          "b1_us_km": 8.61236241640971
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 3.499999999999337e-05,
+          "x0_ohm_km": -1.5122194856220794e-05,
+          "b0_us_km": 2.7936525489824504e-05,
+          "r1_ohm_km": 2.896999999999969e-05,
+          "x1_ohm_km": -3.4896526898170466e-05,
+          "b1_us_km": -3.75835902897137e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 10,
+        "to_bus": 11,
+        "length_km": 14.1,
+        "tlm_positive": [
+          0.0315113,
+          295.494,
+          4.75565e-05
+        ],
+        "tlm_zero": [
+          0.126832,
+          526.474,
+          5.5224e-05
+        ],
+        "derived": {
+          "r0_ohm_km": 0.126832,
+          "x0_ohm_km": 0.7773503435182124,
+          "b0_us_km": 2.804548392187361,
+          "r1_ohm_km": 0.0315113,
+          "x1_ohm_km": 0.375725401792253,
+          "b1_us_km": 4.3030186026873425
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 3.200000000000425e-05,
+          "x0_ohm_km": -4.965648178756332e-05,
+          "b0_us_km": 4.8392187360857264e-05,
+          "r1_ohm_km": 1.1299999999998811e-05,
+          "x1_ohm_km": 2.5401792253021416e-05,
+          "b1_us_km": 1.860268734255044e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 10,
+        "to_bus": 13,
+        "length_km": 14.1,
+        "tlm_positive": [
+          0.0315113,
+          295.494,
+          4.75565e-05
+        ],
+        "tlm_zero": [
+          0.126832,
+          526.474,
+          5.5224e-05
+        ],
+        "derived": {
+          "r0_ohm_km": 0.126832,
+          "x0_ohm_km": 0.7773503435182124,
+          "b0_us_km": 2.804548392187361,
+          "r1_ohm_km": 0.0315113,
+          "x1_ohm_km": 0.375725401792253,
+          "b1_us_km": 4.3030186026873425
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 3.200000000000425e-05,
+          "x0_ohm_km": -4.965648178756332e-05,
+          "b0_us_km": 4.8392187360857264e-05,
+          "r1_ohm_km": 1.1299999999998811e-05,
+          "x1_ohm_km": 2.5401792253021416e-05,
+          "b1_us_km": 1.860268734255044e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 13,
+        "to_bus": 14,
+        "length_km": 33.2,
+        "tlm_positive": [
+          0.0315113,
+          295.494,
+          0.000111977
+        ],
+        "tlm_zero": [
+          0.126832,
+          526.474,
+          0.000130031
+        ],
+        "derived": {
+          "r0_ohm_km": 0.126832,
+          "x0_ohm_km": 0.7773504707138172,
+          "b0_us_km": 2.804548851087562,
+          "r1_ohm_km": 0.0315113,
+          "x1_ohm_km": 0.37572537799523215,
+          "b1_us_km": 4.3030183301504765
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 3.200000000000425e-05,
+          "x0_ohm_km": -4.9529286182736776e-05,
+          "b0_us_km": 4.885108756180756e-05,
+          "r1_ohm_km": 1.1299999999998811e-05,
+          "x1_ohm_km": 2.537799523216755e-05,
+          "b1_us_km": 1.8330150476586482e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 14,
+        "to_bus": 15,
+        "length_km": 70.9,
+        "tlm_positive": [
+          0.0315113,
+          295.494,
+          0.000239131
+        ],
+        "tlm_zero": [
+          0.126832,
+          526.474,
+          0.000277687
+        ],
+        "derived": {
+          "r0_ohm_km": 0.126832,
+          "x0_ohm_km": 0.7773513560598128,
+          "b0_us_km": 2.804552045265977,
+          "r1_ohm_km": 0.0315113,
+          "x1_ohm_km": 0.3757244267521219,
+          "b1_us_km": 4.303007435979416
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 3.200000000000425e-05,
+          "x0_ohm_km": -4.8643940187220736e-05,
+          "b0_us_km": -4.79547340233033e-05,
+          "r1_ohm_km": 1.1299999999998811e-05,
+          "x1_ohm_km": 2.442675212194212e-05,
+          "b1_us_km": 7.435979416214877e-06
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 15,
+        "to_bus": 16,
+        "length_km": 31.9,
+        "tlm_positive": [
+          0.0386061,
+          286.311,
+          0.000108857
+        ],
+        "tlm_zero": [
+          0.425403,
+          636.011,
+          0.000147283
+        ],
+        "derived": {
+          "r0_ohm_km": 0.425403,
+          "x0_ohm_km": 1.1070256517230723,
+          "b0_us_km": 2.7367078027381107,
+          "r1_ohm_km": 0.0386061,
+          "x1_ohm_km": 0.3683280814795322,
+          "b1_us_km": 4.49323117279487
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 2.9999999999752447e-06,
+          "x0_ohm_km": 2.565172307233965e-05,
+          "b0_us_km": 7.802738110740393e-06,
+          "r1_ohm_km": 6.099999999994998e-06,
+          "x1_ohm_km": 2.8081479532204856e-05,
+          "b1_us_km": 3.1172794869860354e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 16,
+        "to_bus": 17,
+        "length_km": 27.5,
+        "tlm_positive": [
+          0.0315113,
+          295.494,
+          9.27519e-05
+        ],
+        "tlm_zero": [
+          0.126832,
+          526.474,
+          0.000107706
+        ],
+        "derived": {
+          "r0_ohm_km": 0.126832,
+          "x0_ohm_km": 0.7773475794420828,
+          "b0_us_km": 2.804538419868792,
+          "r1_ohm_km": 0.0315113,
+          "x1_ohm_km": 0.3757248386941678,
+          "b1_us_km": 4.303012153771394
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 3.200000000000425e-05,
+          "x0_ohm_km": 4.757944208277909e-05,
+          "b0_us_km": 3.841986879216108e-05,
+          "r1_ohm_km": 1.1299999999998811e-05,
+          "x1_ohm_km": 2.483869416780582e-05,
+          "b1_us_km": 1.2153771393741408e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 16,
+        "to_bus": 19,
+        "length_km": 61.3,
+        "tlm_positive": [
+          0.0315113,
+          295.494,
+          0.000206753
+        ],
+        "tlm_zero": [
+          0.126832,
+          526.474,
+          0.000240087
+        ],
+        "derived": {
+          "r0_ohm_km": 0.126832,
+          "x0_ohm_km": 0.7773493101836071,
+          "b0_us_km": 2.804544664091104,
+          "r1_ohm_km": 0.0315113,
+          "x1_ohm_km": 0.3757258979970153,
+          "b1_us_km": 4.303024285503335
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 3.200000000000425e-05,
+          "x0_ohm_km": 4.93101836070986e-05,
+          "b0_us_km": 4.466409110381875e-05,
+          "r1_ohm_km": 1.1299999999998811e-05,
+          "x1_ohm_km": 2.58979970153006e-05,
+          "b1_us_km": 2.428550333544166e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 16,
+        "to_bus": 21,
+        "length_km": 46.7,
+        "tlm_positive": [
+          0.0152196,
+          267.784,
+          0.000157502
+        ],
+        "tlm_zero": [
+          0.34837,
+          566.972,
+          0.000199457
+        ],
+        "derived": {
+          "r0_ohm_km": 0.34837,
+          "x0_ohm_km": 0.9129040473024853,
+          "b0_us_km": 2.83989255416014,
+          "r1_ohm_km": 0.0152196,
+          "x1_ohm_km": 0.34047477035317597,
+          "b1_us_km": 4.748054404860866
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": -2.999999999997449e-05,
+          "x0_ohm_km": 4.04730248526608e-06,
+          "b0_us_km": -7.445839860231729e-06,
+          "r1_ohm_km": 1.9599999999999826e-05,
+          "x1_ohm_km": -2.5229646824054264e-05,
+          "b1_us_km": -4.559513913360291e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 16,
+        "to_bus": 24,
+        "length_km": 15.9,
+        "tlm_positive": [
+          0.0477688,
+          384.714,
+          5.31999e-05
+        ],
+        "tlm_zero": [
+          0.146239,
+          598.773,
+          5.78302e-05
+        ],
+        "derived": {
+          "r0_ohm_km": 0.146239,
+          "x0_ohm_km": 0.8210146327279735,
+          "b0_us_km": 2.2899525312361697,
+          "r1_ohm_km": 0.0477688,
+          "x1_ohm_km": 0.4852692823306839,
+          "b1_us_km": 3.2787387957535246
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 3.900000000001125e-05,
+          "x0_ohm_km": 1.4632727973529214e-05,
+          "b0_us_km": -4.7468763830327276e-05,
+          "r1_ohm_km": -3.120000000000206e-05,
+          "x1_ohm_km": -3.071766931611597e-05,
+          "b1_us_km": 3.879575352438991e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 17,
+        "to_bus": 18,
+        "length_km": 26.2,
+        "tlm_positive": [
+          0.0315113,
+          295.494,
+          8.83673e-05
+        ],
+        "tlm_zero": [
+          0.126832,
+          526.474,
+          0.000102615
+        ],
+        "derived": {
+          "r0_ohm_km": 0.126832,
+          "x0_ohm_km": 0.777351794130685,
+          "b0_us_km": 2.8045536257514954,
+          "r1_ohm_km": 0.0315113,
+          "x1_ohm_km": 0.3757249886687064,
+          "b1_us_km": 4.303013871364153
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 3.200000000000425e-05,
+          "x0_ohm_km": -4.8205869314976724e-05,
+          "b0_us_km": -4.637424850484351e-05,
+          "r1_ohm_km": 1.1299999999998811e-05,
+          "x1_ohm_km": 2.498866870642713e-05,
+          "b1_us_km": 1.3871364153317245e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 17,
+        "to_bus": 27,
+        "length_km": 59.4,
+        "tlm_positive": [
+          0.0152196,
+          267.784,
+          0.000200335
+        ],
+        "tlm_zero": [
+          0.34837,
+          566.972,
+          0.0002537
+        ],
+        "derived": {
+          "r0_ohm_km": 0.34837,
+          "x0_ohm_km": 0.9129074530439295,
+          "b0_us_km": 2.8399031488549467,
+          "r1_ohm_km": 0.0152196,
+          "x1_ohm_km": 0.340475705641561,
+          "b1_us_km": 4.74806744782476
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": -2.999999999997449e-05,
+          "x0_ohm_km": 7.453043929461778e-06,
+          "b0_us_km": 3.1488549465663596e-06,
+          "r1_ohm_km": 1.9599999999999826e-05,
+          "x1_ohm_km": -2.429435843903649e-05,
+          "b1_us_km": -3.255217523978615e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 21,
+        "to_bus": 22,
+        "length_km": 47.7,
+        "tlm_positive": [
+          0.0152196,
+          267.784,
+          0.000160875
+        ],
+        "tlm_zero": [
+          0.34837,
+          566.972,
+          0.000203728
+        ],
+        "derived": {
+          "r0_ohm_km": 0.34837,
+          "x0_ohm_km": 0.9129039225638975,
+          "b0_us_km": 2.8398921661191543,
+          "r1_ohm_km": 0.0152196,
+          "x1_ohm_km": 0.3404755453083711,
+          "b1_us_km": 4.748065211915451
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": -2.999999999997449e-05,
+          "x0_ohm_km": 3.9225638974738075e-06,
+          "b0_us_km": -7.833880845797836e-06,
+          "r1_ohm_km": 1.9599999999999826e-05,
+          "x1_ohm_km": -2.4454691628927883e-05,
+          "b1_us_km": -3.478808454904225e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 22,
+        "to_bus": 23,
+        "length_km": 33.5,
+        "tlm_positive": [
+          0.0152196,
+          267.784,
+          0.000112984
+        ],
+        "tlm_zero": [
+          0.34837,
+          566.972,
+          0.00014308
+        ],
+        "derived": {
+          "r0_ohm_km": 0.34837,
+          "x0_ohm_km": 0.9129076678722207,
+          "b0_us_km": 2.8399038171500064,
+          "r1_ohm_km": 0.0152196,
+          "x1_ohm_km": 0.34047708048669884,
+          "b1_us_km": 4.748086620580221
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": -2.999999999997449e-05,
+          "x0_ohm_km": 7.667872220618044e-06,
+          "b0_us_km": 3.817150006302228e-06,
+          "r1_ohm_km": 1.9599999999999826e-05,
+          "x1_ohm_km": -2.2919513301189465e-05,
+          "b1_us_km": -1.3379419779191437e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 23,
+        "to_bus": 24,
+        "length_km": 89.4,
+        "tlm_positive": [
+          0.0477688,
+          384.714,
+          0.000299124
+        ],
+        "tlm_zero": [
+          0.146239,
+          598.773,
+          0.000325159
+        ],
+        "derived": {
+          "r0_ohm_km": 0.146239,
+          "x0_ohm_km": 0.8210159380885789,
+          "b0_us_km": 2.289956172113815,
+          "r1_ohm_km": 0.0477688,
+          "x1_ohm_km": 0.4852693374277187,
+          "b1_us_km": 3.278739168018558
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 3.900000000001125e-05,
+          "x0_ohm_km": 1.59380885789151e-05,
+          "b0_us_km": -4.382788618517708e-05,
+          "r1_ohm_km": -3.120000000000206e-05,
+          "x1_ohm_km": -3.0662572281292544e-05,
+          "b1_us_km": 3.916801855785579e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 25,
+        "to_bus": 26,
+        "length_km": 102.4,
+        "tlm_positive": [
+          0.0315113,
+          295.494,
+          0.000345375
+        ],
+        "tlm_zero": [
+          0.126832,
+          526.474,
+          0.000401059
+        ],
+        "derived": {
+          "r0_ohm_km": 0.126832,
+          "x0_ohm_km": 0.777349559973411,
+          "b0_us_km": 2.804545565290414,
+          "r1_ohm_km": 0.0315113,
+          "x1_ohm_km": 0.375725548385619,
+          "b1_us_km": 4.303020281557011
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 3.200000000000425e-05,
+          "x0_ohm_km": 4.9559973411050784e-05,
+          "b0_us_km": 4.556529041410684e-05,
+          "r1_ohm_km": 1.1299999999998811e-05,
+          "x1_ohm_km": 2.5548385619023062e-05,
+          "b1_us_km": 2.0281557010726203e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 26,
+        "to_bus": 27,
+        "length_km": 47.2,
+        "tlm_positive": [
+          0.0315113,
+          295.494,
+          0.000159196
+        ],
+        "tlm_zero": [
+          0.126832,
+          526.474,
+          0.000184863
+        ],
+        "derived": {
+          "r0_ohm_km": 0.126832,
+          "x0_ohm_km": 0.7773490014967865,
+          "b0_us_km": 2.8045435504013323,
+          "r1_ohm_km": 0.0315113,
+          "x1_ohm_km": 0.37572486615761636,
+          "b1_us_km": 4.303012468298252
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 3.200000000000425e-05,
+          "x0_ohm_km": 4.9001496786549303e-05,
+          "b0_us_km": 4.3550401332304034e-05,
+          "r1_ohm_km": 1.1299999999998811e-05,
+          "x1_ohm_km": 2.4866157616376672e-05,
+          "b1_us_km": 1.2468298251633314e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 26,
+        "to_bus": 28,
+        "length_km": 153.0,
+        "tlm_positive": [
+          0.0315113,
+          295.494,
+          0.000516038
+        ],
+        "tlm_zero": [
+          0.126832,
+          526.474,
+          0.000599239
+        ],
+        "derived": {
+          "r0_ohm_km": 0.126832,
+          "x0_ohm_km": 0.7773501503139076,
+          "b0_us_km": 2.8045476951389494,
+          "r1_ohm_km": 0.0315113,
+          "x1_ohm_km": 0.3757249525418298,
+          "b1_us_km": 4.303013457618846
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 0.095332,
+          "x0_ohm_km": 0.40165015031390766,
+          "b0_us_km": -1.4984523048610505,
+          "r1_ohm_km": 1.1299999999998811e-05,
+          "x1_ohm_km": 2.495254182982576e-05,
+          "b1_us_km": 1.3457618845968966e-05
+        },
+        "outside_1e_4_print_lsd": [
+          "r0_ohm_km",
+          "x0_ohm_km",
+          "b0_us_km"
+        ]
+      },
+      {
+        "from_bus": 26,
+        "to_bus": 29,
+        "length_km": 201.8,
+        "tlm_positive": [
+          0.0315113,
+          295.494,
+          0.000680631
+        ],
+        "tlm_zero": [
+          0.126832,
+          526.474,
+          0.000790369
+        ],
+        "derived": {
+          "r0_ohm_km": 0.126832,
+          "x0_ohm_km": 0.7773503225920771,
+          "b0_us_km": 2.8045483166894085,
+          "r1_ohm_km": 0.0315113,
+          "x1_ohm_km": 0.3757252216990414,
+          "b1_us_km": 4.303016540158602
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 3.200000000000425e-05,
+          "x0_ohm_km": -4.967740792283237e-05,
+          "b0_us_km": 4.831668940852296e-05,
+          "r1_ohm_km": 1.1299999999998811e-05,
+          "x1_ohm_km": 2.5221699041400036e-05,
+          "b1_us_km": 1.6540158601863197e-05
+        },
+        "outside_1e_4_print_lsd": []
+      },
+      {
+        "from_bus": 28,
+        "to_bus": 29,
+        "length_km": 48.8,
+        "tlm_positive": [
+          0.0315113,
+          295.494,
+          0.000164593
+        ],
+        "tlm_zero": [
+          0.126832,
+          526.474,
+          0.00019113
+        ],
+        "derived": {
+          "r0_ohm_km": 0.126832,
+          "x0_ohm_km": 0.7773508627265018,
+          "b0_us_km": 2.804550265402939,
+          "r1_ohm_km": 0.0315113,
+          "x1_ohm_km": 0.3757260655730859,
+          "b1_us_km": 4.303026204678739
+        },
+        "derived_minus_print": {
+          "r0_ohm_km": 3.200000000000425e-05,
+          "x0_ohm_km": -4.913727349820096e-05,
+          "b0_us_km": -4.9734597061146246e-05,
+          "r1_ohm_km": 1.1299999999998811e-05,
+          "x1_ohm_km": 2.6065573085931604e-05,
+          "b1_us_km": 2.6204678738928067e-05
+        },
+        "outside_1e_4_print_lsd": []
+      }
+    ],
+    "transformer_winding_audit": {
+      "G39": {
+        "name": "XFO",
+        "circuit_kind": "YgD_m30",
+        "hv_operating_kv": 345.0,
+        "lv_rated_kv": 345,
+        "r1_phase_ohm": 0.0,
+        "x1_phase_ohm": 0.0,
+        "r2_phase_ohm": 0.0,
+        "x2_phase_ohm": 0.0,
+        "rm_phase_ohm": 0.0,
+        "raw_parameters": {
+          "R1": 0.0,
+          "L1": 0.0,
+          "Rm": 0.0,
+          "R2": 0.0,
+          "L2": 0.0,
+          "Ratio": 1.7320508075688774
+        }
+      },
+      "G32": {
+        "name": "xfo",
+        "circuit_kind": "YgD_m30",
+        "hv_operating_kv": 369.15,
+        "lv_rated_kv": 20,
+        "r1_phase_ohm": 0.20440758374999998,
+        "x1_phase_ohm": 13.627172250000001,
+        "r2_phase_ohm": 0.0006000000000000002,
+        "x2_phase_ohm": 0.04000000000000001,
+        "rm_phase_ohm": 68135.86124999999,
+        "raw_parameters": {
+          "R1": 0.20440758374999998,
+          "L1": 0.03614719706587009,
+          "Rm": 68135.86124999999,
+          "R2": 0.0018000000000000004,
+          "L2": 0.00031830988618379076,
+          "Ratio": 0.09383994623155234
+        }
+      },
+      "G33": {
+        "name": "xfo",
+        "circuit_kind": "YgD_m30",
+        "hv_operating_kv": 369.15,
+        "lv_rated_kv": 20,
+        "r1_phase_ohm": 0.28617061725,
+        "x1_phase_ohm": 5.805175378499999,
+        "r2_phase_ohm": 0.0019600000000000004,
+        "x2_phase_ohm": 0.03976,
+        "rm_phase_ohm": 68135.86124999999,
+        "raw_parameters": {
+          "R1": 0.28617061725,
+          "L1": 0.015398705950060656,
+          "Rm": 68135.86124999999,
+          "R2": 0.005880000000000001,
+          "L2": 0.0003164000268666879,
+          "Ratio": 0.09383994623155234
+        }
+      },
+      "G34": {
+        "name": "xfo",
+        "circuit_kind": "YgD_m30",
+        "hv_operating_kv": 302.7,
+        "lv_rated_kv": 20,
+        "r1_phase_ohm": 0.38178037499999995,
+        "x1_phase_ohm": 8.399168249999999,
+        "r2_phase_ohm": 0.0016666666666666663,
+        "x2_phase_ohm": 0.036666666666666674,
+        "rm_phase_ohm": 76356.075,
+        "raw_parameters": {
+          "R1": 0.38178037499999995,
+          "L1": 0.022279485747466736,
+          "Rm": 76356.075,
+          "R2": 0.004999999999999999,
+          "L2": 0.0002917840623351415,
+          "Ratio": 0.1144400930009169
+        }
+      },
+      "G35": {
+        "name": "xfo",
+        "circuit_kind": "YgD_m30",
+        "hv_operating_kv": 353.62500000000006,
+        "lv_rated_kv": 20,
+        "r1_phase_ohm": 0.1125455765625,
+        "x1_phase_ohm": 5.364672482812499,
+        "r2_phase_ohm": 0.0008400000000000001,
+        "x2_phase_ohm": 0.04003999999999999,
+        "rm_phase_ohm": 62525.3203125,
+        "raw_parameters": {
+          "R1": 0.1125455765625,
+          "L1": 0.014230235728478004,
+          "Rm": 62525.3203125,
+          "R2": 0.0025200000000000005,
+          "L2": 0.00031862819606997444,
+          "Ratio": 0.09795974874903511
+        }
+      },
+      "G36": {
+        "name": "xfo",
+        "circuit_kind": "YgD_m30",
+        "hv_operating_kv": 345.0,
+        "lv_rated_kv": 20,
+        "r1_phase_ohm": 0.2975625,
+        "x1_phase_ohm": 16.068375000000003,
+        "r2_phase_ohm": 0.001,
+        "x2_phase_ohm": 0.05400000000000001,
+        "rm_phase_ohm": 59512.5,
+        "raw_parameters": {
+          "R1": 0.2975625,
+          "L1": 0.042622688478403906,
+          "Rm": 59512.5,
+          "R2": 0.003,
+          "L2": 0.00042971834634811755,
+          "Ratio": 0.10040874246776099
+        }
+      },
+      "G37": {
+        "name": "xfo",
+        "circuit_kind": "YgD_m30",
+        "hv_operating_kv": 353.62500000000006,
+        "lv_rated_kv": 20,
+        "r1_phase_ohm": 0.375151921875,
+        "x1_phase_ohm": 14.380823671875001,
+        "r2_phase_ohm": 0.0012000000000000003,
+        "x2_phase_ohm": 0.046000000000000006,
+        "rm_phase_ohm": 62525.3203125,
+        "raw_parameters": {
+          "R1": 0.375151921875,
+          "L1": 0.03814631955186412,
+          "Rm": 62525.3203125,
+          "R2": 0.0036000000000000008,
+          "L2": 0.00036605636911135934,
+          "Ratio": 0.09795974874903511
+        }
+      },
+      "G38": {
+        "name": "xfo",
+        "circuit_kind": "YgD_m30",
+        "hv_operating_kv": 353.62500000000006,
+        "lv_rated_kv": 20,
+        "r1_phase_ohm": 0.5002025625000001,
+        "x1_phase_ohm": 9.75394996875,
+        "r2_phase_ohm": 0.0016,
+        "x2_phase_ohm": 0.031200000000000006,
+        "rm_phase_ohm": 62525.3203125,
+        "raw_parameters": {
+          "R1": 0.5002025625000001,
+          "L1": 0.025873155869960012,
+          "Rm": 62525.3203125,
+          "R2": 0.0048000000000000004,
+          "L2": 0.0002482817112233568,
+          "Ratio": 0.09795974874903511
+        }
+      },
+      "G30": {
+        "name": "xfo",
+        "circuit_kind": "YgD_m30",
+        "hv_operating_kv": 353.62500000000006,
+        "lv_rated_kv": 20,
+        "r1_phase_ohm": 0.1875759609375,
+        "x1_phase_ohm": 11.25455765625,
+        "r2_phase_ohm": 0.0006000000000000002,
+        "x2_phase_ohm": 0.036,
+        "rm_phase_ohm": 62525.3203125,
+        "raw_parameters": {
+          "R1": 0.1875759609375,
+          "L1": 0.0298536413884154,
+          "Rm": 62525.3203125,
+          "R2": 0.0018000000000000004,
+          "L2": 0.00028647889756541165,
+          "Ratio": 0.09795974874903511
+        }
+      },
+      "L3": {
+        "name": "YgYg_np2",
+        "circuit_kind": "DY_m30",
+        "hv_operating_kv": 345.0,
+        "lv_rated_kv": 25,
+        "r1_phase_ohm": 0.2975625,
+        "x1_phase_ohm": 14.878125000000002,
+        "r2_phase_ohm": 0.0015625,
+        "x2_phase_ohm": 0.078125,
+        "rm_phase_ohm": 148781.25,
+        "raw_parameters": {
+          "R1": 0.8926875,
+          "L1": 0.1183963568844553,
+          "Rm": 446343.75,
+          "R2": 0.0015625,
+          "L2": 0.00020723299881757206,
+          "Ratio": 0.041836976028233754
+        },
+        "load_rating_table_2_12_mva": 400,
+        "transformer_rating_from_rm_mva": 400.0
+      },
+      "L4": {
+        "name": "LoadTransfo04",
+        "circuit_kind": "YD_m30",
+        "hv_operating_kv": 345.0,
+        "lv_rated_kv": 25,
+        "r1_phase_ohm": 0.1700357142857143,
+        "x1_phase_ohm": 8.501785714285715,
+        "r2_phase_ohm": 0.0008928571428571428,
+        "x2_phase_ohm": 0.04464285714285715,
+        "rm_phase_ohm": 85017.85714285714,
+        "raw_parameters": {
+          "R1": 0.1700357142857143,
+          "L1": 0.022551687025610532,
+          "Rm": 85017.85714285714,
+          "R2": 0.0026785714285714286,
+          "L2": 0.0003552565694015522,
+          "Ratio": 0.12551092808470124
+        },
+        "load_rating_table_2_12_mva": 700,
+        "transformer_rating_from_rm_mva": 700.0
+      },
+      "L7": {
+        "name": "LoadTransfo07",
+        "circuit_kind": "YD_m30",
+        "hv_operating_kv": 345.0,
+        "lv_rated_kv": 25,
+        "r1_phase_ohm": 0.2975625,
+        "x1_phase_ohm": 14.878124999999999,
+        "r2_phase_ohm": 0.0015624999999999999,
+        "x2_phase_ohm": 0.07812500000000001,
+        "rm_phase_ohm": 148781.25,
+        "raw_parameters": {
+          "R1": 0.2975625,
+          "L1": 0.039465452294818425,
+          "Rm": 148781.25,
+          "R2": 0.0046875,
+          "L2": 0.0006216989964527163,
+          "Ratio": 0.12551092808470124
+        },
+        "load_rating_table_2_12_mva": 400,
+        "transformer_rating_from_rm_mva": 400.0
+      },
+      "L8": {
+        "name": "LoadTransfo08",
+        "circuit_kind": "YD_m30",
+        "hv_operating_kv": 345.0,
+        "lv_rated_kv": 25,
+        "r1_phase_ohm": 0.18311538461538462,
+        "x1_phase_ohm": 9.15576923076923,
+        "r2_phase_ohm": 0.0009615384615384616,
+        "x2_phase_ohm": 0.04807692307692308,
+        "rm_phase_ohm": 91557.69230769231,
+        "raw_parameters": {
+          "R1": 0.18311538461538462,
+          "L1": 0.024286432181426724,
+          "Rm": 91557.69230769231,
+          "R2": 0.0028846153846153848,
+          "L2": 0.0003825839978170562,
+          "Ratio": 0.12551092808470124
+        },
+        "load_rating_table_2_12_mva": 700,
+        "transformer_rating_from_rm_mva": 650.0
+      },
+      "L15": {
+        "name": "LoadTransfo15",
+        "circuit_kind": "YD_m30",
+        "hv_operating_kv": 345.0,
+        "lv_rated_kv": 25,
+        "r1_phase_ohm": 0.23805,
+        "x1_phase_ohm": 11.902500000000002,
+        "r2_phase_ohm": 0.00125,
+        "x2_phase_ohm": 0.06250000000000001,
+        "rm_phase_ohm": 119025.0,
+        "raw_parameters": {
+          "R1": 0.23805,
+          "L1": 0.03157236183585475,
+          "Rm": 119025.0,
+          "R2": 0.00375,
+          "L2": 0.000497359197162173,
+          "Ratio": 0.12551092808470124
+        },
+        "load_rating_table_2_12_mva": 500,
+        "transformer_rating_from_rm_mva": 500.0
+      },
+      "L16": {
+        "name": "LoadTransfo16",
+        "circuit_kind": "YD_m30",
+        "hv_operating_kv": 345.0,
+        "lv_rated_kv": 25,
+        "r1_phase_ohm": 0.23805,
+        "x1_phase_ohm": 11.902500000000002,
+        "r2_phase_ohm": 0.00125,
+        "x2_phase_ohm": 0.06250000000000001,
+        "rm_phase_ohm": 119025.0,
+        "raw_parameters": {
+          "R1": 0.23805,
+          "L1": 0.03157236183585475,
+          "Rm": 119025.0,
+          "R2": 0.00375,
+          "L2": 0.000497359197162173,
+          "Ratio": 0.12551092808470124
+        },
+        "load_rating_table_2_12_mva": 500,
+        "transformer_rating_from_rm_mva": 500.0
+      },
+      "L18": {
+        "name": "LoadTransfo18",
+        "circuit_kind": "YD_m30",
+        "hv_operating_kv": 345.0,
+        "lv_rated_kv": 25,
+        "r1_phase_ohm": 0.2975625,
+        "x1_phase_ohm": 14.878124999999999,
+        "r2_phase_ohm": 0.0015624999999999999,
+        "x2_phase_ohm": 0.07812500000000001,
+        "rm_phase_ohm": 148781.25,
+        "raw_parameters": {
+          "R1": 0.2975625,
+          "L1": 0.039465452294818425,
+          "Rm": 148781.25,
+          "R2": 0.0046875,
+          "L2": 0.0006216989964527163,
+          "Ratio": 0.12551092808470124
+        },
+        "load_rating_table_2_12_mva": 400,
+        "transformer_rating_from_rm_mva": 400.0
+      },
+      "L20": {
+        "name": "LoadTransfo20",
+        "circuit_kind": "YD_m30",
+        "hv_operating_kv": 300.0,
+        "lv_rated_kv": 25,
+        "r1_phase_ohm": 0.1125,
+        "x1_phase_ohm": 5.625,
+        "r2_phase_ohm": 0.0007812499999999999,
+        "x2_phase_ohm": 0.03906250000000001,
+        "rm_phase_ohm": 56250.0,
+        "raw_parameters": {
+          "R1": 0.1125,
+          "L1": 0.01492077591486519,
+          "Rm": 56250.0,
+          "R2": 0.00234375,
+          "L2": 0.00031084949822635815,
+          "Ratio": 0.14433756729740643
+        },
+        "load_rating_table_2_12_mva": 800,
+        "transformer_rating_from_rm_mva": 800.0
+      },
+      "L21": {
+        "name": "LoadTransfo21",
+        "circuit_kind": "YD_m30",
+        "hv_operating_kv": 345.0,
+        "lv_rated_kv": 25,
+        "r1_phase_ohm": 0.14878125,
+        "x1_phase_ohm": 7.4390624999999995,
+        "r2_phase_ohm": 0.0007812499999999999,
+        "x2_phase_ohm": 0.03906250000000001,
+        "rm_phase_ohm": 74390.625,
+        "raw_parameters": {
+          "R1": 0.14878125,
+          "L1": 0.019732726147409212,
+          "Rm": 74390.625,
+          "R2": 0.00234375,
+          "L2": 0.00031084949822635815,
+          "Ratio": 0.12551092808470124
+        },
+        "load_rating_table_2_12_mva": 800,
+        "transformer_rating_from_rm_mva": 800.0
+      },
+      "L23": {
+        "name": "LoadTransfo23",
+        "circuit_kind": "YD_m30",
+        "hv_operating_kv": 345.0,
+        "lv_rated_kv": 25,
+        "r1_phase_ohm": 0.2975625,
+        "x1_phase_ohm": 14.878124999999999,
+        "r2_phase_ohm": 0.0015624999999999999,
+        "x2_phase_ohm": 0.07812500000000001,
+        "rm_phase_ohm": 148781.25,
+        "raw_parameters": {
+          "R1": 0.2975625,
+          "L1": 0.039465452294818425,
+          "Rm": 148781.25,
+          "R2": 0.0046875,
+          "L2": 0.0006216989964527163,
+          "Ratio": 0.12551092808470124
+        },
+        "load_rating_table_2_12_mva": 400,
+        "transformer_rating_from_rm_mva": 400.0
+      },
+      "L24": {
+        "name": "LoadTransfo24",
+        "circuit_kind": "YD_m30",
+        "hv_operating_kv": 345.0,
+        "lv_rated_kv": 25,
+        "r1_phase_ohm": 0.2975625,
+        "x1_phase_ohm": 14.878124999999999,
+        "r2_phase_ohm": 0.0015624999999999999,
+        "x2_phase_ohm": 0.07812500000000001,
+        "rm_phase_ohm": 148781.25,
+        "raw_parameters": {
+          "R1": 0.2975625,
+          "L1": 0.039465452294818425,
+          "Rm": 148781.25,
+          "R2": 0.0046875,
+          "L2": 0.0006216989964527163,
+          "Ratio": 0.12551092808470124
+        },
+        "load_rating_table_2_12_mva": 400,
+        "transformer_rating_from_rm_mva": 400.0
+      },
+      "L25": {
+        "name": "LoadTransfo25",
+        "circuit_kind": "YD_m30",
+        "hv_operating_kv": 345.0,
+        "lv_rated_kv": 25,
+        "r1_phase_ohm": 0.2975625,
+        "x1_phase_ohm": 14.878124999999999,
+        "r2_phase_ohm": 0.0015624999999999999,
+        "x2_phase_ohm": 0.07812500000000001,
+        "rm_phase_ohm": 148781.25,
+        "raw_parameters": {
+          "R1": 0.2975625,
+          "L1": 0.039465452294818425,
+          "Rm": 148781.25,
+          "R2": 0.0046875,
+          "L2": 0.0006216989964527163,
+          "Ratio": 0.12551092808470124
+        },
+        "load_rating_table_2_12_mva": 400,
+        "transformer_rating_from_rm_mva": 400.0
+      },
+      "L26": {
+        "name": "LoadTransfo26",
+        "circuit_kind": "YD_m30",
+        "hv_operating_kv": 345.0,
+        "lv_rated_kv": 25,
+        "r1_phase_ohm": 0.595125,
+        "x1_phase_ohm": 29.756249999999998,
+        "r2_phase_ohm": 0.0031249999999999997,
+        "x2_phase_ohm": 0.15625000000000003,
+        "rm_phase_ohm": 297562.5,
+        "raw_parameters": {
+          "R1": 0.595125,
+          "L1": 0.07893090458963685,
+          "Rm": 297562.5,
+          "R2": 0.009375,
+          "L2": 0.0012433979929054326,
+          "Ratio": 0.12551092808470124
+        },
+        "load_rating_table_2_12_mva": 200,
+        "transformer_rating_from_rm_mva": 200.0
+      },
+      "L27": {
+        "name": "LoadTransfo27",
+        "circuit_kind": "YD_m30",
+        "hv_operating_kv": 345.0,
+        "lv_rated_kv": 25,
+        "r1_phase_ohm": 0.39675,
+        "x1_phase_ohm": 19.837500000000002,
+        "r2_phase_ohm": 0.0020833333333333333,
+        "x2_phase_ohm": 0.10416666666666669,
+        "rm_phase_ohm": 198375.0,
+        "raw_parameters": {
+          "R1": 0.39675,
+          "L1": 0.05262060305975791,
+          "Rm": 198375.0,
+          "R2": 0.00625,
+          "L2": 0.0008289319952702885,
+          "Ratio": 0.12551092808470124
+        },
+        "load_rating_table_2_12_mva": 300,
+        "transformer_rating_from_rm_mva": 300.0
+      },
+      "L28": {
+        "name": "LoadTransfo28",
+        "circuit_kind": "YD_m30",
+        "hv_operating_kv": 345.0,
+        "lv_rated_kv": 25,
+        "r1_phase_ohm": 0.39675,
+        "x1_phase_ohm": 19.837500000000002,
+        "r2_phase_ohm": 0.0020833333333333333,
+        "x2_phase_ohm": 0.10416666666666669,
+        "rm_phase_ohm": 198375.0,
+        "raw_parameters": {
+          "R1": 0.39675,
+          "L1": 0.05262060305975791,
+          "Rm": 198375.0,
+          "R2": 0.00625,
+          "L2": 0.0008289319952702885,
+          "Ratio": 0.12551092808470124
+        },
+        "load_rating_table_2_12_mva": 300,
+        "transformer_rating_from_rm_mva": 300.0
+      },
+      "L29": {
+        "name": "LoadTransfo29",
+        "circuit_kind": "YD_m30",
+        "hv_operating_kv": 345.0,
+        "lv_rated_kv": 25,
+        "r1_phase_ohm": 0.2975625,
+        "x1_phase_ohm": 14.878124999999999,
+        "r2_phase_ohm": 0.0015624999999999999,
+        "x2_phase_ohm": 0.07812500000000001,
+        "rm_phase_ohm": 148781.25,
+        "raw_parameters": {
+          "R1": 0.2975625,
+          "L1": 0.039465452294818425,
+          "Rm": 148781.25,
+          "R2": 0.0046875,
+          "L2": 0.0006216989964527163,
+          "Ratio": 0.12551092808470124
+        },
+        "load_rating_table_2_12_mva": 400,
+        "transformer_rating_from_rm_mva": 400.0
+      },
+      "L39": {
+        "name": "LoadTransfo39",
+        "circuit_kind": "YD_m30",
+        "hv_operating_kv": 345.0,
+        "lv_rated_kv": 25,
+        "r1_phase_ohm": 0.07934999999999999,
+        "x1_phase_ohm": 3.9675,
+        "r2_phase_ohm": 0.0004166666666666667,
+        "x2_phase_ohm": 0.02083333333333334,
+        "rm_phase_ohm": 39675.0,
+        "raw_parameters": {
+          "R1": 0.07934999999999999,
+          "L1": 0.01052412061195158,
+          "Rm": 39675.0,
+          "R2": 0.00125,
+          "L2": 0.0001657863990540577,
+          "Ratio": 0.12551092808470124
+        },
+        "load_rating_table_2_12_mva": 1500,
+        "transformer_rating_from_rm_mva": 1500.0
+      },
+      "G31": {
+        "name": "xfo",
+        "circuit_kind": "YgD_m30",
+        "hv_operating_kv": 369.15,
+        "lv_rated_kv": 20,
+        "r1_phase_ohm": 0.20440758374999998,
+        "x1_phase_ohm": 17.033965312499998,
+        "r2_phase_ohm": 0.0006000000000000002,
+        "x2_phase_ohm": 0.05000000000000001,
+        "rm_phase_ohm": 68135.86124999999,
+        "raw_parameters": {
+          "R1": 0.20440758374999998,
+          "L1": 0.04518399633233761,
+          "Rm": 68135.86124999999,
+          "R2": 0.0018000000000000004,
+          "L2": 0.00039788735772973844,
+          "Ratio": 0.09383994623155234
+        }
+      },
+      "xfo12_11": {
+        "name": "xfo12_11",
+        "circuit_kind": "YD_m30",
+        "hv_operating_kv": 347.07,
+        "lv_rated_kv": 25,
+        "r1_phase_ohm": 0.6022879245,
+        "x1_phase_ohm": 30.114396225,
+        "r2_phase_ohm": 0.0031249999999999997,
+        "x2_phase_ohm": 0.15625000000000003,
+        "rm_phase_ohm": 301143.96225000004,
+        "raw_parameters": {
+          "R1": 0.6022879245,
+          "L1": 0.07988091695727773,
+          "Rm": 301143.96225000004,
+          "R2": 0.009375,
+          "L2": 0.0012433979929054326,
+          "Ratio": 0.12476235396093564
+        }
+      },
+      "xfo12_13": {
+        "name": "xfo12_13",
+        "circuit_kind": "YD_m30",
+        "hv_operating_kv": 347.07,
+        "lv_rated_kv": 25,
+        "r1_phase_ohm": 0.6022879245,
+        "x1_phase_ohm": 30.114396225,
+        "r2_phase_ohm": 0.0031249999999999997,
+        "x2_phase_ohm": 0.15625000000000003,
+        "rm_phase_ohm": 301143.96225000004,
+        "raw_parameters": {
+          "R1": 0.6022879245,
+          "L1": 0.07988091695727773,
+          "Rm": 301143.96225000004,
+          "R2": 0.009375,
+          "L2": 0.0012433979929054326,
+          "Ratio": 0.12476235396093564
+        }
+      }
+    },
+    "grid_transformer_winding": {
+      "id": "xfo19_20",
+      "mva": 1400,
+      "hv_operating_kv": 365.7,
+      "lv_operating_kv": 300.0,
+      "tertiary_kv": 12.5,
+      "r12_pu": 0.00222,
+      "r13_pu": 0.0058,
+      "r23_pu": 0.00584,
+      "x12_pu": 0.193,
+      "x13_pu": 0.292,
+      "x23_pu": 0.1,
+      "rm_pu": 2500,
+      "rm_primary_ohm": 238815.1607142857,
+      "r1_phase_ohm": 0.10412341007142856,
+      "l1_phase_h": 0.04877772041830378,
+      "r2_phase_ohm": 0.07264285714285718,
+      "l2_phase_h": 8.52615766563732e-05,
+      "r3_delta_ohm": 0.0015770089285714287,
+      "l3_delta_h": 8.837007163863609e-05,
+      "voltage_base_note": "ECF V1 and V2 are phase kV converted to V, V3 is delta winding line-line V",
+      "shunt_bus24_us": 772.9,
+      "raw_simulation_field_names_si": {
+        "RW1": 0.10412341007142856,
+        "LW1": 0.04877772041830378,
+        "Rm": 238815.1607142857,
+        "RW2": 0.07264285714285718,
+        "LW2": 8.52615766563732e-05,
+        "RW3": 0.0015770089285714287,
+        "LW3": 8.837007163863609e-05,
+        "V1": 211136.99344264614,
+        "V2": 173205.08075688774,
+        "V3": 12500.0
+      },
+      "source_record": "(gB0 \"60,365.7,300,12.5,1400,1400,1400,0.00222,0.0058,0.00584,pu,0.193,0.292,0.1,pu,pu,.001\n1.075\n.025\n1.15\n1.23\n1.37\n1.55\n1.86,2500,pu,0,,0,,0,,0,0,0,0,0,0,",
+      "printed_discrepancies": {
+        "generic_rm_pu": 500,
+        "table_2_7_r12_pu": 0.0022,
+        "table_2_7_r23_pu": 0.0058
+      }
+    },
+    "load_transformer_mva_overrides": {
+      "8": 650
+    },
+    "load_transformer_operating_kv1_overrides": {
+      "20": 300
+    },
+    "load_transformer_connection_overrides": {
+      "3": "Dy1"
+    },
+    "governor_k8": 0,
+    "fig_2_1_voltage_corrections": {
+      "3": {
+        "v_print": "1.01",
+        "angle_print": "-9.9"
+      }
+    },
+    "b39_report_voltage_location": "generator terminal after the ideal Yd1 transformer",
+    "b39_network_fig_2_1": {
+      "v_print": "1.03",
+      "angle_print": "-11.8"
+    },
+    "table_2_6_row14_from_bus": 29,
+    "load_transformer_missing_rows": [
+      {
+        "from_bus": 3,
+        "to_bus": null,
+        "r_pu": 0.002,
+        "x_pu": 0.1,
+        "tap": 1,
+        "mva": 400,
+        "kv1": 345,
+        "kv2": 25,
+        "connection": "Dy1"
+      },
+      {
+        "from_bus": 4,
+        "to_bus": null,
+        "r_pu": 0.002,
+        "x_pu": 0.1,
+        "tap": 1,
+        "mva": 700,
+        "kv1": 345,
+        "kv2": 25,
+        "connection": "Yd1"
+      },
+      {
+        "from_bus": 7,
+        "to_bus": null,
+        "r_pu": 0.002,
+        "x_pu": 0.1,
+        "tap": 1,
+        "mva": 400,
+        "kv1": 345,
+        "kv2": 25,
+        "connection": "Yd1"
+      },
+      {
+        "from_bus": 8,
+        "to_bus": null,
+        "r_pu": 0.002,
+        "x_pu": 0.1,
+        "tap": 1,
+        "mva": 700,
+        "kv1": 345,
+        "kv2": 25,
+        "connection": "Yd1"
+      },
+      {
+        "from_bus": 39,
+        "to_bus": null,
+        "r_pu": 0.002,
+        "x_pu": 0.1,
+        "tap": 1,
+        "mva": 1500,
+        "kv1": 345,
+        "kv2": 25,
+        "connection": "Yd1"
+      }
+    ],
+    "sources_by_item": {
+      "lf_constraints": "BaseCase.ecf literal LF records, port mapping from IEEE39_FD_line.net",
+      "pq_audit": "BaseCase.ecf literal per-phase PQ load settings mapped via matching FD netlist records. All 19 match Table 2-12 and zero P/Q voltage exponents.",
+      "cached_ecf_voltage_labels": "Rounded graphics labels on 27 main schematic buses, not a full-precision EMTP LF export.",
+      "cp_line_audit": "BaseCase.ecf CP TLM records, 33 nominal lengths shared by 34 lines; B10–B11 and B10–B13 share a 14.1 km CP subcircuit",
+      "transformer_winding_audit": "FD named transformer subcircuits with R,L,Rm and ratio individually verified verbatim in BaseCase.ecf",
+      "grid_transformer_winding": "BaseCase.ecf xfo19_20 adjacent mask ratings, winding pair R/X and 2500-pu core-loss entry, checked against its generated SI RW, LW, Rm and V1/V2/V3 fields",
+      "load_transformer_mva_overrides": "B8 author engineering model leakage and Rm both imply 650 MVA; Table 2-12 prints 700 MVA",
+      "load_transformer_operating_kv1_overrides": "B20 author netlist Ratio=0.14433756729740643, i.e. sqrt(3)*25/300. Printed 345 kV at tap 0.87 gives 300.15 kV",
+      "load_transformer_connection_overrides": "CP ECF and FD netlist Load3 winding subcircuit DY_m30_3afca6f1, equivalent high Delta/low wye, -30 degrees",
+      "governor_k8": "BaseCase.ecf IEEEG1 K8=0 records",
+      "fig_2_1_voltage_corrections": "TB 736 figure 2-1 B3 label, also BaseCase.ecf B3 schematic symbol label",
+      "b39_report_voltage_location": "Compare B39 network Fig. 2-1 label and -30 degree Yd1 of Table 2-5 with Table 2-13",
+      "table_2_8_h_s_overrides": "BaseCase.ecf machine B32 H=3.58, also IEEE39_FD_line.net PowerPlant_3",
+      "table_2_6_row14_from_bus": "IEEE39_FD_line.net LoadTransfo29 at B29; PDF Table 2-12 B29 rating supports mapping",
+      "load_transformer_missing_rows": "IEEE39_FD_line.net named LoadTransfo3/4/7/8/39 blocks; PDF Table 2-12 confirms ratings"
+    }
+  },
+  "printed_source_notes": [
+    "Table 2-3 row 26–28 prints zero sequence identical to positive sequence.",
+    "Table 2-6 B12–B11 and B12–B13 give the low endpoint first despite the U1/U2 columns. Figure 2-1 locates HV at B11/B13.",
+    "Table 2-6 repeats B28 at 300 and 400 MVA, and omits five rows corroborated by the author model.",
+    "Table 2-8 prints B32 H as 358 s. Machine subtransient parameters and controller states are not listed.",
+    "Table 2-9 repeats VIMAX on the regulator output row and prints VIMIM for the lower output row.",
+    "Table 2-10 omits K8. Table 2-12 repeats B15 and B25; records keep raw and unique forms.",
+    "Equation 2-2 repeats n_p and equation 2-4 repeats the P-model expression, while the explanatory text defines distinct Q parameters.",
+    "Figure 2-6 caption says three-phase while §2.1.6.3 points to the preceding AB case.",
+    "Table 2-13 gives rounded outputs; generator PV set points and full-precision reference phasors are absent."
+  ]
+}

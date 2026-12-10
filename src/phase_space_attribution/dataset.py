@@ -12,7 +12,9 @@ Provides:
 from __future__ import annotations
 
 from dataclasses import dataclass
+import json
 from pathlib import Path
+from typing import Sequence
 import numpy as np
 
 
@@ -47,6 +49,87 @@ def load_npz_episode(path: str | Path) -> WaveformEpisode:
             event_sample=int(d["event_sample"].item()),
             wave=wave,
         )
+
+
+def load_r062_case(
+    case_dir: str | Path,
+    *,
+    port_ids: Sequence[str] | None = None,
+    roles: Sequence[str] | None = None,
+    in_service_only: bool = True,
+    downsample_factor: int = 1,
+    max_ports: int | None = None,
+) -> list[WaveformEpisode]:
+    """Load selected ports from an R062 68-port 32 kHz float32 case directory.
+
+    STORAGE & MEMORY CAUTION:
+    Each raw R062 case stores all 68 directed 345 kV ports at 32 kHz (`~50 MB` compressed
+    `.npz` on disk, `wave (68, 32001, 6) float32` -> `~104 MB` when cast to float64).
+    Filter aggressively using `roles=("L1-Fwd", "L2")` or explicit `port_ids`, and set
+    `downsample_factor=4` (8 kHz) or `8` (4 kHz) for slow electromechanical/phase-space work.
+    """
+    if downsample_factor < 1:
+        raise ValueError("downsample_factor must be >= 1")
+    cdir = Path(case_dir)
+    meta = json.loads((cdir / "meta.json").read_text(encoding="utf-8"))
+    npz_path = cdir / "waveforms_32k_f32.npz"
+    if not npz_path.exists():
+        matches = sorted(cdir.glob("*.npz"))
+        if not matches:
+            raise FileNotFoundError(f"No .npz waveform archive found in {cdir}")
+        npz_path = matches[0]
+
+    fs_raw = float(meta.get("sample_rate_hz", 32_000.0))
+    hz = float(meta.get("frequency_hz", 60.0))
+    case_id = str(meta.get("case_id", cdir.name))
+    family_name = str(meta.get("family", ""))
+    regime = f"R{meta.get('regime', 'X')}:{meta.get('subtype', 'unknown')}"
+    fam_id = str(meta.get("family_id") or meta.get("mother_id") or case_id)
+
+    events = meta.get("events", []) or []
+    fault_events = [ev for ev in events if ev.get("kind") == "fault_inception"]
+    label = 0 if (family_name == "healthy_switch" or not fault_events) else 1
+    if fault_events and "sample" in fault_events[0]:
+        ev_sample_raw = int(round(float(fault_events[0]["sample"])))
+    elif "t_open_last_s" in meta:
+        ev_sample_raw = int(round(float(meta["t_open_last_s"]) * fs_raw))
+    else:
+        ev_sample_raw = 0
+    ev_sample = ev_sample_raw // int(downsample_factor)
+    fs = fs_raw / float(downsample_factor)
+
+    port_meta_by_id = {str(pm.get("id", pm.get("key", ""))): pm for pm in meta.get("ports", [])}
+    port_set = set(port_ids) if port_ids is not None else None
+    role_set = set(roles) if roles is not None else None
+
+    episodes: list[WaveformEpisode] = []
+    with np.load(npz_path, allow_pickle=False) as d:
+        wave_all = d["wave"]
+        ids_all = [str(pid) for pid in d["port_ids"].tolist()]
+        for p_idx, pid in enumerate(ids_all):
+            pm = port_meta_by_id.get(pid, {})
+            if in_service_only and pm and not bool(pm.get("in_service", True)):
+                continue
+            if port_set is not None and pid not in port_set:
+                continue
+            if role_set is not None and pm.get("role") not in role_set:
+                continue
+            arr = np.asarray(wave_all[p_idx, ::downsample_factor, :], dtype=np.float64)
+            episodes.append(
+                WaveformEpisode(
+                    case_id=f"{case_id}__{pid}",
+                    family_id=fam_id,
+                    label=label,
+                    regime=f"{regime}__{pm.get('role', 'port')}",
+                    fs=fs,
+                    hz=hz,
+                    event_sample=ev_sample,
+                    wave=arr,
+                )
+            )
+            if max_ports is not None and len(episodes) >= int(max_ports):
+                break
+    return episodes
 
 
 def _three_phase_wave(

@@ -25,6 +25,11 @@ data/*.h5
 data/*.hdf5
 data/*.csv
 outputs/
+outputs_*/
+cache/
+codegen/
+*.mex*
+*.slx
 *.slxc
 *.autosave
 slprj/

@@ -1,10 +1,10 @@
 'use strict';
-// node scripts/audit_fleet.cjs [--model city|dual|merge] [--minutes 30] [--cars N] [--delay S] [--gain A]
+// node scripts/audit_fleet.cjs [--model city|dual|merge|habit] [--minutes 30] [--cars N] [--delay S] [--gain A]
 // Operational diagnostics for one run. No fitted parameter search or seed sweep.
 const Fleet=require('../交通元胞自动机_同学分享版/源码/08_微观自组织/fleet.js');
 const {twoRoads}=require('./two_roads.cjs');
 const {parseArgs}=require('node:util');
-const {values}=parseArgs({options:Object.fromEntries(['minutes','cars','delay','gain','model'].map(k=>[k,{type:'string'}]))});
+const {values}=parseArgs({options:Object.fromEntries(['minutes','cars','delay','gain','model','z0','coupling'].map(k=>[k,{type:'string'}]))});
 const duration=Number(values.minutes??30)*60;
 if(!Number.isInteger(duration)||duration<1800||duration>3600)throw Error('minutes 必须在 30–60 之间');
 const cfg={};
@@ -90,8 +90,13 @@ function growth(d,from,plateau){
   return {from,to:from+60,ratePerSecond:slope,r2,factor:Math.exp(rise),maxJumpFraction:jump/rise};
 }
 const model=values.model??'city';
-if(!['city','dual','merge'].includes(model))throw Error('model: city | dual | merge');
-const create=options=>model==='city'?new Fleet(options):twoRoads(options,model==='merge');
+if(!['city','dual','merge','habit'].includes(model))throw Error('model: city | dual | merge | habit');
+if(model==='habit'){
+  cfg.habit=true;
+  cfg.z0=Number(values.z0??-2);
+  cfg.coupling=Number(values.coupling??1);
+}else if('z0' in values||'coupling' in values)throw Error('z0 和 coupling 仅用于 habit');
+const create=options=>model==='city'?new Fleet(options):twoRoads(options,model!=='dual');
 const a=create({...cfg,shift:0}),b=create({...cfg,shift:.1});
 const events={signal:null,route:null};
 let completed=0;
@@ -165,7 +170,7 @@ const sensitivity=!a.probe?{pass:false,reason:"未找到满足入口条件的微
   pass:windows.length>0&&finalOverlap<.35&&overlap.at(-1)<.35};
 console.log(JSON.stringify({
   events,completedLast20:a.exited-completed,
-  config:{model,cars:a.created,gain:a.gain,delay:a.delay,seconds:duration,warmup,shiftSeconds:.1,departure:a.probe??null},
+  config:{model,z0:cfg.z0,coupling:cfg.coupling,cars:a.created,gain:a.gain,delay:a.delay,seconds:duration,warmup,shiftSeconds:.1,departure:a.probe??null},
   rules:[
     '每秒核对两城车辆守恒。末20分钟首尾各5分钟平均排队增幅不超过车队5%，末段排队低于半数。',
     '同方向至少3辆车低于15 km/h。末20分钟每秒都堵的路段除以末秒拥堵路段须低于10%。5至10分钟各整分钟时差所有配对 Jaccard 均低于0.35。两集合皆空按1计。',

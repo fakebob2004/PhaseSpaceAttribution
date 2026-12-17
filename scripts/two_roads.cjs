@@ -20,7 +20,59 @@ function parallelNetwork(merge){
   for(const e of edges){adj[e.u].push(e);adj[e.v].push(e)}
   return {nodes,edges,adj,terminals};
 }
-function twoRoads(options={},merge=false){
-  return new Fleet({cars:160,...options,network:parallelNetwork(merge)});
+const feedback=require('../交通元胞自动机_同学分享版/源码/08_微观自组织/feedback.js');
+
+// One persistent recommendation per direction. Through traffic already on
+// a road cannot switch corridors until it reaches the other terminal.
+class HabitFleet extends Fleet{
+  constructor({z0=-.85,m0=0,coupling=1,...options}){
+    super(options);
+    if(![z0,m0,coupling].every(Number.isFinite)||coupling<0)throw Error('无效的习惯导航参数');
+    this.coupling=coupling;
+    this.guides=[0,1].map(origin=>({
+      z:z0,m:m0,x:feedback.share(z0),input:0,chosen:[0,0],
+      lanes:this.net.all.filter(l=>!l.index&&l.back===Boolean(origin))
+    }));
+  }
+  broadcast(){
+    super.broadcast();
+    if(this.tick%100)return;
+    for(const state of this.guides){
+      const seconds=[0,0];
+      for(const lane of state.lanes){
+        seconds[lane.edge.line]+=lane.costBest-lane.length/lane.free;
+      }
+      // x - 0.4 is the original expected cost gap. Add only excess
+      // travel time relative to each road's own free flow, in 600 s units.
+      state.input=this.coupling*(seconds[0]-seconds[1])/600;
+      if(this.tick>0)feedback.advance(state,state.input,this.gain);
+      state.x=feedback.share(state.z);
+      state.chosen=[0,0];
+    }
+  }
+  next(c,node){
+    const state=this.guides[node];
+    // Both branches reach the other terminal. The generic shortest-path
+    // pruning would remove the slower one before the habit could act.
+    if(state){
+      c.line=c.quantile<state.x?0:1;
+    }
+    const road=this.outgoing[node].find(l=>l.edge.line===c.line&&l.to!==c.lane?.from);
+    const space=q=>(q.cars.at(-1)?.x??q.length)-6*q.queue.length;
+    return road.group.reduce((a,b)=>space(a)>=space(b)?a:b);
+  }
+  departures(){
+    const due=this.parking.get(this.tick);
+    super.departures();
+    // Count bookings only after any single-car perturbation has been applied.
+    if(due)for(const c of due){
+      if(this.shiftTicks&&this.probe?.id===c.id&&this.probe.time===this.time)continue;
+      this.guides[c.origin].chosen[c.line]++;
+    }
+  }
+}
+function twoRoads({habit=false,...options}={},merge=false){
+  const World=habit?HabitFleet:Fleet;
+  return new World({cars:160,...options,network:parallelNetwork(merge)});
 }
 module.exports={twoRoads};

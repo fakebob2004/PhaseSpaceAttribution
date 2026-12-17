@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>导航与交通振荡 · 多车道版</title>
+<script src="model.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+ <div class="brand"><svg viewBox="0 0 38 38"><path stroke="#77baff" d="M3 18h4C13 18 11 7 19 7h14l-4-4m4 4-4 4"/><path stroke="#ffa55f" d="M3 22h4c6 0 4 9 12 9h14l-4-4m4 4-4 4"/><circle cx="20" cy="19" r="3" fill="white" stroke="none"/></svg><h1>导航与交通振荡</h1><small>双路径 · 同向双车道</small></div>
+ <div class="tools"><button id="bench" data-ico="bars">同条件对比</button><button id="help" data-ico="info">模型说明</button><button class="icon" id="full" data-ico="full" title="切换全屏 (F)" aria-label="切换全屏"></button></div>
+</header>
+<main>
+ <section class="scene">
+  <div class="map" id="map"><canvas id="city" aria-label="从住宅区到园区的两条同向双车道道路，车尾亮红灯表示减速或停车"></canvas>
+   <div class="roadtag" id="tag0"><i>A</i>滨北路<b id="na"></b><span id="qa"></span></div>
+   <div class="roadtag" id="tag1"><i>B</i>滨南路<b id="nb"></b><span id="qb"></span></div>
+   <button id="zoom" data-ico="zoom" title="两路出口最后 120 米，按 Z 切换">出口特写</button>
+  </div>
+  <div class="drivers">
+   <div class="keys"><span>谨慎</span><span>常规</span><span>积极</span></div>
+   <select id="mix" title="改变新到达车辆的驾驶风格比例" aria-label="驾驶员构成">
+    <option>混合车流</option><option>谨慎为主</option><option>积极为主</option><option>全常规</option>
+   </select>
+   <label><input id="change" type="checkbox" checked>允许换道</label>
+   <div class="spacer"></div>
+   <span id="count" title="两条路线近 120 秒内完成的换道"></span>
+   <button id="replay" data-ico="rewind">换道慢放</button>
+  </div>
+  <div class="play">
+   <button id="play" class="primary" title="空格键"></button>
+   <button id="step" data-ico="step" title="暂停后前进 1 秒 (→)">单步</button>
+   <button id="reset" class="icon" data-ico="reset" title="保留当前参数，从零开始 (R)" aria-label="从零开始"></button>
+   <b id="clock"></b><span id="state"></span><div class="spacer"></div>
+   <label for="speed" class="muted">速度</label><select id="speed" aria-label="播放速度"><option value=".5">0.5×</option><option>1×</option><option selected>2×</option><option>4×</option><option>8×</option><option>16×</option></select>
+   <button id="demo" data-ico="rewind" title="恢复默认参数和种子，回到延迟导航第 645 秒">演示起点</button>
+  </div>
+ </section>
+ <aside>
+  <div><div class="row"><h2>导航策略</h2><small id="mode"></small></div>
+  <div class="controls" id="modes">
+   <button data-ico="split">自由选路</button><button data-ico="pin">实时导航</button>
+   <button data-ico="timer">延迟导航</button><button data-ico="adjust">协同分流</button>
+  </div></div>
+  <div class="params">
+   <div><label class="row" for="strength">引导强度<output id="os"></output></label><input type="range" id="strength" min="0" max="100" step="5"></div>
+   <div><label class="row" for="delay">信息延迟<output id="od"></output></label><input type="range" id="delay" min="0" max="120" step="5"></div>
+   <div><label class="row" for="demand">到达需求<output id="ov"></output></label><input type="range" id="demand" min="360" max="2880" step="90"></div>
+  </div>
+  <div class="navbox">
+   <div class="row"><h3>下一辆车的选路概率</h3><span id="gain"></span></div>
+   <p id="obs"></p>
+   <div class="row"><span id="pa" style="color:var(--a)"></span><span id="pb" style="color:var(--b)"></span></div>
+   <div class="bar"><div id="paBar"></div></div>
+  </div>
+  <div class="readings"><div class="row"><h2>运行指标</h2><small>近 120 秒</small></div>
+   <div class="metrics">
+    <div title="最近 120 秒内离开的车辆，含入口外等待"><span>平均行程</span><b id="travel"></b>秒</div>
+    <div title="A、B 负载差的滚动标准差"><span>负载差波动 σ</span><b id="sigma"></b>辆</div>
+    <div title="当前两路停在路上的车与入口等待车辆之和"><span>当前排队</span><b id="queue"></b>辆</div>
+    <div><span>已驶离</span><b id="finished"></b>辆</div>
+   </div>
+  </div>
+ </aside>
+ <section class="chart">
+  <div class="row"><h2>路线负载 <small>含入口等待，单位为辆</small></h2>
+   <div class="legend"><span class="a">滨北路 A</span><span class="b">滨南路 B</span><span class="ref" id="refKey">导航看到的时刻</span></div></div>
+  <div id="plotbox"><canvas id="plot" aria-label="最近六分钟两条道路负载时间曲线"></canvas></div>
+ </section>
+</main>
+<dialog id="viewer">
+ <div class="row"><h2>换道慢放</h2><div class="keys"><span>谨慎</span><span>常规</span><span>积极</span></div><button class="icon close" data-ico="close" aria-label="关闭"></button></div>
+ <div class="row"><select id="eventPick" aria-label="选择近期换道"></select><span id="timerText"></span></div>
+ <canvas id="film" width="1720" height="510" aria-label="跟随白框标注的车辆观察换道过程"></canvas>
+ <input type="range" id="scrub" min="0" max="6" step=".01" value="0" aria-label="慢放时间">
+ <div class="row"><button id="freeze" class="primary">暂停</button><span class="muted">0.5× 跟车回放，主仿真暂停</span></div>
+ <p id="viewdata"></p><div id="gapData"></div>
+</dialog>
+<dialog id="info">
+ <div class="row"><h2>这座小城如何运转？</h2><button class="icon close" data-ico="close" aria-label="关闭"></button></div>
+ <p>两条 360 米路线各有两条同向车道。初始停在第 645 秒，先观察导航用的旧路况与当前负载，再按 4 改为协同分流。按 Z 看两路末段，点“换道慢放”可拖动查看最近实际发生的换道。</p>
+ <h3>同路换道与选路有什么区别？</h3>
+ <p>每秒最多到达一辆车，概率为到达需求 ÷ 3600。驾驶员选定路线后不再改道。在同一路线上，前车较慢且邻道更空时可换道，右道空旷时可回到右侧。入路处 24 米、末端 60 米及低速时不发起换道。</p>
+ <p>检查目标车道前后净距及相对车速，先为靠前车辆保留空间。跨线需 2 秒，期间同时受两道前车约束，后车也要为它留空。关闭换道时，已发起的动作仍会完成。黄色方向灯和白色轮廓标记换道，红尾灯表示停车或减速。</p>
+ <h3>车身颜色表示驾驶风格</h3>
+ <p>青绿、白、金分别表示谨慎、常规、积极。三者期望速度上限为 43.2、54、59.4 km/h，跟车时距参数为 1.7、1.35、1.05 秒，随机减速概率为 14%、8.5%、4.5%。受阻且通过间隙检查时尝试换道的概率为 34%、66%、94%，完成后分别等待 13、9、6 秒才能再换道。</p>
+ <p>三类比例依次为混合 25/50/25、谨慎为主 70/20/10、积极为主 10/20/70、全常规 0/100/0（%）。改变比例只影响新到达车辆。若要整批替换，请选好比例后点重置。慢放的可用空间为扣除车身和最低静止间距后的余量。</p>
+ <h3>跟车与瓶颈</h3>
+ <p>基于 NaSch 的细网格扩展，每格 1.5 米，每步 1 秒。车长 3 格，至少留 1 格。跟车时根据前车位置和速度预留制动距离，按每秒减速 3 格/秒估算。接近出口时分级限速，最后 48、30、12 米的限速分别是 8、5、2 格/秒。四条车道各有独立闸口，每道至少隔 6 秒放一辆，合计理论上限 2400 辆/时。</p>
+ <p>路线负载包含在途车辆和入口等待车辆。蓝、橙色表示路线，路面高亮表示导航偏好。城市与车辆图形按投影可读性绘制，驾驶参数为教学假设，未用真实路况标定。</p>
+ <h3>导航反馈</h3>
+ <p>令 D = A 总负载 − B 总负载。选择 A 的概率为 0.5 − 0.5 g tanh[D(t−τ)/6]，另一路取补数。τ 是延迟秒数，历史不足时均分。普通导航 g 等于引导强度 α，自由选路为零。协同分流采用试验控制律 g = α / [1 + (τ/40)(0.7 + σ/5)]，σ 只用导航已收到的最近 120 个负载差计算。该控制律不保证各工况最优。</p>
+ <p>切换策略仅影响后来车辆，既有车辆继续行驶。曲线虚线标出决策所用的时刻。实时指标中，平均行程按近 120 秒驶离车辆统计，含入口等待。σ 为当前近 120 秒负载差的标准差，当前排队为此刻静止车与入口等待之和。过载时请结合积压看行程指标。</p>
+ <h3>课堂快捷键</h3>
+ <p><kbd>空格</kbd> 播放或暂停　<kbd>→</kbd> 单步　<kbd>1–4</kbd> 切换策略　<kbd>R</kbd> 从零开始　<kbd>F</kbd> 全屏　<kbd>Z</kbd> 两路出口最后 120 米同步特写。调节滑块后可点击地图让快捷键恢复。</p>
+</dialog>
+<dialog id="comparison">
+ <div class="row"><h2>同条件对比</h2><button class="icon close" data-ico="close" aria-label="关闭"></button></div>
+ <p id="condition"></p>
+ <div class="row"><label for="lag">对比延迟　<input type="number" required value="60" min="0" max="120" step="1" id="lag"> 秒</label><button class="primary" id="compute">重新计算</button></div>
+ <div id="results" aria-live="polite"></div>
+ <p class="muted">四组均从空路开始，使用相同的来车时序、驾驶风格、选路及车辆扰动随机数。每组 10 个种子，各运行 1800 秒，排除前 300 秒到达的车辆，再停止来车并排空。平均行程按每次运行先求均值再取平均，σ 按 300–1799 秒负载差计算后取平均。</p>
+ <p class="muted">固定强度对照实验，实时和延迟导航强度均为 100%，协同分流上限为 100%。使用主界面的到达需求、驾驶构成和换道开关，不继承实时路况或手动强度。改变此处延迟不会改动主仿真。</p>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>

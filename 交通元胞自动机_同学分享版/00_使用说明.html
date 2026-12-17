@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>交通元胞自动机｜使用说明与实验入口</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#17334c;background:#edf3f7;font:16px/1.75 "Segoe UI","Microsoft YaHei",sans-serif}
+main{max-width:920px;margin:24px auto;background:white;padding:clamp(17px,4vw,44px);border-top:6px solid #134d84}
+h1,h2,p{margin:0}h1{font-size:clamp(24px,4vw,34px);line-height:1.4}h2{font-size:21px;margin:26px 0 8px}
+p{margin:8px 0}a{color:#0c579c;text-underline-offset:4px}a:focus-visible{outline:3px solid #ed8a36}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}
+nav a{padding:16px;color:white;background:#114374;text-decoration:none;border-radius:7px;font-size:19px;font-weight:bold}
+nav a:nth-child(2){background:#11685e}nav a:nth-child(3){background:#934719}nav a:hover{filter:brightness(1.12)}
+nav span{display:block;font-size:14px;font-weight:400;margin-top:5px}
+ol{padding-left:1.5em;margin:8px 0}li{padding-left:5px;margin:5px 0}
+kbd,code{background:#eaf1f7;padding:2px 5px;border-radius:4px;font:15px/1.5 Consolas,"Microsoft YaHei",monospace;overflow-wrap:anywhere}
+.note{padding:9px 14px;border-left:4px solid #ea8737;background:#fff7ee}
+table{width:100%;border-collapse:collapse;text-align:left}td,th{padding:8px 11px;border-bottom:1px solid #d5e1eb}th{background:#eaf1f7}td:first-child{white-space:nowrap}
+details{margin-top:16px}summary{color:#144e86;cursor:pointer;font-weight:600}
+@media(max-width:690px){main{margin:0}nav{grid-template-columns:1fr;gap:7px}nav a{padding:10px 15px}td,th{padding:6px;font-size:14px}}
+</style>
+</head>
+<body>
+<main>
+<h1>交通元胞自动机实验</h1>
+<p>为什么导航说前面畅通，等大家赶到却堵了？先打开基础版，看看一条过时的路况信息，如何让两条路轮流排起长队。</p>
+<p><strong>运行方法</strong>　把整个压缩包解压到电脑，用 Chrome 或 Edge 打开本页，点击下方任一入口。三版都能离线运行，无需安装 MATLAB、Python 或 Node.js。若聊天软件只能预览，请先保存并解压，再用浏览器打开。</p>
+<nav>
+<a href="01_双路径基础版.html">01　双路径基础版 ↗<span>先看两路交替拥堵，试着调节延迟。</span></a>
+<a href="02_双路径多车道版.html">02　多车道版 ↗<span>慢放一次换道，观察前后车间距。</span></a>
+<a href="03_玉古路晚高峰/玉古路南向_课堂仿真.html">03　玉古路晚高峰 ↗<span>对照七组实验，比较主路与支路。</span></a>
+</nav>
+<h2>两分钟演示导航振荡</h2>
+<ol>
+<li>打开 <b>01</b>，默认暂停在仿真时间 <b>10:45</b>。按空格播放，保留 4 倍速。蓝线是滨北路 A，橙线是滨南路 B。看曲线最右端，再看左边那条虚线。虚线标出导航所用的 60 秒前的路况。</li>
+<li>等两条曲线交叉后暂停。比较当前两路车辆数、虚线上的旧负载和右侧选路概率。新车可能还在涌向刚刚变堵的路。按 <kbd>Z</kbd> 放大末段 120 米，按 <kbd>→</kbd> 单步观察刹车和出闸。</li>
+<li>按 <kbd>4</kbd> 切到协同分流，再播放约一分钟。比较切换标记前后的波动。已选路的车仍会走完原路，调整只影响后续来车。</li>
+<li>点击“同条件对比”，分别设 60 秒和 0 秒延迟并重新计算。延迟归零后，实时、延迟和协同三种导航在相同强度下应得到一致的结果。</li>
+</ol>
+<p><b>双路径快捷键</b>　<kbd>1</kbd> 自由选路　<kbd>2</kbd> 实时导航　<kbd>3</kbd> 延迟导航　<kbd>4</kbd> 协同分流　<kbd>F</kbd> 全屏　<kbd>R</kbd> 保留参数从零开始。点击“演示起点”恢复默认现场。调节滑块后先点一下地图，再用快捷键。</p>
+<h2>怎样判断拥堵是否缓解</h2>
+<p>道路被分成小格，车辆每秒根据前车间距、限速和随机扰动更新位置。导航根据两路负载差分配新车，负载包含路上的车和入口外等候的车。协同分流会根据延迟和近期波动降低引导强度，减少大家同时改选同一路线的情况。</p>
+<p>看平均行程，也看入口排队和负载差的标准差 σ。σ 越大，说明两路车数之差波动越大。两路同时堵住时，σ 也可能很小。右侧平均行程只统计近 120 秒驶离的车辆，包含它们在入口的等待时间。</p>
+<p><b>基础版复核值</b>　到达需求 1980 辆/时，延迟 60 秒。点击“同条件对比”，每种策略独立运行 10 个配对种子，每次来车 1800 秒，剔除前 300 秒到达的车辆并等待排空。</p>
+<table>
+<thead><tr><th>策略</th><th>平均行程（秒）</th><th>负载差 σ（辆）</th></tr></thead>
+<tbody>
+<tr><td>自由选路</td><td>28.3</td><td>4.1</td></tr>
+<tr><td>实时导航</td><td>26.4</td><td>1.9</td></tr>
+<tr><td>延迟导航</td><td>52.2</td><td>16.4</td></tr>
+<tr><td>协同分流</td><td>29.1</td><td>4.7</td></tr>
+</tbody></table>
+<p>对比窗口从空路开始，统计口径与主画面不同。多车道版的默认需求、车辆规则和闸口设置也不同，请分版本记录结果。</p>
+<h2>另外两版看什么</h2>
+<p><b>02　多车道版</b>　两条路线各有两条同向车道。点击“换道慢放”查看真实发生的仿真动作。黄灯和白色轮廓标记换道，青绿、白、金分别代表谨慎、常规、积极型驾驶员。更改构成后按 R，整批新车就按新比例生成。</p>
+<p><b>03　玉古路晚高峰</b>　用左右方向键切组，按空格播放。建议先比较第 4 组“主路增绿”和第 5 组“信号协调”。打开“数据分析”，同时看南向全程和支路等候。这里 A、B 是两种实验条件。第 6 组的导航改变出发时刻，与双路径的选路实验不同。</p>
+<p class="note"><b>使用边界</b>　三版均为教学仿真。玉古路案例借用了实际道路名称与部分几何信息，流量、信号和路侧干扰是假设工况。动画展示种子 1，表格汇总 20 个配对种子。请将结果标为仿真值，不能作为当地交通实测数据。</p>
+<h2>看代码与复算</h2>
+<p>上方三个入口都是完整的单文件 HTML，单独复制也能运行。需要改代码时，进入“源码”下对应目录，编辑后直接打开该目录的 <code>index.html</code>，刷新查看效果。四个文件要放在一起。分文件版与单文件版相互独立，修改一份不会同步到另一份。</p>
+<ul>
+<li><code>model.js</code>　车辆运动、选路或信号逻辑、参数与统计。双路径从 <code>Traffic.guidance()</code> 和 <code>step()</code> 看起，玉古路从 <code>Corridor</code> 和 <code>signals()</code> 看起。</li>
+<li><code>app.js</code>　地图绘制、曲线、按钮与播放控制。</li>
+<li><code>index.html</code> 和 <code>style.css</code>　页面结构与样式。玉古路的统计样本还内嵌在页面中。</li>
+</ul>
+<details><summary>可选操作　复核玉古路的实验数据</summary>
+<p>在“03_玉古路晚高峰”文件夹中可查看 <a href="03_玉古路晚高峰/实验数据_配对明细.csv">配对明细 CSV</a>。共 520 条记录，包含七组主实验和六组复核。同一实验、同一种子下的 A 和 B 可以配对比较，多组共用的基准会重复列出。</p>
+<p>如已安装 Node.js，可在该文件夹打开终端，运行 <code>node 复算实验.cjs</code>。脚本调用同目录的单文件 HTML，重新计算 17 个工况、340 次仿真并核对内嵌样本，无需安装额外包。默认命令不改文件。仅修改分文件版时，原统计样本不会重新生成，不能当作改后结果。</p></details>
+</main>
+</body>
+</html>

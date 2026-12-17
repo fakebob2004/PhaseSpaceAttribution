@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>玉古路南向 · 晚高峰交通实验</title>
+<meta name="description" content="玉泉校区东侧南向走廊，七组配对情景仿真">
+<script id="model">
+// 玉古路南向。西溪路口为入口，求是路口在第 227 格，浙大路口为出界断面。
+const L=534,Q=227,C=466,GAP=4,T=1800,base={seed:1,peak:2100,green:49,offset:0,stop:34,change:true,advice:false};
+const drivers=[
+  {name:'谨慎',color:'#50d8be',max:8,acc:1,head:1.7,slow:.14,will:.34,rest:13},
+  {name:'常规',color:'#f3f5fa',max:10,acc:2,head:1.35,slow:.085,will:.66,rest:9},
+  {name:'积极',color:'#ffbd39',max:11,acc:2,head:1.05,slow:.045,will:.94,rest:6}
+];
+const mean=xs=>xs.length?xs.reduce((s,x)=>s+x,0)/xs.length:0;
+function spread(xs){
+  const m=mean(xs);
+  return Math.sqrt(mean(xs.map(x=>(x-m)**2)));
+}
+// 车辆、秒数、用途确定随机数，策略切换不改变来车或驾驶员的随机扰动。
+function noise(seed,t,id,k){
+  let n=Math.imul(id+1,0x9e3779b1)^Math.imul(t+1,0x85ebca6b)^Math.imul(seed,0x27d4eb2d)^k;
+  n=Math.imul(n^(n>>>16),0x7feb352d);
+  n=Math.imul(n^(n>>>15),0x846ca68b);
+  return ((n^(n>>>16))>>>0)/4294967296;
+}
+// 如果每秒最多降 3 格/秒，braking[v] 为从下个时步开始制动到停车所需的格数。
+const braking=Array.from({length:12},(_,v)=>Math.max(0,v-3)+Math.max(0,v-6)+Math.max(0,v-9));
+function occupies(c,lane){return c.lane===lane||!!c.move}
+function nearby(cars,x,lane,ignore){
+  let ahead=null,behind=null;
+  for(const c of cars)if(c!==ignore&&occupies(c,lane)){
+    if(c.x>x)ahead=c;
+    else {behind=c;break}
+  }
+  return {ahead,behind,front:ahead?ahead.x-x-GAP:Infinity,rear:behind?x-behind.x-GAP:Infinity};
+}
+
+function signals(t,cfg){
+  const phase=(t+900-cfg.offset)%90;
+  return {entry:t%90<62,main:phase<cfg.green,side:phase>=cfg.green+3&&phase<87,
+    curb:(t+37)%150<cfg.stop,exit:(t+900-63)%90<48};
+}
+function rate(t,peak){
+  if(t<300||t>=1500)return 840;
+  if(t<540)return 840+(peak-840)*(t-300)/240;
+  if(t<1260)return peak;
+  return peak-(peak-840)*(t-1260)/240;
+}
+class Corridor{
+ constructor(cfg={},live=false){
+  this.cfg={...base,...cfg};this.live=live;this.t=0;
+  this.r={cars:[],queue:[]};this.transit=[];this.cross=[];this.sideWait=[];
+  this.changes=0;this.defer=new Map();this.advised=0;this.logs=[];this.frames=[];
+  this.n=0;this.m=0;this.maxQ=0;this.maxExt=0;
+ }
+  enter(r){
+    // 入口统一排队，左右道各最多接收一辆。空间相近时偏好右道。
+    const room=[L,L];
+    for(const c of r.cars)for(let j=0;j<2;j++)if(occupies(c,j))room[j]=c.x;
+    for(let i=0;i<2&&r.queue.length&&Math.max(...room)>=GAP;i++){
+      const c=r.queue.shift(),bias=[14,7,2][c.type];
+      const lane=room[1]<GAP||room[0]>room[1]+bias?0:1;
+      c.lane=c.side=lane;
+      room[lane]=0;
+      r.cars.push(c);
+    }
+  }
+  plan(cars){
+    // 前车先预留车道，后车再判断。跨线两秒内同时占用两道。
+    for(const c of cars){
+      if(c.move||c.x<16||c.x>=L-40||Math.abs(c.x-Q)<32||c.v<2||c.ready>this.t)continue;
+      const d=drivers[c.type],own=nearby(cars,c.x,c.lane,c);
+      const target=1-c.lane,other=nearby(cars,c.x,target);
+      const desire=Math.min(c.v+d.acc,d.max);
+      const back=other.behind?.v||0;
+      const frontNeed=Math.ceil(Math.max(4,desire*d.head,desire+(desire-(other.ahead?.v??desire)),braking[c.v]-braking[other.ahead?.v||0]));
+      const rearNeed=Math.ceil(Math.max(3,back*1.2,back+(back-c.v),braking[back]-braking[c.v]));
+      if(other.front<frontNeed||other.rear<rearNeed||own.front<3)continue;
+      if(own.ahead&&own.front+braking[own.ahead.v]<braking[c.v]+2)continue;
+      const held=own.ahead&&own.ahead.v<d.max&&own.front<desire*d.head+7;
+      const better=held&&other.front>own.front+5&&
+        (!other.ahead||other.ahead.v>own.ahead.v||other.front>2*frontNeed);
+      const keepRight=target===1&&!held&&other.front>3*d.max&&other.rear>rearNeed+6;
+      if(!better&&!keepRight)continue;
+      if(noise(this.cfg.seed,this.t,c.id,13)>(better?d.will:.18))continue;
+      c.move={at:this.t,from:c.lane,to:target};
+      this.changes++;
+    }
+  }
+
+ step(){
+  const {cfg,r,t}=this,seed=cfg.seed,s=signals(t,cfg);
+  const entering=this.defer.get(t)||[];
+  this.defer.delete(t);
+  if(t<T&&noise(seed,t,0,1)<rate(t,cfg.peak)/3600){
+    const p=noise(seed,t,0,3);
+    const car={id:++this.n,start:t,type:p<.25?0:p<.75?1:2,x:0,v:0,move:null,ready:0};
+    if(cfg.advice!==false&&this.logs[t-1-cfg.advice]?.park>=22&&noise(seed,t,0,7)<.5){
+      this.defer.set(t+120,[car]);this.advised++;
+    }else entering.push(car);
+  }
+  r.queue.push(...entering);
+  if(t<T&&noise(seed,t,0,5)<620/3600){this.cross.push(t);this.m++}
+  if(s.side&&(t+180-cfg.offset-cfg.green-3)%2===0&&this.cross.length)this.sideWait.push(t-this.cross.shift());
+  if(s.entry)this.enter(r);
+  if(cfg.change)this.plan(r.cars);
+  const lead=[null,null];
+  let park=0,near=0,far=0;
+  for(const c of r.cars){
+    const d=drivers[c.type],old=c.v;
+    c.prev=c.x;c.prevSide=c.side;
+    let v=Math.min(d.max,old+d.acc,L-c.x);
+    for(let j=0;j<2;j++)if(occupies(c,j)){
+      const front=lead[j];
+      if(front){
+        const gap=front.x-c.x-GAP;
+        const follow=Math.max(1,Math.floor((gap+.55*front.v)/d.head));
+        v=Math.min(v,Math.max(old-3,follow),gap+Math.max(0,front.v-3));
+        while(v+braking[v]>gap+braking[front.v])v--;
+        if(c.move?.at===t)v=Math.min(v,gap+Math.max(0,front.v-3)-1);
+      }
+      lead[j]={x:c.x,v:old};
+    }
+    // 信号与临时占道都按禁止越过的断面处理。变灯时以停车线约束为准。
+    let stop=s.exit?L+100:L;
+    if(s.curb&&c.x<C&&occupies(c,1))stop=C;
+    if(!s.main&&c.x<Q)stop=Q;
+    if(stop<=L)while(v+braking[v]>=stop-c.x)v--;
+    if(v>Math.max(old-3,1)&&noise(seed,t,c.id,4)<d.slow)v--;
+    c.v=v;c.brake=v<old;c.x+=v;
+    if(c.move){
+      c.side=(c.side+c.move.to)/2;
+      if(t===c.move.at+1){c.lane=c.side=c.move.to;c.move=null;c.ready=t+1+d.rest}
+    }
+    if(c.v===0){
+      park++;if(c.x<Q)near++;else far++;
+
+    }
+  }
+
+  r.cars.sort((a,b)=>b.x-a.x||a.id-b.id);
+  while(r.cars[0]?.x===L){
+    const c=r.cars.shift();
+    this.transit.push({id:c.id,time:t+1-c.start});
+  }
+  const ext=r.queue.length,waiting=this.n-this.transit.length-r.cars.length-ext;
+  this.maxQ=Math.max(this.maxQ,park);this.maxExt=Math.max(this.maxExt,ext);
+  this.logs.push({park,near,far,ext,waiting,other:this.cross.length,out:this.transit.length});
+  if(this.live&&t<T)this.frames.push(r.cars.map(({id,x,v,type,side,prev,prevSide,brake})=>({id,x,v,type,side,prev,prevSide,brake})));
+  this.t++;
+ }
+}
+function run(config,live=false,check=null){
+ const sim=new Corridor(config,live);
+ while(sim.t<T||sim.n!==sim.transit.length||sim.cross.length){
+  sim.step();if(check)check(sim);
+  if(sim.t>7200)throw Error('未排空');
+ }
+ const main=sim.transit.map(c=>c.time),side=sim.sideWait;
+ const stats={time:mean(main),other:mean(side),peak:sim.maxQ,
+   ext:sim.maxExt,out:sim.logs[T-1].out,unfinished:sim.n-sim.logs[T-1].out,clear:sim.t-T,
+   changes:sim.changes,advised:sim.advised,n:sim.n,m:sim.m,
+   total:(main.reduce((a,b)=>a+b,0)+side.reduce((a,b)=>a+b,0))/60};
+ return {stats,logs:sim.logs,frames:sim.frames,cfg:sim.cfg};
+}
+const cases=[
+ ['需求上升','低峰值 1,100 辆/时','高峰值 2,100 辆/时',{peak:1100},{}],
+ ['车辆换道','保持原车道','允许自主换道',{change:false},{}],
+ ['路侧干扰','右道间歇受阻','右道保持畅通',{},{stop:0}],
+ ['主路增绿','南向绿灯 49 秒','南向绿灯 61 秒',{},{green:61}],
+ ['信号协调','两口同时启绿','求是路口晚启 30 秒',{},{offset:30}],
+ ['导航时滞','路况滞后 60 秒','即时路况',{advice:60},{advice:0}],
+ ['组合验证','晚高峰基准','消除干扰 ＋ 错开绿灯',{},{stop:0,offset:30}]
+];
+const seeds=20;
+</script>
+<script id="samples" type="application/json">{"{\"peak\":1100}":[{"time":100.89484126984127,"other":32.00332225913621,"peak":28,"ext":14,"out":480,"unfinished":24,"clear":84,"changes":259,"advised":0,"n":504,"m":301,"total":1008.0666666666667},{"time":100.55263157894737,"other":27.32404181184669,"peak":26,"ext":14,"out":473,"unfinished":21,"clear":83,"changes":303,"advised":0,"n":494,"m":287,"total":958.5833333333334},{"time":98.90744466800805,"other":28.372937293729372,"peak":25,"ext":11,"out":474,"unfinished":23,"clear":82,"changes":285,"advised":0,"n":497,"m":303,"total":962.5666666666667},{"time":103.25294117647059,"other":44.48997134670487,"peak":34,"ext":12,"out":494,"unfinished":16,"clear":81,"changes":250,"advised":0,"n":510,"m":349,"total":1136.4333333333334},{"time":100.98501070663812,"other":33.45697329376855,"peak":26,"ext":11,"out":448,"unfinished":19,"clear":87,"changes":229,"advised":0,"n":467,"m":337,"total":973.9166666666666},{"time":102.07322175732217,"other":33.04294478527607,"peak":28,"ext":12,"out":456,"unfinished":22,"clear":83,"changes":286,"advised":0,"n":478,"m":326,"total":992.7166666666667},{"time":102.64609053497942,"other":27.71523178807947,"peak":27,"ext":12,"out":457,"unfinished":29,"clear":85,"changes":265,"advised":0,"n":486,"m":302,"total":970.9333333333333},{"time":102.95711500974659,"other":28.241496598639454,"peak":30,"ext":14,"out":488,"unfinished":25,"clear":83,"changes":300,"advised":0,"n":513,"m":294,"total":1018.6666666666666},{"time":99.94957983193277,"other":24.882154882154882,"peak":27,"ext":13,"out":456,"unfinished":20,"clear":85,"changes":253,"advised":0,"n":476,"m":297,"total":916.1},{"time":101.732421875,"other":35.08709677419355,"peak":32,"ext":14,"out":492,"unfinished":20,"clear":81,"changes":220,"advised":0,"n":512,"m":310,"total":1049.4},{"time":101.47679324894514,"other":30.746223564954683,"peak":30,"ext":14,"out":455,"unfinished":19,"clear":80,"changes":281,"advised":0,"n":474,"m":331,"total":971.2833333333333},{"time":101.2304347826087,"other":26.794701986754966,"peak":27,"ext":14,"out":447,"unfinished":13,"clear":72,"changes":202,"advised":0,"n":460,"m":302,"total":910.9666666666667},{"time":103.0804828973843,"other":41.16969696969697,"peak":31,"ext":13,"out":478,"unfinished":19,"clear":80,"changes":270,"advised":0,"n":497,"m":330,"total":1080.2833333333333},{"time":100.18464730290457,"other":28.981927710843372,"peak":33,"ext":13,"out":458,"unfinished":24,"clear":84,"changes":236,"advised":0,"n":482,"m":332,"total":965.1833333333333},{"time":101.06557377049181,"other":35.949367088607595,"peak":27,"ext":12,"out":470,"unfinished":18,"clear":83,"changes":271,"advised":0,"n":488,"m":316,"total":1011.3333333333334},{"time":99.48407643312102,"other":32.4891640866873,"peak":26,"ext":11,"out":449,"unfinished":22,"clear":82,"changes":262,"advised":0,"n":471,"m":323,"total":955.85},{"time":99.09756097560975,"other":25.705882352941178,"peak":28,"ext":13,"out":430,"unfinished":21,"clear":80,"changes":249,"advised":0,"n":451,"m":289,"total":868.7},{"time":101.0083857442348,"other":42.432748538011694,"peak":32,"ext":13,"out":459,"unfinished":18,"clear":81,"changes":273,"advised":0,"n":477,"m":342,"total":1044.8833333333334},{"time":103.24048096192385,"other":31.663430420711975,"peak":29,"ext":14,"out":481,"unfinished":18,"clear":82,"changes":231,"advised":0,"n":499,"m":309,"total":1021.6833333333333},{"time":98.53579175704989,"other":49.26283987915408,"peak":22,"ext":12,"out":443,"unfinished":18,"clear":81,"changes":258,"advised":0,"n":461,"m":331,"total":1028.85}],"{}":[{"time":139.35611038107754,"other":32.00332225913621,"peak":67,"ext":23,"out":738,"unfinished":23,"clear":81,"changes":260,"advised":0,"n":761,"m":301,"total":1928.05},{"time":141.131299734748,"other":27.32404181184669,"peak":74,"ext":25,"out":734,"unfinished":20,"clear":82,"changes":255,"advised":0,"n":754,"m":287,"total":1904.25},{"time":136.89946380697052,"other":28.372937293729372,"peak":63,"ext":22,"out":724,"unfinished":22,"clear":84,"changes":267,"advised":0,"n":746,"m":303,"total":1845.4},{"time":143.8550135501355,"other":44.48997134670487,"peak":71,"ext":31,"out":721,"unfinished":17,"clear":80,"changes":219,"advised":0,"n":738,"m":349,"total":2028.2},{"time":143.95314591700134,"other":33.45697329376855,"peak":69,"ext":28,"out":726,"unfinished":21,"clear":81,"changes":226,"advised":0,"n":747,"m":337,"total":1980.1333333333334},{"time":151.1902834008097,"other":33.04294478527607,"peak":75,"ext":33,"out":720,"unfinished":21,"clear":80,"changes":229,"advised":0,"n":741,"m":326,"total":2046.7333333333333},{"time":156.75616083009078,"other":27.71523178807947,"peak":73,"ext":28,"out":742,"unfinished":29,"clear":85,"changes":244,"advised":0,"n":771,"m":302,"total":2153.8166666666666},{"time":151.45083014048532,"other":28.241496598639454,"peak":66,"ext":36,"out":757,"unfinished":26,"clear":82,"changes":258,"advised":0,"n":783,"m":294,"total":2114.8166666666666},{"time":135.36640211640213,"other":24.882154882154882,"peak":60,"ext":22,"out":736,"unfinished":20,"clear":83,"changes":266,"advised":0,"n":756,"m":297,"total":1828.7833333333333},{"time":159.325,"other":35.08709677419355,"peak":67,"ext":41,"out":739,"unfinished":21,"clear":81,"changes":216,"advised":0,"n":760,"m":310,"total":2199.4},{"time":165.1607843137255,"other":30.746223564954683,"peak":74,"ext":43,"out":747,"unfinished":18,"clear":82,"changes":259,"advised":0,"n":765,"m":331,"total":2275.4166666666665},{"time":145.93342776203966,"other":26.794701986754966,"peak":69,"ext":31,"out":694,"unfinished":12,"clear":72,"changes":188,"advised":0,"n":706,"m":302,"total":1852.0166666666667},{"time":151.3896103896104,"other":41.16969696969697,"peak":66,"ext":32,"out":752,"unfinished":18,"clear":80,"changes":215,"advised":0,"n":770,"m":330,"total":2169.266666666667},{"time":135.45827814569537,"other":28.981927710843372,"peak":60,"ext":30,"out":731,"unfinished":24,"clear":82,"changes":258,"advised":0,"n":755,"m":332,"total":1864.8833333333334},{"time":148.6951379763469,"other":35.949367088607595,"peak":76,"ext":22,"out":745,"unfinished":16,"clear":81,"changes":235,"advised":0,"n":761,"m":316,"total":2075.2833333333333},{"time":130.93424657534246,"other":32.4891640866873,"peak":56,"ext":18,"out":708,"unfinished":22,"clear":82,"changes":258,"advised":0,"n":730,"m":323,"total":1767.9333333333334},{"time":143.1020979020979,"other":25.705882352941178,"peak":66,"ext":28,"out":697,"unfinished":18,"clear":80,"changes":245,"advised":0,"n":715,"m":289,"total":1829.1166666666666},{"time":160.5606258148631,"other":42.432748538011694,"peak":79,"ext":36,"out":748,"unfinished":19,"clear":80,"changes":252,"advised":0,"n":767,"m":342,"total":2294.366666666667},{"time":169.0509138381201,"other":31.663430420711975,"peak":66,"ext":51,"out":747,"unfinished":19,"clear":81,"changes":230,"advised":0,"n":766,"m":309,"total":2321.2833333333333},{"time":134.85578231292516,"other":49.26283987915408,"peak":59,"ext":20,"out":719,"unfinished":16,"clear":81,"changes":240,"advised":0,"n":735,"m":331,"total":1923.75}],"{\"change\":false}":[{"time":141.75164257555846,"other":32.00332225913621,"peak":62,"ext":23,"out":737,"unfinished":24,"clear":84,"changes":0,"advised":0,"n":761,"m":301,"total":1958.4333333333334},{"time":149.8183023872679,"other":27.32404181184669,"peak":76,"ext":25,"out":733,"unfinished":21,"clear":79,"changes":0,"advised":0,"n":754,"m":287,"total":2013.4166666666667},{"time":136.93163538873995,"other":28.372937293729372,"peak":57,"ext":22,"out":723,"unfinished":23,"clear":81,"changes":0,"advised":0,"n":746,"m":303,"total":1845.8},{"time":146.86043360433604,"other":44.48997134670487,"peak":63,"ext":30,"out":721,"unfinished":17,"clear":78,"changes":0,"advised":0,"n":738,"m":349,"total":2065.1666666666665},{"time":148.98527443105758,"other":33.45697329376855,"peak":68,"ext":28,"out":724,"unfinished":23,"clear":81,"changes":0,"advised":0,"n":747,"m":337,"total":2042.7833333333333},{"time":148.7098515519568,"other":33.04294478527607,"peak":66,"ext":33,"out":719,"unfinished":22,"clear":85,"changes":0,"advised":0,"n":741,"m":326,"total":2016.1},{"time":159.81452658884567,"other":27.71523178807947,"peak":73,"ext":29,"out":742,"unfinished":29,"clear":85,"changes":0,"advised":0,"n":771,"m":302,"total":2193.116666666667},{"time":152.4214559386973,"other":28.241496598639454,"peak":64,"ext":36,"out":756,"unfinished":27,"clear":83,"changes":0,"advised":0,"n":783,"m":294,"total":2127.483333333333},{"time":141.21560846560845,"other":24.882154882154882,"peak":58,"ext":22,"out":735,"unfinished":21,"clear":84,"changes":0,"advised":0,"n":756,"m":297,"total":1902.4833333333333},{"time":160.13552631578946,"other":35.08709677419355,"peak":70,"ext":41,"out":737,"unfinished":23,"clear":81,"changes":0,"advised":0,"n":760,"m":310,"total":2209.6666666666665},{"time":164.6235294117647,"other":30.746223564954683,"peak":68,"ext":43,"out":745,"unfinished":20,"clear":80,"changes":0,"advised":0,"n":765,"m":331,"total":2268.5666666666666},{"time":150.58073654390935,"other":26.794701986754966,"peak":69,"ext":31,"out":693,"unfinished":13,"clear":71,"changes":0,"advised":0,"n":706,"m":302,"total":1906.7},{"time":156.7012987012987,"other":41.16969696969697,"peak":71,"ext":32,"out":751,"unfinished":19,"clear":80,"changes":0,"advised":0,"n":770,"m":330,"total":2237.4333333333334},{"time":140.9549668874172,"other":28.981927710843372,"peak":60,"ext":30,"out":730,"unfinished":25,"clear":81,"changes":0,"advised":0,"n":755,"m":332,"total":1934.05},{"time":143.71879106438897,"other":35.949367088607595,"peak":66,"ext":22,"out":745,"unfinished":16,"clear":77,"changes":0,"advised":0,"n":761,"m":316,"total":2012.1666666666667},{"time":133.44794520547944,"other":32.4891640866873,"peak":55,"ext":18,"out":707,"unfinished":23,"clear":86,"changes":0,"advised":0,"n":730,"m":323,"total":1798.5166666666667},{"time":147.64615384615385,"other":25.705882352941178,"peak":69,"ext":28,"out":695,"unfinished":20,"clear":78,"changes":0,"advised":0,"n":715,"m":289,"total":1883.2666666666667},{"time":162.73142112125163,"other":42.432748538011694,"peak":78,"ext":36,"out":747,"unfinished":20,"clear":78,"changes":0,"advised":0,"n":767,"m":342,"total":2322.116666666667},{"time":173.28067885117494,"other":31.663430420711975,"peak":67,"ext":51,"out":747,"unfinished":19,"clear":79,"changes":0,"advised":0,"n":766,"m":309,"total":2375.2833333333333},{"time":138.45850340136053,"other":49.26283987915408,"peak":60,"ext":20,"out":717,"unfinished":18,"clear":79,"changes":0,"advised":0,"n":735,"m":331,"total":1967.8833333333334}],"{\"stop\":0}":[{"time":128.97371879106439,"other":32.00332225913621,"peak":55,"ext":23,"out":743,"unfinished":18,"clear":81,"changes":209,"advised":0,"n":761,"m":301,"total":1796.3666666666666},{"time":132.61671087533156,"other":27.32404181184669,"peak":57,"ext":25,"out":738,"unfinished":16,"clear":82,"changes":208,"advised":0,"n":754,"m":287,"total":1797.25},{"time":125.70375335120643,"other":28.372937293729372,"peak":50,"ext":22,"out":729,"unfinished":17,"clear":84,"changes":208,"advised":0,"n":746,"m":303,"total":1706.2},{"time":130.37262872628727,"other":44.48997134670487,"peak":49,"ext":31,"out":724,"unfinished":14,"clear":80,"changes":178,"advised":0,"n":738,"m":349,"total":1862.3666666666666},{"time":129.57295850066933,"other":33.45697329376855,"peak":50,"ext":28,"out":731,"unfinished":16,"clear":81,"changes":171,"advised":0,"n":747,"m":337,"total":1801.1},{"time":136.66396761133603,"other":33.04294478527607,"peak":52,"ext":33,"out":724,"unfinished":17,"clear":80,"changes":182,"advised":0,"n":741,"m":326,"total":1867.3333333333333},{"time":139.905317769131,"other":27.71523178807947,"peak":53,"ext":28,"out":749,"unfinished":22,"clear":83,"changes":171,"advised":0,"n":771,"m":302,"total":1937.2833333333333},{"time":137.49297573435504,"other":28.241496598639454,"peak":52,"ext":36,"out":763,"unfinished":20,"clear":82,"changes":201,"advised":0,"n":783,"m":294,"total":1932.6666666666667},{"time":127.16269841269842,"other":24.882154882154882,"peak":51,"ext":22,"out":737,"unfinished":19,"clear":83,"changes":203,"advised":0,"n":756,"m":297,"total":1725.4166666666667},{"time":147.8,"other":35.08709677419355,"peak":55,"ext":41,"out":743,"unfinished":17,"clear":81,"changes":162,"advised":0,"n":760,"m":310,"total":2053.4166666666665},{"time":146.78954248366014,"other":30.746223564954683,"peak":53,"ext":43,"out":751,"unfinished":14,"clear":82,"changes":195,"advised":0,"n":765,"m":331,"total":2041.1833333333334},{"time":137.41926345609065,"other":26.794701986754966,"peak":54,"ext":31,"out":699,"unfinished":7,"clear":72,"changes":139,"advised":0,"n":706,"m":302,"total":1751.8333333333333},{"time":141.24805194805194,"other":41.16969696969697,"peak":53,"ext":32,"out":756,"unfinished":14,"clear":80,"changes":158,"advised":0,"n":770,"m":330,"total":2039.1166666666666},{"time":129.2701986754967,"other":28.981927710843372,"peak":53,"ext":30,"out":736,"unfinished":19,"clear":82,"changes":202,"advised":0,"n":755,"m":332,"total":1787.0166666666667},{"time":135.50459921156374,"other":35.949367088607595,"peak":62,"ext":22,"out":748,"unfinished":13,"clear":81,"changes":190,"advised":0,"n":761,"m":316,"total":1907.9833333333333},{"time":123.07945205479452,"other":32.4891640866873,"peak":49,"ext":18,"out":712,"unfinished":18,"clear":82,"changes":198,"advised":0,"n":730,"m":323,"total":1672.3666666666666},{"time":134.27272727272728,"other":25.705882352941178,"peak":54,"ext":28,"out":699,"unfinished":16,"clear":80,"changes":193,"advised":0,"n":715,"m":289,"total":1723.9},{"time":146.59582790091264,"other":42.432748538011694,"peak":59,"ext":36,"out":751,"unfinished":16,"clear":80,"changes":204,"advised":0,"n":767,"m":342,"total":2115.85},{"time":158.85248041775458,"other":31.663430420711975,"peak":51,"ext":51,"out":750,"unfinished":16,"clear":81,"changes":180,"advised":0,"n":766,"m":309,"total":2191.0833333333335},{"time":125.76598639455783,"other":49.26283987915408,"peak":50,"ext":20,"out":721,"unfinished":14,"clear":81,"changes":194,"advised":0,"n":735,"m":331,"total":1812.4}],"{\"green\":61}":[{"time":124.76741130091985,"other":223.97674418604652,"peak":53,"ext":23,"out":738,"unfinished":23,"clear":517,"changes":273,"advised":0,"n":761,"m":301,"total":2706.0833333333335},{"time":127.46419098143237,"other":206.2787456445993,"peak":64,"ext":25,"out":735,"unfinished":19,"clear":355,"changes":348,"advised":0,"n":754,"m":287,"total":2588.5},{"time":121.43833780160858,"other":297.44884488448844,"peak":47,"ext":22,"out":728,"unfinished":18,"clear":519,"changes":310,"advised":0,"n":746,"m":303,"total":3012},{"time":121.76829268292683,"other":412.9541547277937,"peak":50,"ext":31,"out":722,"unfinished":16,"clear":875,"changes":278,"advised":0,"n":738,"m":349,"total":3899.766666666667},{"time":128.0053547523427,"other":408.97032640949556,"peak":55,"ext":28,"out":726,"unfinished":21,"clear":785,"changes":233,"advised":0,"n":747,"m":337,"total":3890.7166666666667},{"time":130.60998650472334,"other":377.84662576687117,"peak":52,"ext":33,"out":720,"unfinished":21,"clear":697,"changes":289,"advised":0,"n":741,"m":326,"total":3666},{"time":137.55642023346303,"other":287.66887417218544,"peak":54,"ext":29,"out":744,"unfinished":27,"clear":517,"changes":305,"advised":0,"n":771,"m":302,"total":3215.5333333333333},{"time":136.31034482758622,"other":253.68367346938774,"peak":50,"ext":36,"out":759,"unfinished":24,"clear":439,"changes":309,"advised":0,"n":783,"m":294,"total":3021.9},{"time":117.75925925925925,"other":269.6228956228956,"peak":47,"ext":22,"out":736,"unfinished":20,"clear":441,"changes":300,"advised":0,"n":756,"m":297,"total":2818.4},{"time":144.32105263157894,"other":309.51935483870966,"peak":63,"ext":41,"out":740,"unfinished":20,"clear":533,"changes":267,"advised":0,"n":760,"m":310,"total":3427.25},{"time":142.05490196078432,"other":356.95166163141994,"peak":54,"ext":43,"out":748,"unfinished":17,"clear":707,"changes":266,"advised":0,"n":765,"m":331,"total":3780.383333333333},{"time":127.74220963172804,"other":261.11920529801324,"peak":52,"ext":31,"out":694,"unfinished":12,"clear":517,"changes":224,"advised":0,"n":706,"m":302,"total":2817.4},{"time":141.8987012987013,"other":369.6787878787879,"peak":59,"ext":32,"out":754,"unfinished":16,"clear":705,"changes":244,"advised":0,"n":770,"m":330,"total":3854.266666666667},{"time":120.55364238410596,"other":374.78915662650604,"peak":46,"ext":30,"out":731,"unfinished":24,"clear":709,"changes":237,"advised":0,"n":755,"m":332,"total":3590.8},{"time":127.95400788436268,"other":314.90506329113924,"peak":60,"ext":22,"out":745,"unfinished":16,"clear":611,"changes":282,"advised":0,"n":761,"m":316,"total":3281.383333333333},{"time":112.12876712328767,"other":324.89164086687305,"peak":41,"ext":18,"out":710,"unfinished":20,"clear":625,"changes":293,"advised":0,"n":730,"m":323,"total":3113.233333333333},{"time":126.13006993006994,"other":217.55363321799308,"peak":49,"ext":28,"out":698,"unfinished":17,"clear":429,"changes":259,"advised":0,"n":715,"m":289,"total":2550.9333333333334},{"time":142.83311603650586,"other":407.37426900584796,"peak":63,"ext":36,"out":749,"unfinished":18,"clear":795,"changes":293,"advised":0,"n":767,"m":342,"total":4147.916666666667},{"time":156.87859007832898,"other":286.2394822006473,"peak":54,"ext":51,"out":749,"unfinished":17,"clear":531,"changes":264,"advised":0,"n":766,"m":309,"total":3476.95},{"time":118.0843537414966,"other":428.04229607250755,"peak":47,"ext":20,"out":721,"unfinished":14,"clear":709,"changes":278,"advised":0,"n":735,"m":331,"total":3807.9}],"{\"offset\":30}":[{"time":118.87385019710906,"other":31.877076411960132,"peak":37,"ext":23,"out":737,"unfinished":24,"clear":78,"changes":228,"advised":0,"n":761,"m":301,"total":1667.6333333333334},{"time":118.35543766578249,"other":26.696864111498257,"peak":43,"ext":25,"out":733,"unfinished":21,"clear":74,"changes":247,"advised":0,"n":754,"m":287,"total":1615.0333333333333},{"time":116.1970509383378,"other":27.422442244224424,"peak":40,"ext":22,"out":724,"unfinished":22,"clear":77,"changes":248,"advised":0,"n":746,"m":303,"total":1583.2},{"time":114.0609756097561,"other":37.50429799426934,"peak":31,"ext":31,"out":723,"unfinished":15,"clear":79,"changes":237,"advised":0,"n":738,"m":349,"total":1621.1},{"time":123.15930388219545,"other":33.72997032640949,"peak":37,"ext":28,"out":725,"unfinished":22,"clear":82,"changes":245,"advised":0,"n":747,"m":337,"total":1722.7833333333333},{"time":121.5600539811066,"other":38.00613496932515,"peak":35,"ext":33,"out":715,"unfinished":26,"clear":78,"changes":264,"advised":0,"n":741,"m":326,"total":1707.7666666666667},{"time":133.91050583657588,"other":28.47019867549669,"peak":44,"ext":28,"out":741,"unfinished":30,"clear":80,"changes":250,"advised":0,"n":771,"m":302,"total":1864.05},{"time":132.6206896551724,"other":27.078231292517007,"peak":46,"ext":36,"out":757,"unfinished":26,"clear":78,"changes":271,"advised":0,"n":783,"m":294,"total":1863.3833333333334},{"time":110.78439153439153,"other":28.430976430976433,"peak":35,"ext":22,"out":733,"unfinished":23,"clear":84,"changes":276,"advised":0,"n":756,"m":297,"total":1536.6166666666666},{"time":135.66315789473686,"other":34.487096774193546,"peak":39,"ext":41,"out":736,"unfinished":24,"clear":82,"changes":261,"advised":0,"n":760,"m":310,"total":1896.5833333333333},{"time":140.3686274509804,"other":33.57401812688822,"peak":42,"ext":43,"out":746,"unfinished":19,"clear":77,"changes":249,"advised":0,"n":765,"m":331,"total":1974.9166666666667},{"time":126.35552407932012,"other":28.364238410596027,"peak":38,"ext":31,"out":693,"unfinished":13,"clear":74,"changes":228,"advised":0,"n":706,"m":302,"total":1629.55},{"time":134.01298701298703,"other":44.63030303030303,"peak":42,"ext":32,"out":752,"unfinished":18,"clear":80,"changes":234,"advised":0,"n":770,"m":330,"total":1965.3},{"time":111.80397350993377,"other":28.753012048192772,"peak":31,"ext":30,"out":730,"unfinished":25,"clear":79,"changes":248,"advised":0,"n":755,"m":332,"total":1565.9666666666667},{"time":124.98685939553219,"other":27.525316455696203,"peak":41,"ext":22,"out":743,"unfinished":18,"clear":74,"changes":249,"advised":0,"n":761,"m":316,"total":1730.2166666666667},{"time":104.35890410958905,"other":27.44891640866873,"peak":30,"ext":18,"out":708,"unfinished":22,"clear":80,"changes":278,"advised":0,"n":730,"m":323,"total":1417.4666666666667},{"time":123.01398601398601,"other":28.494809688581316,"peak":39,"ext":28,"out":694,"unfinished":21,"clear":75,"changes":243,"advised":0,"n":715,"m":289,"total":1603.1666666666667},{"time":132.8852672750978,"other":49.44444444444444,"peak":38,"ext":36,"out":747,"unfinished":20,"clear":72,"changes":253,"advised":0,"n":767,"m":342,"total":1980.55},{"time":155.34595300261097,"other":32.73139158576052,"peak":38,"ext":51,"out":747,"unfinished":19,"clear":78,"changes":230,"advised":0,"n":766,"m":309,"total":2151.8166666666666},{"time":114.76054421768707,"other":46.37462235649547,"peak":36,"ext":20,"out":715,"unfinished":20,"clear":79,"changes":259,"advised":0,"n":735,"m":331,"total":1661.65}],"{\"advice\":60}":[{"time":164.23258869908017,"other":32.00332225913621,"peak":66,"ext":48,"out":733,"unfinished":28,"clear":87,"changes":247,"advised":134,"n":761,"m":301,"total":2243.5666666666666},{"time":155.89124668435014,"other":27.32404181184669,"peak":57,"ext":33,"out":733,"unfinished":21,"clear":163,"changes":247,"advised":125,"n":754,"m":287,"total":2089.733333333333},{"time":154.76005361930294,"other":28.372937293729372,"peak":60,"ext":31,"out":724,"unfinished":22,"clear":84,"changes":254,"advised":123,"n":746,"m":303,"total":2067.4666666666667},{"time":163.94986449864498,"other":44.48997134670487,"peak":53,"ext":38,"out":718,"unfinished":20,"clear":80,"changes":245,"advised":147,"n":738,"m":349,"total":2275.366666666667},{"time":159.8380187416332,"other":33.45697329376855,"peak":58,"ext":36,"out":715,"unfinished":32,"clear":84,"changes":241,"advised":133,"n":747,"m":337,"total":2177.9},{"time":170.9770580296896,"other":33.04294478527607,"peak":67,"ext":31,"out":717,"unfinished":24,"clear":83,"changes":275,"advised":150,"n":741,"m":326,"total":2291.1},{"time":163.88845654993514,"other":27.71523178807947,"peak":59,"ext":38,"out":740,"unfinished":31,"clear":91,"changes":276,"advised":128,"n":771,"m":302,"total":2245.4666666666667},{"time":172.19667943805874,"other":28.241496598639454,"peak":65,"ext":38,"out":749,"unfinished":34,"clear":156,"changes":271,"advised":144,"n":783,"m":294,"total":2385.55},{"time":163.79497354497354,"other":24.882154882154882,"peak":60,"ext":28,"out":729,"unfinished":27,"clear":88,"changes":266,"advised":155,"n":756,"m":297,"total":2186.983333333333},{"time":175.28947368421052,"other":35.08709677419355,"peak":65,"ext":50,"out":728,"unfinished":32,"clear":162,"changes":246,"advised":141,"n":760,"m":310,"total":2401.616666666667},{"time":165.04967320261437,"other":30.746223564954683,"peak":66,"ext":35,"out":732,"unfinished":33,"clear":160,"changes":269,"advised":119,"n":765,"m":331,"total":2274},{"time":161.06515580736544,"other":26.794701986754966,"peak":62,"ext":34,"out":691,"unfinished":15,"clear":72,"changes":218,"advised":114,"n":706,"m":302,"total":2030.0666666666666},{"time":164.48311688311688,"other":41.16969696969697,"peak":64,"ext":35,"out":742,"unfinished":28,"clear":85,"changes":223,"advised":124,"n":770,"m":330,"total":2337.3},{"time":156.21192052980132,"other":28.981927710843372,"peak":58,"ext":28,"out":725,"unfinished":30,"clear":87,"changes":261,"advised":123,"n":755,"m":332,"total":2126.0333333333333},{"time":164.19973718791064,"other":35.949367088607595,"peak":65,"ext":31,"out":739,"unfinished":22,"clear":80,"changes":290,"advised":142,"n":761,"m":316,"total":2271.9333333333334},{"time":149.26438356164383,"other":32.4891640866873,"peak":53,"ext":25,"out":705,"unfinished":25,"clear":156,"changes":259,"advised":112,"n":730,"m":323,"total":1990.95},{"time":154.07412587412588,"other":25.705882352941178,"peak":55,"ext":31,"out":692,"unfinished":23,"clear":81,"changes":288,"advised":110,"n":715,"m":289,"total":1959.8666666666666},{"time":163.73011734028682,"other":42.432748538011694,"peak":67,"ext":32,"out":743,"unfinished":24,"clear":80,"changes":275,"advised":141,"n":767,"m":342,"total":2334.883333333333},{"time":182.95430809399477,"other":31.663430420711975,"peak":73,"ext":37,"out":741,"unfinished":25,"clear":85,"changes":226,"advised":131,"n":766,"m":309,"total":2498.7833333333333},{"time":153.64353741496598,"other":49.26283987915408,"peak":57,"ext":28,"out":716,"unfinished":19,"clear":80,"changes":240,"advised":114,"n":735,"m":331,"total":2153.9}],"{\"advice\":0}":[{"time":156.09592641261497,"other":32.00332225913621,"peak":64,"ext":24,"out":736,"unfinished":25,"clear":81,"changes":274,"advised":151,"n":761,"m":301,"total":2140.366666666667},{"time":157.868700265252,"other":27.32404181184669,"peak":68,"ext":20,"out":732,"unfinished":22,"clear":83,"changes":243,"advised":138,"n":754,"m":287,"total":2114.5833333333335},{"time":146.84182305630026,"other":28.372937293729372,"peak":54,"ext":15,"out":724,"unfinished":22,"clear":84,"changes":249,"advised":134,"n":746,"m":303,"total":1969.0166666666667},{"time":154.6910569105691,"other":44.48997134670487,"peak":61,"ext":20,"out":720,"unfinished":18,"clear":80,"changes":262,"advised":143,"n":738,"m":349,"total":2161.483333333333},{"time":150.75234270414992,"other":33.45697329376855,"peak":59,"ext":18,"out":724,"unfinished":23,"clear":83,"changes":233,"advised":128,"n":747,"m":337,"total":2064.7833333333333},{"time":156.30094466936572,"other":33.04294478527607,"peak":63,"ext":22,"out":719,"unfinished":22,"clear":80,"changes":223,"advised":131,"n":741,"m":326,"total":2109.85},{"time":163.31517509727627,"other":27.71523178807947,"peak":66,"ext":22,"out":740,"unfinished":31,"clear":89,"changes":253,"advised":140,"n":771,"m":302,"total":2238.1},{"time":161.4418901660281,"other":28.241496598639454,"peak":63,"ext":24,"out":750,"unfinished":33,"clear":244,"changes":271,"advised":147,"n":783,"m":294,"total":2245.2},{"time":152.45767195767195,"other":24.882154882154882,"peak":60,"ext":17,"out":734,"unfinished":22,"clear":83,"changes":243,"advised":150,"n":756,"m":297,"total":2044.1333333333334},{"time":175.3671052631579,"other":35.08709677419355,"peak":75,"ext":38,"out":733,"unfinished":27,"clear":84,"changes":237,"advised":157,"n":760,"m":310,"total":2402.6},{"time":168.2013071895425,"other":30.746223564954683,"peak":75,"ext":30,"out":742,"unfinished":23,"clear":84,"changes":267,"advised":145,"n":765,"m":331,"total":2314.1833333333334},{"time":158.27903682719545,"other":26.794701986754966,"peak":68,"ext":21,"out":693,"unfinished":13,"clear":72,"changes":234,"advised":130,"n":706,"m":302,"total":1997.2833333333333},{"time":171.86103896103896,"other":41.16969696969697,"peak":73,"ext":23,"out":748,"unfinished":22,"clear":82,"changes":240,"advised":157,"n":770,"m":330,"total":2431.983333333333},{"time":149.7271523178808,"other":28.981927710843372,"peak":57,"ext":21,"out":728,"unfinished":27,"clear":82,"changes":265,"advised":126,"n":755,"m":332,"total":2044.4333333333334},{"time":155.41392904073587,"other":35.949367088607595,"peak":58,"ext":25,"out":741,"unfinished":20,"clear":81,"changes":284,"advised":132,"n":761,"m":316,"total":2160.5},{"time":141.55890410958904,"other":32.4891640866873,"peak":50,"ext":13,"out":707,"unfinished":23,"clear":82,"changes":256,"advised":119,"n":730,"m":323,"total":1897.2},{"time":148.2937062937063,"other":25.705882352941178,"peak":55,"ext":22,"out":696,"unfinished":19,"clear":80,"changes":244,"advised":123,"n":715,"m":289,"total":1890.9833333333333},{"time":163.245110821382,"other":42.432748538011694,"peak":69,"ext":17,"out":746,"unfinished":21,"clear":80,"changes":266,"advised":167,"n":767,"m":342,"total":2328.6833333333334},{"time":178.83420365535247,"other":31.663430420711975,"peak":73,"ext":30,"out":745,"unfinished":21,"clear":84,"changes":238,"advised":159,"n":766,"m":309,"total":2446.1833333333334},{"time":151.80408163265307,"other":49.26283987915408,"peak":58,"ext":20,"out":717,"unfinished":18,"clear":81,"changes":245,"advised":136,"n":735,"m":331,"total":2131.366666666667}],"{\"stop\":0,\"offset\":30}":[{"time":97.75558475689881,"other":31.877076411960132,"peak":24,"ext":23,"out":746,"unfinished":15,"clear":77,"changes":164,"advised":0,"n":761,"m":301,"total":1399.7833333333333},{"time":101.54774535809018,"other":26.696864111498257,"peak":32,"ext":25,"out":741,"unfinished":13,"clear":74,"changes":179,"advised":0,"n":754,"m":287,"total":1403.8166666666666},{"time":95.93297587131367,"other":27.422442244224424,"peak":29,"ext":22,"out":734,"unfinished":12,"clear":77,"changes":188,"advised":0,"n":746,"m":303,"total":1331.25},{"time":99.98238482384824,"other":37.50429799426934,"peak":29,"ext":31,"out":726,"unfinished":12,"clear":79,"changes":163,"advised":0,"n":738,"m":349,"total":1447.9333333333334},{"time":101.39357429718875,"other":33.72997032640949,"peak":27,"ext":28,"out":731,"unfinished":16,"clear":82,"changes":187,"advised":0,"n":747,"m":337,"total":1451.8},{"time":105.22402159244264,"other":38.00613496932515,"peak":26,"ext":33,"out":724,"unfinished":17,"clear":78,"changes":188,"advised":0,"n":741,"m":326,"total":1506.0166666666667},{"time":108.81322957198444,"other":28.47019867549669,"peak":29,"ext":28,"out":750,"unfinished":21,"clear":76,"changes":171,"advised":0,"n":771,"m":302,"total":1541.55},{"time":106.7675606641124,"other":27.078231292517007,"peak":27,"ext":36,"out":765,"unfinished":18,"clear":70,"changes":191,"advised":0,"n":783,"m":294,"total":1526},{"time":97.61111111111111,"other":28.430976430976433,"peak":27,"ext":22,"out":739,"unfinished":17,"clear":84,"changes":203,"advised":0,"n":756,"m":297,"total":1370.6333333333334},{"time":113.17763157894737,"other":34.487096774193546,"peak":34,"ext":41,"out":746,"unfinished":14,"clear":82,"changes":175,"advised":0,"n":760,"m":310,"total":1611.7666666666667},{"time":118.39738562091503,"other":33.57401812688822,"peak":29,"ext":43,"out":752,"unfinished":13,"clear":77,"changes":172,"advised":0,"n":765,"m":331,"total":1694.7833333333333},{"time":108.03824362606233,"other":28.364238410596027,"peak":32,"ext":31,"out":701,"unfinished":5,"clear":74,"changes":153,"advised":0,"n":706,"m":302,"total":1414.0166666666667},{"time":107.95194805194805,"other":44.63030303030303,"peak":32,"ext":32,"out":758,"unfinished":12,"clear":80,"changes":158,"advised":0,"n":770,"m":330,"total":1630.85},{"time":96.58278145695364,"other":28.753012048192772,"peak":27,"ext":30,"out":738,"unfinished":17,"clear":79,"changes":177,"advised":0,"n":755,"m":332,"total":1374.4333333333334},{"time":99.78712220762155,"other":27.525316455696203,"peak":28,"ext":22,"out":749,"unfinished":12,"clear":74,"changes":192,"advised":0,"n":761,"m":316,"total":1410.6},{"time":94.21095890410959,"other":27.44891640866873,"peak":30,"ext":18,"out":715,"unfinished":15,"clear":80,"changes":204,"advised":0,"n":730,"m":323,"total":1294},{"time":99.8041958041958,"other":28.494809688581316,"peak":25,"ext":28,"out":701,"unfinished":14,"clear":75,"changes":182,"advised":0,"n":715,"m":289,"total":1326.5833333333333},{"time":114.90091264667537,"other":49.44444444444444,"peak":32,"ext":36,"out":754,"unfinished":13,"clear":70,"changes":185,"advised":0,"n":767,"m":342,"total":1750.65},{"time":128.78198433420366,"other":32.73139158576052,"peak":28,"ext":51,"out":753,"unfinished":13,"clear":78,"changes":157,"advised":0,"n":766,"m":309,"total":1812.6833333333334},{"time":96.1170068027211,"other":46.37462235649547,"peak":29,"ext":20,"out":723,"unfinished":12,"clear":79,"changes":202,"advised":0,"n":735,"m":331,"total":1433.2666666666667}],"{\"peak\":1800}":[{"time":120.90524781341108,"other":32.00332225913621,"peak":44,"ext":18,"out":663,"unfinished":23,"clear":82,"changes":279,"advised":0,"n":686,"m":301,"total":1542.9},{"time":118.37758112094396,"other":27.32404181184669,"peak":47,"ext":18,"out":659,"unfinished":19,"clear":79,"changes":260,"advised":0,"n":678,"m":287,"total":1468.3666666666666},{"time":118.44126506024097,"other":28.372937293729372,"peak":44,"ext":16,"out":642,"unfinished":22,"clear":84,"changes":291,"advised":0,"n":664,"m":303,"total":1454.0333333333333},{"time":124.40149253731343,"other":44.48997134670487,"peak":52,"ext":19,"out":653,"unfinished":17,"clear":78,"changes":241,"advised":0,"n":670,"m":349,"total":1647.9333333333334},{"time":119.08194233687405,"other":33.45697329376855,"peak":53,"ext":17,"out":637,"unfinished":22,"clear":83,"changes":258,"advised":0,"n":659,"m":337,"total":1495.8333333333333},{"time":117.18070444104134,"other":33.04294478527607,"peak":42,"ext":19,"out":632,"unfinished":21,"clear":85,"changes":268,"advised":0,"n":653,"m":326,"total":1454.85},{"time":122.0844250363901,"other":27.71523178807947,"peak":47,"ext":17,"out":658,"unfinished":29,"clear":83,"changes":267,"advised":0,"n":687,"m":302,"total":1537.3666666666666},{"time":124.11565585331452,"other":28.241496598639454,"peak":52,"ext":18,"out":683,"unfinished":26,"clear":82,"changes":280,"advised":0,"n":709,"m":294,"total":1605.0166666666667},{"time":117.93016344725112,"other":24.882154882154882,"peak":45,"ext":16,"out":653,"unfinished":20,"clear":81,"changes":306,"advised":0,"n":673,"m":297,"total":1445.95},{"time":123.52724594992637,"other":35.08709677419355,"peak":47,"ext":19,"out":658,"unfinished":21,"clear":81,"changes":275,"advised":0,"n":679,"m":310,"total":1579.2},{"time":123.43952802359883,"other":30.746223564954683,"peak":55,"ext":19,"out":658,"unfinished":20,"clear":83,"changes":280,"advised":0,"n":678,"m":331,"total":1564.4833333333333},{"time":119.00630914826499,"other":26.794701986754966,"peak":44,"ext":18,"out":621,"unfinished":13,"clear":72,"changes":232,"advised":0,"n":634,"m":302,"total":1392.3666666666666},{"time":122.36086956521739,"other":41.16969696969697,"peak":46,"ext":21,"out":672,"unfinished":18,"clear":81,"changes":230,"advised":0,"n":690,"m":330,"total":1633.5833333333333},{"time":119.78023598820059,"other":28.981927710843372,"peak":48,"ext":17,"out":654,"unfinished":24,"clear":84,"changes":294,"advised":0,"n":678,"m":332,"total":1513.8833333333334},{"time":119.39825581395348,"other":35.949367088607595,"peak":46,"ext":17,"out":672,"unfinished":16,"clear":78,"changes":263,"advised":0,"n":688,"m":316,"total":1558.4333333333334},{"time":114.92802450229709,"other":32.4891640866873,"peak":43,"ext":15,"out":630,"unfinished":23,"clear":82,"changes":277,"advised":0,"n":653,"m":323,"total":1425.7},{"time":117.47543581616482,"other":25.705882352941178,"peak":45,"ext":19,"out":612,"unfinished":19,"clear":79,"changes":288,"advised":0,"n":631,"m":289,"total":1359.2666666666667},{"time":120.19558823529412,"other":42.432748538011694,"peak":49,"ext":19,"out":660,"unfinished":20,"clear":80,"changes":263,"advised":0,"n":680,"m":342,"total":1604.0833333333333},{"time":126.42089985486211,"other":31.663430420711975,"peak":49,"ext":19,"out":670,"unfinished":19,"clear":81,"changes":254,"advised":0,"n":689,"m":309,"total":1614.8},{"time":115.43230769230769,"other":49.26283987915408,"peak":43,"ext":18,"out":632,"unfinished":18,"clear":81,"changes":275,"advised":0,"n":650,"m":331,"total":1522.2833333333333}],"{\"peak\":1800,\"stop\":0,\"offset\":30}":[{"time":86.48542274052478,"other":31.877076411960132,"peak":23,"ext":18,"out":671,"unfinished":15,"clear":77,"changes":175,"advised":0,"n":686,"m":301,"total":1148.7333333333333},{"time":86.6858407079646,"other":26.696864111498257,"peak":20,"ext":18,"out":664,"unfinished":14,"clear":73,"changes":201,"advised":0,"n":678,"m":287,"total":1107.25},{"time":84.03765060240964,"other":27.422442244224424,"peak":23,"ext":16,"out":652,"unfinished":12,"clear":77,"changes":192,"advised":0,"n":664,"m":303,"total":1068.5},{"time":90.00298507462686,"other":37.50429799426934,"peak":26,"ext":19,"out":659,"unfinished":11,"clear":79,"changes":180,"advised":0,"n":670,"m":349,"total":1223.1833333333334},{"time":85.33839150227618,"other":33.72997032640949,"peak":19,"ext":17,"out":643,"unfinished":16,"clear":79,"changes":198,"advised":0,"n":659,"m":337,"total":1126.75},{"time":84.94946401225116,"other":38.00613496932515,"peak":17,"ext":19,"out":638,"unfinished":15,"clear":77,"changes":200,"advised":0,"n":653,"m":326,"total":1131.0333333333333},{"time":88.94323144104804,"other":28.47019867549669,"peak":22,"ext":17,"out":665,"unfinished":22,"clear":74,"changes":185,"advised":0,"n":687,"m":302,"total":1161.7},{"time":90.77433004231311,"other":27.078231292517007,"peak":23,"ext":18,"out":690,"unfinished":19,"clear":70,"changes":201,"advised":0,"n":709,"m":294,"total":1205.3333333333333},{"time":86.90490341753343,"other":28.430976430976433,"peak":20,"ext":16,"out":656,"unfinished":17,"clear":82,"changes":196,"advised":0,"n":673,"m":297,"total":1115.5166666666667},{"time":90.5419734904271,"other":34.487096774193546,"peak":27,"ext":19,"out":665,"unfinished":14,"clear":81,"changes":204,"advised":0,"n":679,"m":310,"total":1202.8166666666666},{"time":92.37610619469027,"other":33.57401812688822,"peak":31,"ext":19,"out":665,"unfinished":13,"clear":75,"changes":215,"advised":0,"n":678,"m":331,"total":1229.0666666666666},{"time":88.20820189274448,"other":28.364238410596027,"peak":22,"ext":18,"out":629,"unfinished":5,"clear":73,"changes":183,"advised":0,"n":634,"m":302,"total":1074.8333333333333},{"time":87.65797101449276,"other":44.63030303030303,"peak":21,"ext":21,"out":679,"unfinished":11,"clear":79,"changes":173,"advised":0,"n":690,"m":330,"total":1253.5333333333333},{"time":86.57227138643069,"other":28.753012048192772,"peak":25,"ext":17,"out":661,"unfinished":17,"clear":82,"changes":182,"advised":0,"n":678,"m":332,"total":1137.3666666666666},{"time":85.36627906976744,"other":27.525316455696203,"peak":22,"ext":17,"out":676,"unfinished":12,"clear":74,"changes":202,"advised":0,"n":688,"m":316,"total":1123.8333333333333},{"time":83.29402756508422,"other":27.44891640866873,"peak":16,"ext":15,"out":638,"unfinished":15,"clear":80,"changes":215,"advised":0,"n":653,"m":323,"total":1054.2833333333333},{"time":86.78605388272584,"other":28.494809688581316,"peak":15,"ext":19,"out":617,"unfinished":14,"clear":76,"changes":204,"advised":0,"n":631,"m":289,"total":1049.95},{"time":87.56617647058823,"other":49.44444444444444,"peak":21,"ext":19,"out":667,"unfinished":13,"clear":70,"changes":218,"advised":0,"n":680,"m":342,"total":1274.25},{"time":91.56023222060958,"other":32.73139158576052,"peak":21,"ext":19,"out":675,"unfinished":14,"clear":78,"changes":186,"advised":0,"n":689,"m":309,"total":1219.9833333333333},{"time":83.82307692307693,"other":46.37462235649547,"peak":21,"ext":18,"out":638,"unfinished":12,"clear":82,"changes":231,"advised":0,"n":650,"m":331,"total":1163.9166666666667}],"{\"peak\":2400}":[{"time":197.55371900826447,"other":32.00332225913621,"peak":74,"ext":82,"out":806,"unfinished":41,"clear":84,"changes":227,"advised":0,"n":847,"m":301,"total":2949.35},{"time":187.13268998793728,"other":27.32404181184669,"peak":72,"ext":66,"out":801,"unfinished":28,"clear":84,"changes":215,"advised":0,"n":829,"m":287,"total":2716.25},{"time":191.19878048780487,"other":28.372937293729372,"peak":75,"ext":59,"out":795,"unfinished":25,"clear":84,"changes":220,"advised":0,"n":820,"m":303,"total":2756.3333333333335},{"time":201.0280487804878,"other":44.48997134670487,"peak":79,"ext":74,"out":786,"unfinished":34,"clear":79,"changes":231,"advised":0,"n":820,"m":349,"total":3006.1666666666665},{"time":212.5421686746988,"other":33.45697329376855,"peak":86,"ext":78,"out":775,"unfinished":55,"clear":100,"changes":249,"advised":0,"n":830,"m":337,"total":3128.0833333333335},{"time":209.24698795180723,"other":33.04294478527607,"peak":74,"ext":88,"out":782,"unfinished":48,"clear":89,"changes":221,"advised":0,"n":830,"m":326,"total":3074.116666666667},{"time":220.5933806146572,"other":27.71523178807947,"peak":76,"ext":92,"out":775,"unfinished":71,"clear":109,"changes":221,"advised":0,"n":846,"m":302,"total":3249.866666666667},{"time":216.5243619489559,"other":28.241496598639454,"peak":81,"ext":97,"out":784,"unfinished":78,"clear":156,"changes":227,"advised":0,"n":862,"m":294,"total":3249.116666666667},{"time":197.3919239904988,"other":24.882154882154882,"peak":72,"ext":81,"out":798,"unfinished":44,"clear":85,"changes":255,"advised":0,"n":842,"m":297,"total":2893.233333333333},{"time":215.03809523809525,"other":35.08709677419355,"peak":75,"ext":97,"out":780,"unfinished":60,"clear":100,"changes":225,"advised":0,"n":840,"m":310,"total":3191.8166666666666},{"time":207.1091340450771,"other":30.746223564954683,"peak":76,"ext":80,"out":786,"unfinished":57,"clear":102,"changes":229,"advised":0,"n":843,"m":331,"total":3079.5},{"time":198.98866498740554,"other":26.794701986754966,"peak":75,"ext":79,"out":771,"unfinished":23,"clear":72,"changes":198,"advised":0,"n":794,"m":302,"total":2768.15},{"time":212.8341121495327,"other":41.16969696969697,"peak":71,"ext":96,"out":800,"unfinished":56,"clear":102,"changes":215,"advised":0,"n":856,"m":330,"total":3262.866666666667},{"time":194.27672209026127,"other":28.981927710843372,"peak":79,"ext":72,"out":791,"unfinished":51,"clear":91,"changes":234,"advised":0,"n":842,"m":332,"total":2886.7166666666667},{"time":203.45303210463734,"other":35.949367088607595,"peak":77,"ext":89,"out":798,"unfinished":43,"clear":85,"changes":222,"advised":0,"n":841,"m":316,"total":3041.0666666666666},{"time":198.81333333333333,"other":32.4891640866873,"peak":79,"ext":63,"out":787,"unfinished":38,"clear":84,"changes":212,"advised":0,"n":825,"m":323,"total":2908.5833333333335},{"time":194.94604767879548,"other":25.705882352941178,"peak":78,"ext":74,"out":769,"unfinished":28,"clear":78,"changes":227,"advised":0,"n":797,"m":289,"total":2713.35},{"time":218.49821640903687,"other":42.432748538011694,"peak":79,"ext":97,"out":790,"unfinished":51,"clear":88,"changes":242,"advised":0,"n":841,"m":342,"total":3304.483333333333},{"time":229.20808561236623,"other":31.663430420711975,"peak":73,"ext":103,"out":769,"unfinished":72,"clear":107,"changes":236,"advised":0,"n":841,"m":309,"total":3375.8},{"time":187.65030674846625,"other":49.26283987915408,"peak":76,"ext":72,"out":790,"unfinished":25,"clear":82,"changes":218,"advised":0,"n":815,"m":331,"total":2820.6833333333334}],"{\"peak\":2400,\"stop\":0,\"offset\":30}":[{"time":150.47815820543093,"other":31.877076411960132,"peak":36,"ext":82,"out":831,"unfinished":16,"clear":78,"changes":162,"advised":0,"n":847,"m":301,"total":2284.1666666666665},{"time":130.57901085645355,"other":26.696864111498257,"peak":29,"ext":66,"out":816,"unfinished":13,"clear":74,"changes":153,"advised":0,"n":829,"m":287,"total":1931.8666666666666},{"time":143.21951219512195,"other":27.422442244224424,"peak":43,"ext":59,"out":809,"unfinished":11,"clear":77,"changes":164,"advised":0,"n":820,"m":303,"total":2095.8166666666666},{"time":149.39634146341464,"other":37.50429799426934,"peak":37,"ext":74,"out":808,"unfinished":12,"clear":79,"changes":164,"advised":0,"n":820,"m":349,"total":2259.9},{"time":153.09638554216866,"other":33.72997032640949,"peak":41,"ext":76,"out":814,"unfinished":16,"clear":81,"changes":159,"advised":0,"n":830,"m":337,"total":2307.2833333333333},{"time":152.1168674698795,"other":38.00613496932515,"peak":31,"ext":88,"out":814,"unfinished":16,"clear":78,"changes":172,"advised":0,"n":830,"m":326,"total":2310.7833333333333},{"time":164.9018912529551,"other":28.47019867549669,"peak":34,"ext":92,"out":820,"unfinished":26,"clear":76,"changes":153,"advised":0,"n":846,"m":302,"total":2468.4166666666665},{"time":160.82714617169373,"other":27.078231292517007,"peak":36,"ext":97,"out":832,"unfinished":30,"clear":71,"changes":184,"advised":0,"n":862,"m":294,"total":2443.233333333333},{"time":146.2897862232779,"other":28.430976430976433,"peak":30,"ext":81,"out":825,"unfinished":17,"clear":81,"changes":165,"advised":0,"n":842,"m":297,"total":2193.6666666666665},{"time":162.43809523809523,"other":34.487096774193546,"peak":38,"ext":97,"out":827,"unfinished":13,"clear":81,"changes":170,"advised":0,"n":840,"m":310,"total":2452.3166666666666},{"time":162.27164887307237,"other":33.57401812688822,"peak":38,"ext":80,"out":823,"unfinished":20,"clear":78,"changes":165,"advised":0,"n":843,"m":331,"total":2465.133333333333},{"time":149.03400503778337,"other":28.364238410596027,"peak":34,"ext":79,"out":789,"unfinished":5,"clear":74,"changes":152,"advised":0,"n":794,"m":302,"total":2114.983333333333},{"time":166.5,"other":44.63030303030303,"peak":36,"ext":96,"out":831,"unfinished":25,"clear":79,"changes":142,"advised":0,"n":856,"m":330,"total":2620.866666666667},{"time":141.21140142517814,"other":28.753012048192772,"peak":35,"ext":72,"out":825,"unfinished":17,"clear":83,"changes":192,"advised":0,"n":842,"m":332,"total":2140.766666666667},{"time":155.55410225921523,"other":27.525316455696203,"peak":37,"ext":89,"out":829,"unfinished":12,"clear":74,"changes":164,"advised":0,"n":841,"m":316,"total":2325.3166666666666},{"time":140.58424242424243,"other":27.44891640866873,"peak":33,"ext":63,"out":810,"unfinished":15,"clear":81,"changes":186,"advised":0,"n":825,"m":323,"total":2080.8},{"time":147.43914680050187,"other":28.494809688581316,"peak":37,"ext":74,"out":783,"unfinished":14,"clear":76,"changes":192,"advised":0,"n":797,"m":289,"total":2095.733333333333},{"time":170.49583828775266,"other":49.44444444444444,"peak":45,"ext":97,"out":828,"unfinished":13,"clear":71,"changes":181,"advised":0,"n":841,"m":342,"total":2671.616666666667},{"time":175.08680142687277,"other":32.73139158576052,"peak":34,"ext":103,"out":817,"unfinished":24,"clear":78,"changes":165,"advised":0,"n":841,"m":309,"total":2622.7},{"time":138.33742331288343,"other":46.37462235649547,"peak":36,"ext":72,"out":803,"unfinished":12,"clear":79,"changes":163,"advised":0,"n":815,"m":331,"total":2134.9166666666665}],"{\"offset\":15}":[{"time":129.68068331143232,"other":32.6578073089701,"peak":54,"ext":23,"out":738,"unfinished":23,"clear":80,"changes":256,"advised":0,"n":761,"m":301,"total":1808.6166666666666},{"time":127.90981432360742,"other":27.773519163763066,"peak":55,"ext":25,"out":735,"unfinished":19,"clear":75,"changes":268,"advised":0,"n":754,"m":287,"total":1740.25},{"time":121.45576407506702,"other":26.706270627062707,"peak":44,"ext":22,"out":728,"unfinished":18,"clear":74,"changes":265,"advised":0,"n":746,"m":303,"total":1644.9666666666667},{"time":124.59620596205961,"other":38.42406876790831,"peak":45,"ext":30,"out":722,"unfinished":16,"clear":75,"changes":221,"advised":0,"n":738,"m":349,"total":1756.0333333333333},{"time":128.1392235609103,"other":36.27299703264095,"peak":49,"ext":28,"out":726,"unfinished":21,"clear":81,"changes":231,"advised":0,"n":747,"m":337,"total":1799.0666666666666},{"time":130.5587044534413,"other":36.282208588957054,"peak":48,"ext":33,"out":720,"unfinished":21,"clear":75,"changes":257,"advised":0,"n":741,"m":326,"total":1809.5333333333333},{"time":143.10505836575877,"other":26.76158940397351,"peak":58,"ext":29,"out":744,"unfinished":27,"clear":82,"changes":269,"advised":0,"n":771,"m":302,"total":1973.6},{"time":139.3448275862069,"other":30.731292517006803,"peak":51,"ext":36,"out":759,"unfinished":24,"clear":76,"changes":280,"advised":0,"n":783,"m":294,"total":1969.0333333333333},{"time":117.13888888888889,"other":26.104377104377104,"peak":40,"ext":22,"out":735,"unfinished":21,"clear":81,"changes":280,"advised":0,"n":756,"m":297,"total":1605.1666666666667},{"time":142.98947368421054,"other":31.990322580645163,"peak":53,"ext":41,"out":740,"unfinished":20,"clear":81,"changes":236,"advised":0,"n":760,"m":310,"total":1976.4833333333333},{"time":146.88496732026144,"other":33.595166163142,"peak":53,"ext":43,"out":748,"unfinished":17,"clear":76,"changes":247,"advised":0,"n":765,"m":331,"total":2058.116666666667},{"time":127.70821529745042,"other":26.23841059602649,"peak":52,"ext":31,"out":695,"unfinished":11,"clear":68,"changes":209,"advised":0,"n":706,"m":302,"total":1634.7666666666667},{"time":143.59350649350648,"other":43.25454545454546,"peak":55,"ext":32,"out":750,"unfinished":20,"clear":80,"changes":236,"advised":0,"n":770,"m":330,"total":2080.6833333333334},{"time":120.24635761589404,"other":30.650602409638555,"peak":46,"ext":30,"out":730,"unfinished":25,"clear":78,"changes":231,"advised":0,"n":755,"m":332,"total":1682.7},{"time":132.13009198423129,"other":31.734177215189874,"peak":55,"ext":22,"out":744,"unfinished":17,"clear":79,"changes":252,"advised":0,"n":761,"m":316,"total":1842.9833333333333},{"time":109.01506849315068,"other":31.41486068111455,"peak":36,"ext":18,"out":709,"unfinished":21,"clear":78,"changes":300,"advised":0,"n":730,"m":323,"total":1495.4666666666667},{"time":128.16223776223777,"other":26.027681660899653,"peak":50,"ext":28,"out":698,"unfinished":17,"clear":74,"changes":229,"advised":0,"n":715,"m":289,"total":1652.6333333333334},{"time":147.72099087353325,"other":51.21637426900585,"peak":61,"ext":36,"out":749,"unfinished":18,"clear":73,"changes":268,"advised":0,"n":767,"m":342,"total":2180.3},{"time":161.72323759791124,"other":32.61165048543689,"peak":54,"ext":51,"out":746,"unfinished":20,"clear":75,"changes":239,"advised":0,"n":766,"m":309,"total":2232.616666666667},{"time":122.59863945578232,"other":42.47432024169184,"peak":46,"ext":20,"out":717,"unfinished":18,"clear":79,"changes":263,"advised":0,"n":735,"m":331,"total":1736.15}],"{\"offset\":25}":[{"time":118.11300919842313,"other":32.06644518272425,"peak":34,"ext":23,"out":736,"unfinished":25,"clear":84,"changes":254,"advised":0,"n":761,"m":301,"total":1658.9333333333334},{"time":118.92838196286472,"other":26.21951219512195,"peak":41,"ext":25,"out":735,"unfinished":19,"clear":73,"changes":259,"advised":0,"n":754,"m":287,"total":1619.95},{"time":116.00670241286863,"other":27.32013201320132,"peak":39,"ext":22,"out":726,"unfinished":20,"clear":73,"changes":248,"advised":0,"n":746,"m":303,"total":1580.3166666666666},{"time":116.16531165311653,"other":34.62464183381089,"peak":33,"ext":30,"out":722,"unfinished":16,"clear":75,"changes":227,"advised":0,"n":738,"m":349,"total":1630.2333333333333},{"time":123.6251673360107,"other":36.54005934718101,"peak":40,"ext":28,"out":726,"unfinished":21,"clear":81,"changes":228,"advised":0,"n":747,"m":337,"total":1744.3666666666666},{"time":126.93927125506073,"other":35.012269938650306,"peak":39,"ext":33,"out":719,"unfinished":22,"clear":76,"changes":248,"advised":0,"n":741,"m":326,"total":1757.9333333333334},{"time":137.73540856031127,"other":28.211920529801326,"peak":44,"ext":28,"out":742,"unfinished":29,"clear":79,"changes":232,"advised":0,"n":771,"m":302,"total":1911.9},{"time":132.91060025542785,"other":27.03061224489796,"peak":48,"ext":36,"out":758,"unfinished":25,"clear":75,"changes":281,"advised":0,"n":783,"m":294,"total":1866.9333333333334},{"time":110.80952380952381,"other":27.976430976430976,"peak":34,"ext":22,"out":733,"unfinished":23,"clear":81,"changes":276,"advised":0,"n":756,"m":297,"total":1534.6833333333334},{"time":136.80263157894737,"other":35.81612903225806,"peak":42,"ext":41,"out":738,"unfinished":22,"clear":81,"changes":254,"advised":0,"n":760,"m":310,"total":1917.8833333333334},{"time":141.67581699346405,"other":35.37764350453172,"peak":42,"ext":43,"out":748,"unfinished":17,"clear":76,"changes":254,"advised":0,"n":765,"m":331,"total":2001.5333333333333},{"time":127.55382436260624,"other":26.47682119205298,"peak":39,"ext":31,"out":693,"unfinished":13,"clear":71,"changes":224,"advised":0,"n":706,"m":302,"total":1634.15},{"time":134.36883116883118,"other":41.81212121212121,"peak":45,"ext":32,"out":752,"unfinished":18,"clear":80,"changes":237,"advised":0,"n":770,"m":330,"total":1954.3666666666666},{"time":111.4092715231788,"other":28.704819277108435,"peak":34,"ext":30,"out":730,"unfinished":25,"clear":79,"changes":253,"advised":0,"n":755,"m":332,"total":1560.7333333333333},{"time":128.5479632063075,"other":28.253164556962027,"peak":48,"ext":22,"out":744,"unfinished":17,"clear":74,"changes":251,"advised":0,"n":761,"m":316,"total":1779.2166666666667},{"time":104.13561643835617,"other":26.944272445820435,"peak":28,"ext":18,"out":709,"unfinished":21,"clear":77,"changes":266,"advised":0,"n":730,"m":323,"total":1412.0333333333333},{"time":123.93006993006993,"other":27.826989619377162,"peak":39,"ext":28,"out":694,"unfinished":21,"clear":75,"changes":264,"advised":0,"n":715,"m":289,"total":1610.8666666666666},{"time":140.748370273794,"other":49.69590643274854,"peak":47,"ext":36,"out":748,"unfinished":19,"clear":73,"changes":247,"advised":0,"n":767,"m":342,"total":2082.5},{"time":149.89817232375978,"other":33.56310679611651,"peak":37,"ext":51,"out":748,"unfinished":18,"clear":74,"changes":225,"advised":0,"n":766,"m":309,"total":2086.55},{"time":114.10884353741497,"other":46.80664652567976,"peak":32,"ext":20,"out":717,"unfinished":18,"clear":79,"changes":252,"advised":0,"n":735,"m":331,"total":1656.05}],"{\"offset\":35}":[{"time":118.17082785808147,"other":31.60797342192691,"peak":35,"ext":23,"out":736,"unfinished":25,"clear":83,"changes":235,"advised":0,"n":761,"m":301,"total":1657.3666666666666},{"time":122.25729442970822,"other":24.442508710801395,"peak":46,"ext":25,"out":734,"unfinished":20,"clear":80,"changes":252,"advised":0,"n":754,"m":287,"total":1653.2833333333333},{"time":113.75335120643432,"other":28.93069306930693,"peak":37,"ext":22,"out":725,"unfinished":21,"clear":82,"changes":273,"advised":0,"n":746,"m":303,"total":1560.4333333333334},{"time":119.05826558265582,"other":37.75358166189112,"peak":38,"ext":31,"out":723,"unfinished":15,"clear":83,"changes":219,"advised":0,"n":738,"m":349,"total":1684.0166666666667},{"time":120.714859437751,"other":32.29080118694362,"peak":38,"ext":28,"out":726,"unfinished":21,"clear":84,"changes":246,"advised":0,"n":747,"m":337,"total":1684.2666666666667},{"time":128.13900134952766,"other":37.00613496932515,"peak":41,"ext":33,"out":715,"unfinished":26,"clear":84,"changes":255,"advised":0,"n":741,"m":326,"total":1783.5833333333333},{"time":135.0466926070039,"other":30.986754966887418,"peak":46,"ext":28,"out":742,"unfinished":29,"clear":80,"changes":240,"advised":0,"n":771,"m":302,"total":1891.3166666666666},{"time":128.58365261813537,"other":24.908163265306122,"peak":38,"ext":36,"out":757,"unfinished":26,"clear":76,"changes":285,"advised":0,"n":783,"m":294,"total":1800.0666666666666},{"time":111.51587301587301,"other":28.21212121212121,"peak":37,"ext":22,"out":734,"unfinished":22,"clear":87,"changes":272,"advised":0,"n":756,"m":297,"total":1544.75},{"time":134.9157894736842,"other":32.55806451612903,"peak":43,"ext":41,"out":739,"unfinished":21,"clear":87,"changes":226,"advised":0,"n":760,"m":310,"total":1877.15},{"time":142.05098039215687,"other":34.507552870090635,"peak":47,"ext":43,"out":745,"unfinished":20,"clear":83,"changes":232,"advised":0,"n":765,"m":331,"total":2001.5166666666667},{"time":129.53824362606233,"other":28.960264900662253,"peak":42,"ext":31,"out":691,"unfinished":15,"clear":78,"changes":198,"advised":0,"n":706,"m":302,"total":1670},{"time":131.95974025974027,"other":44.02424242424242,"peak":42,"ext":32,"out":753,"unfinished":17,"clear":82,"changes":221,"advised":0,"n":770,"m":330,"total":1935.6166666666666},{"time":115.42913907284768,"other":28.620481927710845,"peak":38,"ext":30,"out":731,"unfinished":24,"clear":85,"changes":242,"advised":0,"n":755,"m":332,"total":1610.85},{"time":125.80551905387648,"other":27.443037974683545,"peak":48,"ext":22,"out":743,"unfinished":18,"clear":79,"changes":222,"advised":0,"n":761,"m":316,"total":1740.1666666666667},{"time":105.81780821917808,"other":30.03405572755418,"peak":32,"ext":18,"out":706,"unfinished":24,"clear":82,"changes":251,"advised":0,"n":730,"m":323,"total":1449.1333333333334},{"time":119.43916083916083,"other":28.858131487889274,"peak":35,"ext":28,"out":696,"unfinished":19,"clear":80,"changes":234,"advised":0,"n":715,"m":289,"total":1562.3166666666666},{"time":143.16297262059973,"other":52.67836257309941,"peak":49,"ext":36,"out":748,"unfinished":19,"clear":72,"changes":246,"advised":0,"n":767,"m":342,"total":2130.366666666667},{"time":148.33681462140993,"other":30.72168284789644,"peak":36,"ext":51,"out":747,"unfinished":19,"clear":84,"changes":245,"advised":0,"n":766,"m":309,"total":2051.983333333333},{"time":113.13469387755102,"other":45.86404833836858,"peak":35,"ext":20,"out":715,"unfinished":20,"clear":83,"changes":267,"advised":0,"n":735,"m":331,"total":1638.9166666666667}],"{\"offset\":45}":[{"time":120.64651773981603,"other":32.25913621262458,"peak":49,"ext":23,"out":734,"unfinished":27,"clear":93,"changes":233,"advised":0,"n":761,"m":301,"total":1692.0333333333333},{"time":127.85676392572944,"other":25.78745644599303,"peak":60,"ext":25,"out":733,"unfinished":21,"clear":91,"changes":281,"advised":0,"n":754,"m":287,"total":1730.0833333333333},{"time":117.78016085790885,"other":32.48184818481848,"peak":46,"ext":22,"out":720,"unfinished":26,"clear":91,"changes":257,"advised":0,"n":746,"m":303,"total":1628.4333333333334},{"time":124.0230352303523,"other":42.43553008595988,"peak":47,"ext":30,"out":721,"unfinished":17,"clear":91,"changes":191,"advised":0,"n":738,"m":349,"total":1772.3166666666666},{"time":124.14591700133869,"other":33.204747774480715,"peak":51,"ext":28,"out":722,"unfinished":25,"clear":94,"changes":211,"advised":0,"n":747,"m":337,"total":1732.1166666666666},{"time":127.45209176788124,"other":35.52147239263804,"peak":54,"ext":33,"out":715,"unfinished":26,"clear":83,"changes":256,"advised":0,"n":741,"m":326,"total":1767.0333333333333},{"time":142.92866407263296,"other":28.549668874172184,"peak":53,"ext":28,"out":736,"unfinished":35,"clear":92,"changes":225,"advised":0,"n":771,"m":302,"total":1980.3333333333333},{"time":137.25798212005108,"other":24.77891156462585,"peak":52,"ext":36,"out":750,"unfinished":33,"clear":84,"changes":275,"advised":0,"n":783,"m":294,"total":1912.6333333333334},{"time":119.77116402116403,"other":27.632996632996633,"peak":50,"ext":22,"out":732,"unfinished":24,"clear":90,"changes":272,"advised":0,"n":756,"m":297,"total":1645.9},{"time":137.6171052631579,"other":28.338709677419356,"peak":59,"ext":42,"out":736,"unfinished":24,"clear":96,"changes":213,"advised":0,"n":760,"m":310,"total":1889.5666666666666},{"time":142.66928104575163,"other":31.516616314199396,"peak":71,"ext":39,"out":740,"unfinished":25,"clear":89,"changes":236,"advised":0,"n":765,"m":331,"total":1992.9},{"time":126.91501416430594,"other":25.821192052980134,"peak":54,"ext":31,"out":685,"unfinished":21,"clear":78,"changes":197,"advised":0,"n":706,"m":302,"total":1623.3333333333333},{"time":141.03636363636363,"other":40.018181818181816,"peak":54,"ext":32,"out":751,"unfinished":19,"clear":93,"changes":221,"advised":0,"n":770,"m":330,"total":2030.0666666666666},{"time":122.70198675496688,"other":28.14457831325301,"peak":50,"ext":30,"out":726,"unfinished":29,"clear":93,"changes":209,"advised":0,"n":755,"m":332,"total":1699.7333333333333},{"time":124.75821287779237,"other":27.71518987341772,"peak":54,"ext":22,"out":743,"unfinished":18,"clear":89,"changes":237,"advised":0,"n":761,"m":316,"total":1728.3166666666666},{"time":113.33698630136986,"other":31.359133126934985,"peak":47,"ext":18,"out":705,"unfinished":25,"clear":91,"changes":272,"advised":0,"n":730,"m":323,"total":1547.75},{"time":130.4055944055944,"other":30.034602076124568,"peak":53,"ext":28,"out":695,"unfinished":20,"clear":82,"changes":238,"advised":0,"n":715,"m":289,"total":1698.6666666666667},{"time":140.89048239895698,"other":54.72514619883041,"peak":59,"ext":36,"out":746,"unfinished":21,"clear":82,"changes":238,"advised":0,"n":767,"m":342,"total":2112.983333333333},{"time":147.92558746736293,"other":32.66990291262136,"peak":46,"ext":51,"out":745,"unfinished":21,"clear":92,"changes":247,"advised":0,"n":766,"m":309,"total":2056.766666666667},{"time":122.31020408163265,"other":49.60422960725076,"peak":50,"ext":20,"out":715,"unfinished":20,"clear":93,"changes":231,"advised":0,"n":735,"m":331,"total":1771.95}]}</script>
+
+<style>
+:root{--paper:#edf1f4;--ink:#19344b;--muted:#51667b;--line:#d5dfe5;--a:#2463b4;--b:#bf521d;--green:#07634f;--gap:13px}
+*{box-sizing:border-box}
+body{background:var(--paper);margin:0;color:var(--ink);font:16px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}
+button,select,input{font:inherit;color:inherit;accent-color:var(--green);cursor:pointer}
+button,select{border:1px solid #cbd6df;background:#fff;border-radius:7px;min-height:36px;padding:5px 12px;white-space:nowrap;font-size:15px;font-weight:600}
+button:hover,select:hover{background:#eaf5f0;color:var(--green)}
+button:focus-visible,select:focus-visible{outline:3px solid #f3b963}
+button:disabled{opacity:.4;cursor:default}
+small,.sub{font-size:14px;color:var(--muted)}
+.row,header,nav,.views,.strip,.transport,.head,.legend{display:flex;align-items:center;gap:10px}
+.head,.strip,header{justify-content:space-between}
+header{background:#133448;color:white;padding:0 1.65vw;height:62px}
+h1{font-size:22px;letter-spacing:.02em}
+header small{color:#d3e4ea;font-size:15px;letter-spacing:.03em;margin-left:10px;font-weight:400}
+header button{background:transparent;border-color:#658596;color:#fff}
+header .white{color:#154638;background:#fff}
+header svg{width:37px}
+nav{height:59px;padding:0 1.5vw;background:white;gap:5px;border-bottom:1px solid var(--line)}
+nav button{flex:1;border-color:transparent;font-size:16px;background:none;padding:6px;color:#475e73}
+nav button span{font-size:14px;display:inline-block;margin-right:8px;font-weight:500}
+nav [aria-current=true],.solid,.views .active{color:white;background:var(--green);border-color:var(--green)}
+main{display:grid;height:calc(100dvh - 121px);min-height:615px;grid-template-columns:minmax(0,1fr) clamp(340px,27.5vw,490px);gap:var(--gap);padding:var(--gap) 1.5vw;max-width:2200px;margin:auto}
+section,aside,dialog{border-radius:11px;border:1px solid var(--line);background:white;overflow:hidden}
+section,aside,.road,.charts{display:flex;flex-direction:column}
+section{min-height:0}
+.head{padding:9px 14px;border-bottom:1px solid var(--line)}
+.head h2{font-size:17px}.head small{margin-left:5px}
+.views{gap:3px}.views button{padding:4px 11px;min-height:30px;font-size:14px}
+#maps{flex:1;display:flex;flex-direction:column;min-height:0}
+.road{flex:1;min-height:0;--c:var(--a)}.road+.road{--c:var(--b)}
+.road[hidden]{display:none}
+.strip{padding:4px 14px;font-size:15px;background:#f8fafb}
+.strip strong{color:var(--c);font-size:17px}
+.strip i{display:inline-grid;place-items:center;margin-right:8px;height:24px;width:24px;background:var(--c);color:white;border-radius:5px;font-style:normal}
+.strip b{color:var(--c)}
+.stage,#trace{position:relative;flex:1;min-height:0}
+.stage{background:#c5d7bc}
+.stage canvas,#trace canvas{position:absolute;width:100%;height:100%;display:block;inset:0}
+.charts{height:clamp(117px,17.3vh,238px);padding:7px 14px 4px}
+.legend{font-size:14px;font-weight:600;justify-content:space-between}
+.legend label{margin-right:12px}.legend select{padding:0 6px;min-height:28px;font-size:14px}
+.transport{padding:9px 12px;border-top:1px solid var(--line)}
+.transport button,.transport select{font-size:14px;padding:4px 10px}
+#bar{flex:1;min-width:45px}#clock{font-size:18px;min-width:80px}
+aside{padding:clamp(14px,1.22vw,25px);gap:11px;justify-content:space-between;overflow:auto}
+aside h2{font-size:clamp(20px,1.5vw,26px);line-height:1.4;margin:5px 0 9px}
+.kicker{color:#096b59;font-weight:700;font-size:15px}
+aside p{font-size:clamp(15px,1.1vw,19px);line-height:1.65;color:#385068}
+table{width:100%;border-collapse:collapse;font-size:clamp(15px,1.07vw,18px)}
+td,th{padding:7px 1px;text-align:right;border-bottom:1px solid #dee6eb}
+td:first-child,th:first-child{text-align:left}
+th{color:var(--muted);font-size:14px;font-weight:600}
+td:not(:first-child){font-size:1.12em;font-weight:650}
+td:nth-child(2),th:nth-child(2),.ca{color:var(--a)}
+td:nth-child(3),th:nth-child(3),.cb{color:var(--b)}
+#uncert{font-size:13px;margin-top:7px;line-height:1.5;color:var(--muted)}
+.take{padding:12px 13px;background:#eaf6f0;border-left:4px solid #188367;border-radius:1px 7px 7px 1px}
+.take h3{font-size:18px;color:#065643;margin-bottom:5px}
+.take p{font-size:15px;line-height:1.6;color:#234c45}
+#more{flex:1}
+.actions{display:flex;gap:9px}.actions button{flex:1}
+dialog{width:min(1000px,96vw);max-height:93vh;overflow:auto;border:none;padding:22px;color:var(--ink)}
+dialog::backdrop{background:#0927389e}
+dialog h2{font-size:22px}dialog h3{font-size:17px;margin:12px 0 4px}dialog p{line-height:1.7;margin:6px 0;color:#304d64}
+dialog .head{padding:0 0 11px;margin-bottom:10px}
+dialog a{color:#115da0}
+#guide{display:grid;grid-template-columns:35% 1fr;gap:20px}
+#guide svg{width:100%;max-height:65vh;background:#edf1ec;border-radius:9px}
+#sumRows{display:grid;grid-template-columns:1fr 1fr;gap:8px 22px}
+#sumRows button{text-align:left;font-size:16px;white-space:normal;padding:10px 13px}
+#sumRows button small{display:block;font-weight:400;margin-top:3px}
+#results{font-size:16px}#results td{padding:9px 4px}
+@media(min-width:1600px){.strip,.legend,.head small,.legend select,aside .take p,#uncert,button,select,nav button,.transport button,.transport select,.sub,small,.views button{font-size:17px}.strip strong,.head h2,.take h3{font-size:20px}.strip{padding:7px 18px}aside{gap:18px}}
+@media(max-height:790px){:root{--gap:9px}header{height:52px}nav{height:48px}main{height:calc(100dvh - 100px);min-height:570px}aside{gap:7px;padding:13px 16px}aside h2{font-size:20px;margin:4px 0 6px}aside p,.take p{font-size:14px}td,th{padding:4px 1px}.take{padding:9px 11px}.head{padding:6px 12px}.transport{padding:6px 10px}.strip{padding:3px 12px}.charts{padding:4px 12px 2px}}
+@media(max-width:1180px){header small,.head small{display:none}nav button{font-size:14px}nav button span{margin-right:4px}main{grid-template-columns:minmax(0,1fr) 322px}.legend,.strip{font-size:13px}.strip strong{font-size:15px}.transport{gap:6px}.transport button,.transport select,.views button{padding:3px 7px}.head h2{font-size:15px}}
+@media(max-width:960px),(max-aspect-ratio:6/5){main{display:flex;flex-direction:column;height:auto}section{height:680px;flex:none}.charts{height:140px}nav{overflow-x:auto}header small{display:none}h1{font-size:18px}header button{font-size:14px;padding:4px 8px}}
+@media(max-width:690px){header{flex-wrap:wrap;height:auto;padding:9px}header svg{display:none}header button{font-size:13px;min-height:30px}nav{height:46px}.head,.legend,.transport,.strip{flex-wrap:wrap;gap:4px}.strip{padding:4px 7px}.head h2{font-size:14px}.strip strong{font-size:14px}.strip span{font-size:12px}.legend select,.legend small{font-size:12px}#maps{height:370px}.transport button,.transport select{font-size:13px}.transport #bar{order:2;flex-basis:95%}#clock{font-size:15px}.head{padding:6px}.views button{font-size:13px}.charts{height:148px}#guide,#sumRows{grid-template-columns:1fr}dialog{padding:14px}#results{font-size:13px}#guide svg{max-height:330px}.head small{display:none}.road .strip span{display:block;width:100%}.strip i{height:19px;width:19px}section{height:655px}}
+#lens{--c:#244960}
+#lens button{font-size:14px;min-height:24px;padding:2px 9px}
+#lens button.active{background:#244960;color:white;border-color:#244960}
+#lens .strip{background:#e7eff3}
+#lesson{display:flex;flex-direction:column;gap:10px}
+#lesson[hidden],[hidden]{display:none!important}
+#focusRead{font-weight:600;font-size:18px;line-height:2.05}
+@media(max-width:690px){#lens .strip span{display:none}.views button{padding:3px 5px}}
+</style></head><body>
+<header><div class="row"><svg viewBox="0 0 40 40" fill="none"><path d="M8 36V21Q8 12 17 12H36M18 36V25Q18 21 22 21H36" stroke="#76dbc2" stroke-width="4"/><path d="M26 3L36 12L26 20" stroke="#fff" stroke-width="3"/></svg><h1>玉古路南向 · 晚高峰实验<small>浙江大学玉泉校区东侧</small></h1></div>
+<div class="row"><button id="modelBtn">道路与假设</button><button class="white" id="summaryBtn">七组结论</button><button id="fs">全屏</button></div></header>
+<nav id="nav"></nav>
+<main><section>
+<div class="head"><h2>西溪路 → 求是路 → 浙大路<small>南向展开图</small></h2>
+<div class="views"><button id="va">单看 A</button><button id="vb">单看 B</button><button id="both" class="active">同步对照</button></div></div>
+<div id="maps">
+<div class="road" id="row0"><div class="strip"><strong><i>A</i><label id="name0"></label></strong><span id="now0"></span></div><div class="stage"><canvas id="road0"></canvas></div></div><div class="road" id="row1"><div class="strip"><strong><i>B</i><label id="name1"></label></strong><span id="now1"></span></div><div class="stage"><canvas id="road1"></canvas></div></div>
+<div class="road" id="lens" hidden><div class="strip"><div class="row"><button id="qLens">求是路口</button><button id="zLens">浙大路口</button></div><span>停车线前约 150 米 · 红色尾灯表示减速或停车</span></div><div class="stage"><canvas id="zoom"></canvas></div></div>
+</div>
+<div class="charts"><div class="legend"><div><label><span class="ca">━ A</span>　<span class="cb">━ B</span></label><select id="measure" aria-label="曲线指标"><option value="park">路内停车数（辆）</option><option value="near">求是路口前停车（辆）</option><option value="far">求是路口后停车（辆）</option><option value="ext">西溪路口外等待（辆）</option><option value="other">支路等待（辆）</option><option value="out">南向累计通过（辆）</option><option value="waiting">暂缓出发（辆）</option></select></div><small>第 1 组随机样本 · 模拟时钟</small></div><div id="trace"><canvas id="plot"></canvas></div></div>
+<div class="transport"><button id="play" class="solid">▶ 播放</button><button id="step">单步</button><button id="reset">从头</button><b id="clock"></b><input id="bar" type="range" aria-label="仿真时刻" min="1" max="1800" value="971"><select id="speed" aria-label="倍速"><option>1×</option><option>2×</option><option>4×</option><option selected>8×</option><option>16×</option><option>32×</option></select><button id="peak">峰段</button></div>
+</section>
+<aside>
+<div><div id="serial" class="kicker"></div><h2 id="question"></h2><p id="why"></p></div>
+<div id="lesson" hidden><h3 id="cond"></h3><div id="focusRead"></div><div class="take"><h3>先观察，再比较</h3><p id="predict"></p></div></div>
+<div id="numbers"><table><thead><tr><th>20 次仿真均值</th><th>A 组</th><th>B 组</th></tr></thead><tbody id="stats"></tbody></table><div id="uncert"></div></div>
+<div class="take"><h3 id="title"></h3><p id="conclusion"></p></div>
+<div class="actions"><button id="more">数据分析</button><button id="next" class="solid">下一组 →</button></div>
+</aside></main>
+<dialog id="modal"><div class="head"><h2 id="mt"></h2><button id="close">关闭 ×</button></div><div id="body"></div></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const samples=JSON.parse($('samples').textContent);
+const colors=['#2463b4','#bf521d'];
+let page=0,view=2,stamp=971,running=false,last=0,pair=[],focusLine=Q;
+const time=t=>'17:'+String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+function box(g,x,y,w,h,r,c){
+  g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill();
+}
+function line(g,points,c,w,dash=[]){
+  g.beginPath();for(const p of points)g.lineTo(...p);
+  g.setLineDash(dash);g.strokeStyle=c;g.lineWidth=w;g.stroke();g.setLineDash([]);
+}
+function disk(g,x,y,r,c){
+  g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fillStyle=c;g.fill();
+}
+function write(g,s,x,y,size,c,weight=600,align='center'){
+  g.fillStyle=c;g.font=weight+' '+size+'px "Segoe UI","Microsoft YaHei",sans-serif';
+  g.textAlign=align;g.textBaseline='middle';g.fillText(s,x,y);
+}
+
+function fraction(c,f){
+  const u=c.prevSide+(c.side-c.prevSide)*f;
+  return u*u*(3-2*u);
+}
+function sprite(g,c,f,scale,focus=false){
+  const side=fraction(c,f),dir=Math.sign(c.side-c.prevSide);
+  g.save();g.scale(scale,scale);
+  if(dir&&side>0&&side<1)g.rotate(dir*.17*Math.sin(Math.PI*side));
+  const col=drivers[c.type].color;
+  if(focus||c.move||dir&&f<1){
+    g.beginPath();g.roundRect(-10,-7,20,14,4);g.lineWidth=1.1;g.strokeStyle='white';g.stroke();
+  }
+  box(g,-7,-3.7,15,9.7,2.7,'#102333aa');box(g,-7.4,-4.6,14.8,9.2,2.5,col);
+  box(g,-5.1,-4,10.3,8,1.8,'#213b51');
+  box(g,-2.9,-4.2,5.6,8.4,1,col);
+  box(g,-3.1,-3.3,.7,6.6,0,'#ffffff85');
+  box(g,3.2,-3.6,.7,7.2,0,'#90b3c9');
+  for(const s of [-1,1]){
+    const y=3.1*s-1;
+    box(g,5.9,y,1.3,2,0,'#fffdda');
+    box(g,-7.5,y,1.5,2,0,'#a82e27');
+    if(c.v===0||c.brake){
+      box(g,-8.1,y-.4,2.6,2.9,.5,'#f22b22');box(g,-7.8,y,.9,2,.3,'#ffb496');
+    }
+    if(dir===s&&(f<1||c.move)){
+      g.fillStyle='#ffe261';g.beginPath();g.moveTo(0,11*s);g.lineTo(-4,6*s);g.lineTo(4,6*s);g.fill();
+      if(f<.55||f>=.86)for(const x of [-6,5])disk(g,x,s*4,1.5,'#ff9d00');
+    }
+  }
+  g.restore();
+}
+
+function fit(el){
+ const w=el.clientWidth,h=el.clientHeight,r=Math.min(2,devicePixelRatio||1);
+ el.width=Math.max(1,w*r);el.height=Math.max(1,h*r);
+}
+const bg=document.createElement('canvas');
+const X=x=>52+1056*x/L;
+function city(){
+ bg.width=2320;bg.height=470;
+ const g=bg.getContext('2d');g.scale(2,2);
+ let n=334;
+ const rnd=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296);
+ box(g,0,0,1160,235,0,'#c6d7c5');
+ box(g,0,162,1112,73,0,'#b8d39f');
+ line(g,[[0,195],[176,183],[320,185],[510,191],[845,187],[1108,192]],'#f6ecca',6);
+ for(let x=108;x<1085;x+=56){
+   const w=33+rnd()*15,h=21+rnd()*13,y=6+rnd()*30;
+   box(g,x+3,y+4,w,h,2,'#80969188');box(g,x,y,w,h,2,'#f5f3e9');box(g,x+2,y+2,w-4,h-5,1,'#a7b7be');box(g,x+6,y+5,14,7,1,'#d8dfe1');
+   if(x<1000){box(g,x+3,208,w,29,1,'#78927f');box(g,x,203,w,26,1,'#e8e4d7');box(g,x+2,205,w-4,21,1,'#bd8367');box(g,x+2,215,w-4,11,0,'#a7755b')}
+ }
+ for(let i=0;i<210;i++){
+   const x=rnd()*1160,y=rnd()<.45?rnd()*72:162+rnd()*70,r=3+rnd()*6;
+   disk(g,x+2,y+3,r,'#496c5c58');disk(g,x,y,r,'#538363');disk(g,x-1,y-2,r*.85,rnd()<.4?'#76aa67':'#84b47e');
+ }
+ // 展开后左为北，右为南。校区位于西侧，求是路自东侧接入。
+ for(const [x,h] of [[X(0),235],[X(Q)+23,120],[X(L)+23,119]]){
+  box(g,x-30,0,60,h,0,'#e8e8d9');box(g,x-24,0,48,h,0,'#697882');
+  line(g,[[x,0],[x,h]],'#ffdc91',2);
+ }
+ box(g,0,75,1160,87,0,'#eeeee3');box(g,0,80,1160,77,0,'#344655');
+ box(g,0,85,1160,67,0,'#475661');
+ for(const y of [88,148])line(g,[[0,y],[1160,y]],'#fef8d7',2);
+ line(g,[[0,118],[1160,118]],'#edf1eb',1.6,[12,10]);
+ for(const x of [X(0),X(Q)+23,X(L)+23]){
+  box(g,x-20,81,40,72,1,'#566772');
+  box(g,x-22,89,3,58,0,'#fcfcf2');
+  for(let i=0;i<9;i++)box(g,x-15,90+i*6.5,9,3.6,0,'#e4e6df');
+ }
+ for(let x=138;x<1080;x+=128)for(let y of [103,133]){
+    line(g,[[x-10,y],[x+7,y]],'#cdd4d3',2.5);line(g,[[x+1,y-5],[x+8,y],[x+1,y+5]],'#cdd4d3',2.6);
+ }
+ for(const [x,label] of [[74,'西溪路口'],[X(Q),'求是路口'],[1085,'浙大路口']]){
+  box(g,x-61,6,122,32,6,'#153848');write(g,label,x,21,20,'#fff');
+ }
+ box(g,155,167,279,34,6,'#f0f7eafb');write(g,'浙江大学 · 玉泉校区',294,184,20,'#335c49');
+ box(g,706,167,199,34,6,'#f0f7eafa');write(g,'校门前路段',805,184,19,'#335c49');
+ box(g,225,44,108,27,6,'#f5f9eff5');box(g,718,44,178,27,6,'#f5f9eff5');
+ write(g,'约 340 m',279,57,17,'#253f4a',700);
+ write(g,'约 460 m（估算）',807,57,17,'#253f4a',700);
+ box(g,0,204,96,31,0,'#24475b');write(g,'北 → 南',48,219,18,'white');
+ box(g,1006,203,154,32,0,'#24475b');write(g,'往浙大路方向',1083,219,18,'white');
+}
+function lamp(g,x,ok){
+ box(g,x-22,43,44,23,7,'#162f40');
+ disk(g,x-10,54,7,ok?'#63444a':'#ff6653');disk(g,x+10,54,7,ok?'#55f19a':'#355c54');
+}
+function map(j,t,f){
+ const {frames,cfg,logs}=pair[j],el=$('road'+j),g=el.getContext('2d'),s=signals(t-1,cfg),d=logs[t-1];
+ g.setTransform(el.width/1160,0,0,el.height/235,0,0);
+ g.drawImage(bg,0,0,1160,235);
+ lamp(g,X(0),s.entry);lamp(g,X(Q),s.main);lamp(g,X(L),s.exit);
+ const cx=X(C);
+ if(cfg.stop){
+  box(g,cx-11,128,17,14,2,s.curb?'#fa652c':'#8b9b9e80');
+  if(s.curb){
+   line(g,[[cx,144],[cx,186]],'#983a22',2);
+   box(g,911,168,130,31,6,'#9e3c20');write(g,'右道受阻',976,183,18,'white');
+  }
+ }
+ box(g,X(Q)-62,169,150,30,6,'#f4f8f8');
+ write(g,'支路等候 '+d.other,X(Q)+13,184,17,'#273e53');
+ for(const c of frames[t-1]){
+  const x=X(c.prev+(c.x-c.prev)*f),y=103+30*fraction(c,f);
+  g.save();g.translate(x,y);
+  if(c.v===0){box(g,-4,y<118?-12:7,7.7,5,1,'#ff6743')}
+  g.scale(.46,.94);sprite(g,c,f,1);g.restore();
+ }
+ $('now'+j).innerHTML='路内停车 <b>'+d.park+'</b>　入口外 <b>'+d.ext+'</b>　支路 <b>'+d.other+'</b> 辆';
+}
+function zoom(t,f){
+ const {frames,cfg,logs}=pair[view],el=$('zoom'),g=el.getContext('2d'),s=signals(t-1,cfg);
+ const px=x=>1065+(x-focusLine)*10;
+ g.setTransform(el.width/1160,0,0,el.height/235,0,0);
+ box(g,0,0,1160,235,0,'#1c3d52');
+ box(g,0,42,1160,150,0,'#cad5ce');box(g,0,48,1160,138,0,'#475766');
+ for(const y of [54,180])box(g,0,y,1160,3,0,'#faf7df');
+ line(g,[[0,117],[690,117]],'white',2,[24,18]);line(g,[[690,117],[1084,117]],'white',2);
+ for(let i=0;i<=5;i++){
+   const x=1065-200*i;
+   write(g,i?30*i+' m':'停车线',x,214,19,'#e4edf2');
+   if(i)for(const y of [86,148]){
+    line(g,[[x-15,y],[x+15,y]],'#ffffff90',4);line(g,[[x+6,y-8],[x+15,y],[x+6,y+8]],'#ffffff90',4);
+   }
+ }
+ box(g,1082,55,4,124,0,'white');const pass=focusLine===Q?s.main:s.exit;
+ box(g,1103,77,40,81,11,'#122435');disk(g,1123,100,13,pass?'#593633':'#ff6454');disk(g,1123,135,13,pass?'#63f69c':'#28483f');
+ if(focusLine===L&&s.curb){
+   box(g,px(C)-8,121,16,55,2,'#fd7733');write(g,'右道受阻',px(C),21,20,'#ffd191');
+ }
+ write(g,'青绿 · 谨慎型　　 白色 · 常规型　　 金色 · 积极型',722,21,18,'#eff5fb');
+ write(g,pass?'当前可放行':'当前停止放行',1060,21,18,pass?'#8ff6c5':'#ffb39b');
+ for(const c of frames[t-1]){
+   const x=px(c.prev+(c.x-c.prev)*f);
+   if(x< -20||x>1084)continue;
+   g.save();g.translate(x,86+62*fraction(c,f));sprite(g,c,f,2.04);g.restore();
+ }
+ const r=logs[t-1];
+ $('focusRead').innerHTML='求是路口前停车　'+r.near+' 辆<br>求是路口后停车　'+r.far+' 辆<br>支路等待　'+r.other+' 辆<br>暂缓出发　'+r.waiting+' 辆';
+}
+function plot(){
+ const el=$('plot'),w=el.clientWidth,h=el.clientHeight,g=el.getContext('2d'),key=$('measure').value;
+ g.setTransform(el.width/w,0,0,el.height/h,0,0);g.clearRect(0,0,w,h);
+ const top=10,bottom=h-21,x=i=>38+(w-65)*i/T;
+ const sets=pair.map(p=>p.logs.slice(0,T).map(r=>r[key]));
+ const max=Math.max(10,Math.ceil(Math.max(...sets[0],...sets[1])/10)*10),y=v=>bottom-(bottom-top)*v/max;
+ box(g,x(540),top,x(1260)-x(540),bottom-top,0,'#eef3ee');
+ for(const n of [0,max/2,max]){
+  line(g,[[38,y(n)],[w-27,y(n)]],'#d6e0e5',1);
+  write(g,n,32,y(n),13,'#556879',500,'right');
+ }
+ for(let i=0;i<=1800;i+=w>500?300:600)write(g,time(i).slice(0,5),x(i),h-7,13,'#465f72',500);
+ for(let j=0;j<2;j++){
+   const pts=sets[j].map((v,i)=>[x(i+1),y(v)]);
+   if(view===2||j===view)line(g,pts,colors[j],1.8);
+ }
+ const t=Math.floor(stamp);
+ line(g,[[x(t),1],[x(t),bottom]],'#182e42',1.5,[4,2]);
+ for(let j=0;j<2;j++)if(view===2||view===j){disk(g,x(t),y(sets[j][t-1]),4.5,colors[j]);disk(g,x(t),y(sets[j][t-1]),2,'#fff')}
+}
+function paint(){
+ const t=Math.min(T,Math.ceil(stamp)),f=stamp-t+1;
+ for(let j=0;j<2;j++)if(view===2||view===j)map(j,t,f);
+ if(view<2)zoom(t,f);
+ if(lastPlot!==t){$('clock').textContent=time(t);$('bar').value=t;plot();lastPlot=t}
+}
+let lastPlot=-1;
+function resize(){
+ for(const el of [$('road0'),$('road1'),$('plot'),$('zoom')])fit(el);
+ lastPlot=-1;paint();
+}
+function pause(){running=false;$('play').textContent='▶ 播放';stamp=Math.ceil(stamp);paint()}
+function toggle(){
+ if(running){pause();return}
+ if(stamp>=T)stamp=1;
+ running=true;last=performance.now();$('play').textContent='Ⅱ 暂停';
+}
+function frame(now){
+ if(running){
+   stamp=Math.min(T,stamp+Math.min(.12,Math.max(0,now-last)/1000)*parseInt($('speed').value));
+   last=now;paint();if(stamp>=T)pause();
+ }
+ requestAnimationFrame(frame);
+}
+function seek(t){pause();stamp=t;paint()}
+function setView(i){
+ view=i;
+ $('lens').hidden=$('lesson').hidden=i===2;
+ $('numbers').hidden=$('title').parentElement.hidden=i!==2;
+ $('more').textContent=i===2?'数据分析':i===0?'再看 B':'同步对照';
+ document.querySelector('.ca').hidden=i===1;document.querySelector('.cb').hidden=i===0;
+ if(i!==2){
+  $('cond').textContent=(i?'B　':'A　')+cases[page][i+1];
+  $('predict').textContent=['看连续几个绿灯结束时，停车的车辆是否越来越多。','后车能绕过慢车，是否也能缩短等红灯的时间？','注意浙大路口前约 100 米处，两条车道的车速有什么变化？','如果南向队伍缩短，求是路上的车辆还能在一轮绿灯内走完吗？','西溪路放出的车队到达时，求是路口是红灯还是绿灯？','暂缓出发的人少在路上等了，连出发前的等待一起算呢？','比较两个路口的停车数，也要看入口外等候数。'][page];
+ }
+ $('qLens').classList.toggle('active',focusLine===Q);$('zLens').classList.toggle('active',focusLine===L);
+ [0,1].forEach(j=>$('row'+j).hidden=i!==2&&i!==j);
+ ['va','vb','both'].forEach((id,j)=>$(id).classList.toggle('active',j===i));
+ resize()
+}
+
+const notes=[
+ ['晚高峰的队伍是怎样形成的？','只提高峰段需求。观察求是路口每轮绿灯结束时，上一轮停下的车是否已经走完。','峰段来车越集中，停车越多','从低峰到高峰，路内同时停车的峰值增至约 2.4 倍。先按信号周期数车，再判断哪里需要疏导。','park'],
+ ['允许换道，能让整条路快多少？','固定来车和驾驶员构成。A 组只跟车，B 组在前后间距足够时允许跨线，换道用时 2 秒。','换道能帮个别车，整体收益小','开放换道后，平均全程仅缩短约 2.7 秒，停车峰值还略有上升。先排查共同瓶颈，别把频繁换道当作治堵办法。','park'],
+ ['校门前少一次干扰，队伍会短多少？','假设距浙大路口约 100 米处，右道每 150 秒受阻 34 秒。B 组只取消这项干扰。','先核查右道有没有反复受阻','如果现场确有接送车占道，可试验路外等候、分散上客。这里测试的是车道受阻，尚未确认原因。','far'],
+ ['只给玉古路多 12 秒绿灯，谁在等？','周期仍为 90 秒。求是路口南向绿灯从 49 秒增至 61 秒，支路可用时长从 35 秒降至 23 秒。','南向快了，支路代价更大','支路平均等候增加约 286 秒。两股车流合计耗时上升，不能只凭玉古路的改善判断方案有效。','other'],
+ ['不加绿灯，能让车队少停一次吗？','保持各方向绿灯时长，将求是路口南向启绿相对西溪路口推迟 30 秒，让先头车接近时再放行。','先试协调时刻，再考虑加绿','南向全程缩短约 23 秒，支路平均等待变化不到 1 秒。现场应按实测车队到达时间确定偏移。','near'],
+ ['导航提醒更及时，等候就会减少吗？','当路内有至少 22 辆停车，约一半来车暂缓出发 120 秒。只改变信息时滞，全程仍从原计划出发时算。','更新信息有帮助，统一推迟仍吃亏','即时组比滞后组快约 5 秒，但仍慢于不提醒的 147.2 秒。应检验错峰幅度和人数，避免一批车同时再出发。','waiting'],
+ ['把两项措施放在一起，效果能保留吗？','在同一批来车上，同时取消假设的右道干扰、将求是路口启绿推迟 30 秒。其他条件与高峰基准一致。','优先验证信号协调与路侧管理','南向全程缩短约 29%，支路平均等候基本持平。高需求下入口仍会积压，不能承诺消除拥堵。','park']
+];
+const labels={time:'南向全程 / 秒',peak:'停车峰值 / 辆',other:'支路等候 / 秒',ext:'入口外峰值 / 辆',total:'累计耗时 / 车分',changes:'换道次数',n:'南向来车 / 辆',m:'支路来车 / 辆',advised:'暂缓出发 / 辆',out:'30 分钟驶出 / 辆',unfinished:'期末在途及等候 / 辆',clear:'额外排空 / 秒'};
+const data=cfg=>samples[JSON.stringify(cfg)];
+const avg=(cfg,key)=>mean(data(cfg).map(r=>r[key]));
+const num=v=>v.toFixed(1);
+function rows(keys,i=page){
+ const [,,,a,b]=cases[i];
+ return keys.map(k=>'<tr><td>'+labels[k]+'</td><td>'+num(avg(a,k))+'</td><td>'+num(avg(b,k))+'</td></tr>').join('');
+}
+function effect(i){
+ const [,,,a,b]=cases[i],diff=data(a).map((r,k)=>r.time-data(b)[k].time);
+ const d=mean(diff),ci=2.093*spread(diff)/Math.sqrt(seeds-1);
+ return 'B 比 A '+(d>0?'快 ':'慢 ')+num(Math.abs(d))+' 秒 · 95% 区间 '+num(Math.abs(d)-ci)+'–'+num(Math.abs(d)+ci)+' 秒';
+}
+function loadCase(i){
+ running=false;$('play').textContent='▶ 播放';page=i;
+ const [name,a,b,c,d]=cases[i],[q,why,title,conclusion,key]=notes[i];
+ pair=[run(c,true),run(d,true)];
+ $('name0').textContent=a;$('name1').textContent=b;
+ $('serial').textContent='实验 '+(i+1)+' / 7　'+name+' · 情景仿真';
+ $('question').textContent=q;$('why').textContent=why;$('title').textContent=title;$('conclusion').textContent=conclusion;
+ $('stats').innerHTML=rows(['time','peak','other',i===1?'changes':i===5?'advised':i===3?'total':'ext']);
+ $('uncert').textContent=effect(i);
+ $('measure').value=key;$('next').textContent=i===6?'汇总结论 →':'下一组 →';
+ [...$('nav').children].forEach((b,j)=>b.setAttribute('aria-current',String(i===j)));
+ stamp=i===3?1255:971;
+ focusLine=i===2?L:Q;setView(2);
+}
+function dialog(title,html){
+ pause();$('mt').textContent=title;$('body').innerHTML=html;$('modal').showModal();
+}
+function extra(){
+ if(page===4||page===6){
+  const phase=page===4;
+  const values=phase?[0,15,25,30,35,45]:[1800,2100,2400];
+  const table=values.map(v=>{
+   const a=phase?(v?{offset:v}:{}):(v===2100?{}:{peak:v});
+   const b=phase?a:{...a,stop:0,offset:30};
+   return '<tr><td>'+v+'</td><td>'+num(avg(a,'time'))+'</td><td>'+num(avg(b,phase?'other':'time'))+'</td><td>'+num(avg(b,'ext'))+'</td></tr>';
+  }).join('');
+  return '<h3>'+(phase?'启绿偏移敏感性':'需求变化下的组合方案')+'</h3><table><thead><tr><th>'+(phase?'偏移 / 秒':'峰值需求 / 辆每时')+'</th><th>'+(phase?'南向全程':'基准全程')+' / 秒</th><th>'+(phase?'支路等候':'组合全程')+' / 秒</th><th>入口外峰值 / 辆</th></tr></thead><tbody>'+table+'</tbody></table><p>'+(phase?'25–35 秒三个测试点的结果接近。340 米按约 41 km/h 行驶需约 30 秒，提供了试验量级。现场车速和车队长度会改变这个窗口。':'三档需求下南向全程均缩短。峰值 2400 辆/时时，组合方案入口外仍平均最多等约 82 辆，需继续检查西溪路一侧的排队。')+'</p>';
+ }
+ return '';
+}
+function details(){
+ const [name,a,b,c,d]=cases[page];
+ const wins=data(d).filter((r,k)=>r.time<data(c)[k].time).length;
+ dialog('实验 '+(page+1)+' · '+name,'<p><b class="ca">A　'+a+'</b>　　<b class="cb">B　'+b+'</b></p><p>'+notes[page][1]+'</p><table id="results"><thead><tr><th>20 次均值</th><th>A</th><th>B</th></tr></thead><tbody>'+rows(Object.keys(labels))+'</tbody></table><p><b>'+effect(page)+'</b>。20 对中有 '+wins+' 对 B 全程更短。</p>'+extra()+'<p class="sub">区间来自每对种子的平均行程差，采用配对 t 区间，只反映模拟随机性。南向含入口外等待和延后出发，支路仅计排队。累计耗时为两者逐车相加，不含其他道路。停车峰值逐次求最大值后取均值。排空时间从 17:30 起计。</p>');
+}
+function summary(){
+ dialog('玉古路南向 · 七组实验结论','<p>点击任一组回看。数值来自假设晚高峰，尚未实测校准。</p><div id="sumRows">'+notes.map((r,i)=>'<button data-page="'+i+'">'+(i+1)+'　'+r[2]+'<small>'+effect(i)+'</small><small>'+r[3]+'</small></button>').join('')+'</div><h3>现场优先做什么？</h3><p>先在两个工作日晚高峰，同步记录三处路口的启绿时间、每 5 分钟车流、车队到达时间、支路等候和右道被占秒数。若存在稳定车队，优先检验协调启绿。若无反复占道，应采用第 5 组的估计，不能套用第 7 组的收益。</p><p>实地验证应由交通管理部门评估行人、非机动车、北向和转向车流，并检查排队是否转移到西溪路。模型参数不作为现场配时指令。</p>');
+ $('sumRows').onclick=e=>{const btn=e.target.closest('button');if(btn){$('modal').close();loadCase(Number(btn.dataset.page))}};
+}
+function guide(){
+ dialog('研究范围与模型假设',`<div id="guide"><div>
+ <svg viewBox="0 0 340 500" role="img" aria-label="依据所给地图重绘的玉古路区位示意，北向朝上">
+ <path d="M27 150L189 210L104 436L0 405Z" fill="#c1dfbe"/><path d="M15 106L185 176L240 25M185 176L295 197M151 267L340 343M107 395L268 451L337 331" fill="none" stroke="#fff" stroke-width="15" stroke-linejoin="round"/>
+ <path d="M4 29L338 51" stroke="#c4cbd1" stroke-width="17"/>
+ <path d="M185 176L151 267L107 395" fill="none" stroke="#126956" stroke-width="10"/>
+ <path d="M158 211L167 231L183 219M115 323L125 345L141 333" stroke="#126956" stroke-width="5" fill="none"/>
+ <g stroke="#126956" stroke-width="4" fill="white"><circle cx="185" cy="176" r="8"/><circle cx="151" cy="267" r="8"/><circle cx="107" cy="395" r="8"/></g>
+ <g font-family="Microsoft YaHei" font-size="15" font-weight="600" fill="#23485c"><text x="48" y="21">天目山路</text><text x="24" y="96">古荡</text><text x="53" y="126" transform="rotate(22 53 126)">西溪路</text><text x="203" y="167">西溪路口</text><text x="173" y="257">求是路口</text><text x="90" y="208">约 340 m</text><text x="155" y="358">约 460 m</text><text x="15" y="281">浙江大学</text><text x="15" y="303">玉泉校区</text><text x="18" y="416">浙大路口</text><text x="204" y="452">浙大路</text><text x="268" y="394" transform="rotate(-59 268 394)">曙光路</text><text x="125" y="151" transform="rotate(-70 125 151)" fill="#07634f">玉古路</text><text x="293" y="88">北</text><path d="M301 96l-9 28 9-5 9 5Z" fill="#183f51"/></g></svg>
+ <p class="sub">按提供的高德地图截图重绘。上北下南，深绿为研究段。主画面为沿南行方向展开的示意图，车道宽度与楼宇不按比例。</p></div>
+ <div><h3>哪些来自道路资料？</h3><p>路口次序与地标依据所给截图。<a href="https://html.rhhz.net/GLJTKJ/20180514.htm" target="_blank" rel="noopener">许雪琦等（2018），表 1 和瓶颈分析</a>记录西溪路至求是路约 340 米，该研究分析历史早高峰。南段按截图两段像素比例估为约 460 米。10:14 的截图不能证明晚高峰流量。</p>
+ <h3>哪些是实验设定？</h3><p>南向等效双车道，按 1.5 米取整为 340.5 米和 460.5 米。西溪路口以南向入口窗口表示，求是路口有主、支两相，浙大路口以有效离开窗口表示。未复刻真实渠化或灯控。支路为单股等效冲突车流，未逐车模拟转向、行人、北向或绕行。</p>
+ <p>从空路开始，17:00–17:05 和 17:25–17:30 需求为 840 辆/时，17:09–17:21 取峰值，中间线性过渡。每秒以需求除以 3600 的概率来一辆。高峰默认 2100 辆/时，支路 620 辆/时。17:30 后停进车并排空。</p>
+ <p>周期 90 秒。西溪路口每周期前 62 秒放行，求是路口前 49 秒南向放行，双方各留 3 秒清空，支路放行 35 秒，每两秒最多一辆。浙大路口从第 63 秒起开放 48 秒，跨周期。距终点约 100 米的右道每 150 秒假设受阻 34 秒。红灯和受阻按硬停车线处理。</p>
+ <h3>如何读图？</h3><p>青绿、白、金表示谨慎、常规、积极型，比例 25%、50%、25%。沿用原版双车道元胞规则，换道跨线两秒，靠近路口限制换道。红短线标示停车，右道橙色块为假设干扰。支路显示当前队列数。曲线绿色底为恒定峰值时段。</p>
+ <p>动画与曲线取种子 1，表格取 20 个配对种子。每组从同一高峰基准单独改变指定条件，组 7 合并两项措施。组 6 把原双路径导航改为单走廊出发提醒，不假定附近有等价捷径。方向键切组，空格播放，F 全屏。</p></div></div>`);
+}
+cases.forEach((c,i)=>{
+ const b=document.createElement('button');
+ b.innerHTML='<span>0'+(i+1)+'</span>'+c[0];b.onclick=()=>loadCase(i);$('nav').appendChild(b)
+});
+$('va').onclick=()=>setView(0);$('vb').onclick=()=>setView(1);$('both').onclick=()=>setView(2);
+$('play').onclick=toggle;$('step').onclick=()=>seek(Math.min(T,Math.floor(stamp)+1));
+$('bar').oninput=()=>seek(Number($('bar').value));$('reset').onclick=()=>seek(1);
+$('peak').onclick=()=>seek(971);$('measure').onchange=plot;
+$('more').onclick=()=>view===2?details():setView(view+1);$('modelBtn').onclick=guide;$('summaryBtn').onclick=summary;
+$('qLens').onclick=()=>{focusLine=Q;setView(view)};
+$('zLens').onclick=()=>{focusLine=L;setView(view)};
+$('close').onclick=()=>$('modal').close();
+$('next').onclick=()=>page===6?summary():loadCase(page+1);
+$('fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.fullscreenEnabled?document.documentElement.requestFullscreen():alert('请按 F11 切换全屏');
+document.addEventListener('keydown',e=>{
+ if($('modal').open||e.target.matches('input,select')||e.ctrlKey||e.altKey||e.metaKey)return;
+ if(e.key===' '){e.preventDefault();if(!e.repeat)toggle()}
+ if(e.key==='ArrowRight')$('next').click();
+ if(e.key==='ArrowLeft'&&page)loadCase(page-1);
+ if(e.key.toLowerCase()==='f')$('fs').click();
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+city();loadCase(0);new ResizeObserver(resize).observe($('maps'));requestAnimationFrame(frame);
+</script></body></html>

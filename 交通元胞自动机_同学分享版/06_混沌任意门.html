@@ -67,20 +67,41 @@ body,button,#msg,small{font-size:11px}button,#play,#dock nav button{padding:7px}
 .light #route-sequence{--foreground:#0e273c;--muted-foreground:#324756;--background:#fff;--viz-series-1:#009990;--viz-series-2:#7961c4}
 .light .rs-side{background:#fff}.light #goldMap{border:1px solid #222}
 @media(max-width:820px){#eta{width:42vw}#mode{flex-basis:100%}aside{top:143px;flex-wrap:wrap}#route-sequence,#basins{top:135px}}
+#eta{position:fixed;right:2%;top:14%;width:27vw;padding:14px;border-radius:16px;background:#081525ed;pointer-events:auto}
+#eta #compare{display:block;margin-top:8px}#eta #compare[hidden]{display:none}
+#twin{width:100%}#ghost{width:100%;background:#1265a1;color:white;margin-top:8px}
+.light #eta{background:#ffffffed;border:1px solid #d7e5ef}
+#mode{margin-right:3%}
+@media(max-width:1050px){
+header{top:10px;gap:3px}#mode{margin:0}#mode button{font-size:12px;padding:8px}
+aside{top:72px;flex-direction:row;flex-wrap:wrap;right:3%;gap:0}
+#eta{top:127px;width:min(315px,38vw);padding:7px}#route-sequence,#basins{top:108px}
+}
+@media(max-width:600px){
+#mode{order:2;width:100%;justify-content:space-around}#mode button{padding:5px;font-size:10px}
+aside{top:101px}aside button{padding:5px}#eta{top:168px;width:46vw}
+#eta small{font-size:9px}#eta #ghost{padding:6px}#dock{gap:5px}
+}
+@media(max-width:1050px){
+  aside{top:calc(var(--header-bottom) + 6px);justify-content:flex-start}
+  #eta{top:calc(var(--tools-bottom) + 6px)}
+  #route-sequence,#basins{top:calc(var(--header-bottom) + 10px)}
+}
+#eta{max-height:55vh;overflow:auto}
 </style>
-<body>
+<body class="light">
 <canvas id="sky"></canvas><canvas id="live" aria-label="相空间，点击选择目标，滚轮缩放，拖动旋转"></canvas>
 <header><div><small>06　/　CHAOS TARGETING</small><h1>混沌任意门</h1></div>
-<nav id="mode"><button data-v="66">混沌　66</button><button data-v="31">有序　31</button><button data-v="0">三路分流</button><button data-v="-1">黑金吸引域</button></nav>
-<section id="eta"><small>双路各两车道 · 360 m · 近期行程</small><canvas id="lanes" width="600" height="218"></canvas></section></header>
+<nav id="mode"><button data-v="40">混沌 40</button><button data-v="66">66</button><button data-v="31">有序 31</button><button data-v="0">三路分流</button><button data-v="-1">黑金吸引域</button></nav>
+<section id="eta"><small id="trafficTitle">当前车流</small><canvas id="lanes" width="600" height="218"></canvas><div id="compare" hidden><small>单次微扰后</small><canvas id="twin" width="600" height="218"></canvas></div><button id="ghost">放出幽灵车</button></section></header>
 <aside><nav id="view"><button data-v="2">3D</button><button data-v="0">zₙ × zₙ₊₁</button><button data-v="1">zₙ × mₙ</button></nav>
-<button id="spin">暂停环绕</button><button id="theme">浅色</button><button id="reset">复位视野</button><button id="full">全屏</button></aside>
+<button id="spin">暂停环绕</button><button id="theme">深色</button><button id="reset">复位视野</button><button id="full">全屏</button></aside>
 <footer>
 <div id="line"><span id="msg"></span><span id="key">● 原轨迹　 <em>● 微扰轨迹</em>　 <strong>◎ 目标</strong></span></div>
-<div id="dock"><div><small>单次微扰预算</small><nav id="budget"><button data-v="1">±0.1%</button><button data-v="5">±0.5%</button><button data-v="10">±1%</button></nav></div>
-<label><small id="round"></small><input id="time" type="range" min="0" max="14" value="14"></label>
-<button id="play">▶　播放拉伸</button><button id="clear">清除靶点</button></div>
-<details><summary>实验说明</summary>右上角复用 02 的双车道仿真，按本轮份额独立抽样，点代表车辆，红点代表制动。每条路显示均速、入口排队数和近期驶出车辆的平均耗时。在发光曲线上点选目标，搜索第 1–14 轮的 4,000 条单次微扰轨迹，再局部细化。金环半径 12 像素，误差按当前视野计算。拖动旋转，滚轮缩放，空格播放。亮点是离散迭代，连线和过渡仅引导视线。预算按连续份额计算。背景为长期轨迹采样，有限次命中不能证明拓扑可迁性或全覆盖。</details>
+<div id="dock"><div><small>单次微扰预算</small><nav id="budget"><button data-v="0.1">±0.01%</button><button data-v="1">±0.1%</button><button data-v="5">±0.5%</button></nav></div>
+<label><small id="round"></small><input id="time" type="range" min="0" max="30" value="0"></label>
+<button id="play">暂停</button><button id="clear">返回实时</button></div>
+<details><summary>实验说明</summary>右上角复用 02 的双车道仿真，按本轮份额独立抽样，点代表车辆，红点代表制动。每条路显示均速、入口排队数和近期驶出车辆的平均耗时。在发光曲线上点选目标，从当前状态逐轮搜索 4,000 条单次微扰轨迹，首次进入靶圈时局部细化。每路固定 15% 本地来车，其余按导航分流。微扰按总份额计，反馈以导航群体归一化。悬停展示固定份额的独立预览，实时车流只调整后续来车。金环半径 12 像素，误差按当前视野计算。拖动旋转，滚轮缩放，空格播放。亮点是离散迭代，连线和过渡仅引导视线。预算按连续份额计算。背景为长期轨迹采样，有限次命中不能证明拓扑可迁性或全覆盖。</details>
 </footer>
 <section hidden id="route-sequence">
 <h3 class="rs-head">三条等价路线 · 初始分流与轮换方向</h3>
@@ -434,59 +455,65 @@ if (typeof module !== 'undefined') module.exports = TwoRoute;
 </script>
 <script>
 'use strict';
-const Portal = (() => {
-  const count = 4000, last = 14;
-  function next(s,a,u=0) {
-    const x = TwoRoute.share(s.z);
-    const m = .5*(s.m + Math.max(0,Math.min(1,x+u)) - TwoRoute.B);
+const Portal=(()=>{
+  const count=4000, floor=.15, flexible=1-2*floor;
+  const share=z=>floor+flexible*TwoRoute.share(z);
+  function next(s,a,u=0){
+    // m is measured relative to the navigation-responsive group.
+    const y=Math.max(floor,Math.min(1-floor,share(s.z)+u));
+    const m=.5*(s.m+(y-floor)/flexible-TwoRoute.B);
     return {z:s.z-a*m,m};
   }
-  function start(a) {
-    // Fixed exhibition phase selected for a broad spread in rounds 9–14.
-    if (a===66) return TwoRoute.initial(1,5452);
+  function start(a){
     let s={z:-2,m:0};
-    for(let i=0;i<4000;i++) s=next(s,a);
+    for(let i=0;i<4000;i++)s=next(s,a);
     return s;
   }
-  function path(s,a,u,n=last) {
-    const points=[s];
-    for(let i=0;i<n;i++) points.push(next(points[i],a,i===0?u:0));
-    return points;
+  function path(s,a,u,n){
+    const pts=[s];
+    for(let i=0;i<n;i++)pts.push(next(pts[i],a,i?0:u));
+    return pts;
   }
-  function cloud(a,budget) {
-    const s=start(a), x=TwoRoute.share(s.z);
-    const lo=Math.max(-budget,-x), hi=Math.min(budget,1-x);
-    const rows=Array.from({length:last+1},()=>[]);
-    for(let i=0;i<count;i++){
-      const u=lo+(hi-lo)*i/(count-1);
-      path(s,a,u).forEach((p,k)=>rows[k].push({...p,u}));
-    }
-    return {rows,a,s,base:path(s,a,0),spacing:(hi-lo)/(count-1)};
-  }
-  function target(data,distance) {
-    let best={error:Infinity};
-    function consider(p,k) {
-      const error=distance(p);
-      if(error<best.error) best={error,k,u:p.u};
-    }
-    for(let k=1;k<=last;k++) for(const p of data.rows[k]) consider(p,k);
-    // Refine only the winning branch, always evaluating the nonlinear map.
-    const {rows,a,s}=data, k=best.k;
-    let delta=data.spacing;
-    for(let j=0;j<9;j++){
-      const mid=best.u;
-      for(let i=-4;i<=4;i++){
-        const u=mid+i*delta/4;
-        if(u>=rows[k][0].u && u<=rows[k][count-1].u)
-          consider({...path(s,a,u,k)[k],u},k);
+  function cloud(a,budget,s=start(a)){
+    const x=share(s.z),lo=Math.max(-budget,floor-x),hi=Math.min(budget,1-floor-x);
+    const pulses=Array.from({length:count},(_,i)=>lo+(hi-lo)*i/(count-1));
+    let row=pulses.map(u=>({...s,u})),index=0;
+    return {lo,hi,pulses,at(k){
+      if(k<index){index=0;row=pulses.map(u=>({...s,u}))}
+      while(index<k){
+        row=row.map(p=>({...next(p,a,index?0:p.u),u:p.u}));
+        index++;
       }
-      delta/=4;
-    }
-    return {...best,points:path(s,a,best.u)};
+      return row;
+    }};
   }
-  return {next,start,path,cloud,target,last};
+  // One row per iteration, with no terminal round or retained history.
+  function* search(s,a,budget,distance,tolerance){
+    const samples=cloud(a,budget,s);
+    for(let k=1;;k++){
+      let best={error:Infinity};
+      for(const p of samples.at(k)){
+        const error=distance(p);
+        if(error<best.error)best={k,error,u:p.u};
+      }
+      if(best.error<=tolerance){
+        let step=(samples.hi-samples.lo)/(count-1);
+        for(let j=0;j<10;j++){
+          for(const u of [best.u-step,best.u+step]){
+            if(u<samples.lo||u>samples.hi)continue;
+            const error=distance(path(s,a,u,k)[k]);
+            if(error<best.error)best={k,u,error};
+          }
+          step*=.5;
+        }
+        return best;
+      }
+      yield best;
+    }
+  }
+  return {share,next,path,start,cloud,search,floor,flexible};
 })();
-if(typeof module!=='undefined') module.exports=Portal;
+if(typeof module!=='undefined')module.exports=Portal;
 </script>
 <script>
 // 1.5 m/格，1 s/步，每车占 3 格，静止时最少留 1 格。0 左道，1 右道。
@@ -656,56 +683,95 @@ function variants(cfg){
   ];
 }
 </script><script>
-// One repeatable 90 s traffic sample per split, using 02's two-lane car-following and lane changes.
+'use strict';
 const trafficView=(()=>{
-  const canvas=document.getElementById('lanes'),g=canvas.getContext('2d');
-  let prob=.5,sim,phase=0;
-  function sample(p){
-    prob=p;
-    sim=new Traffic();
-    sim.guidance=()=>({prob});
-    for(let i=0;i<60;i++)sim.step();
-    phase=0;
+  const previews=new Map();
+  let live,other,initial,step,preview=null;
+  function create(p){
+    const sim=new Traffic({demand:2700});
+    sim.prob=p;
+    // Six of every 20 arrivals are locals. Space them out on both roads.
+    sim.guidance=function(){
+      const i=this.arrivals%20;
+      const prob=[0,7,14].includes(i)?1:[3,10,17].includes(i)?0:
+        (this.prob-Portal.floor)/Portal.flexible;
+      return {prob};
+    };
+    for(let i=0;i<88;i++)sim.step();
+    return sim;
   }
-  sample(prob);
-  function animate(ms){
-    if(document.getElementById('eta').hidden)return;
-    phase+=ms*.005;
-    while(phase>=1){
-      sim.step();phase--;
-      if(sim.t>=90)sample(prob);
-    }
+  function copy(sim){
+    const {guidance,...state}=sim;
+    return Object.assign(new Traffic(),structuredClone(state),{guidance});
+  }
+  function reset(p){
+    if(p!==null)live=create(p);
+    initial=copy(live);step=0;other=null;preview=null;
+  }
+  function split(){other=copy(live)}
+  function paint(id,sim,f){
+    const g=document.getElementById(id).getContext('2d');
     g.clearRect(0,0,600,218);
     sim.roads.forEach((r,i)=>{
       const y=36+i*108;
       const v=mean(r.cars.map(c=>c.v))*5.4;
-      const times=sim.trips.filter(t=>t.route===i).slice(-10);
-      g.fillStyle='#24384a';g.fillRect(10,y,575,60);
-      g.fillStyle='#8396a6';
+      const trips=sim.trips.filter(t=>t.route===i).slice(-10);
+      g.fillStyle=v<17?'#702535':v<30?'#69411a':'#134a48';g.fillRect(10,y,575,60);
+      g.fillStyle='#a4b6c6';
       for(let x=14;x<580;x+=22)g.fillRect(x,y+29,12,2);
       for(const c of r.cars){
-        const x=18+564*(c.prev+c.v*phase)/L;
-        const side=c.prevSide+(c.side-c.prevSide)*phase;
+        const x=18+564*(c.prev+c.v*f)/L,side=c.prevSide+(c.side-c.prevSide)*f;
         g.beginPath();g.arc(x,y+15+30*side,3.8,0,2*Math.PI);
-        g.fillStyle=c.brake?'#ff5469':i?'#ffbd5d':'#52ffe1';
-        g.fill();
+        g.fillStyle=c.brake?'#ff6578':i?'#ffcd79':'#74ffdf';g.fill();
       }
       g.font='22px monospace';g.fillStyle=document.body.classList.contains('light')?'#183047':'#ddedff';
-      g.fillText('AB'[i]+' '+Math.round((i?1-prob:prob)*100)+'%  '+(r.cars.length?Math.round(v):'—')+' km/h  排队 '+r.queue.length+'  '+(times.length?Math.round(mean(times.map(t=>t.time)))+' s':'—'),10,y-9);
+      g.fillText('AB'[i]+' '+Math.round((i?1-sim.prob:sim.prob)*100)+'%  '+(r.cars.length?Math.round(v):'—')+' km/h  排队 '+r.queue.length+'  '+(trips.length?Math.round(mean(trips.map(t=>t.time)))+' s':'—'),10,y-9);
     });
   }
-  return {animate,set(p){if(p!==prob)sample(p)}};
+  function animate(frame,base,twin,pulse){
+    // A single clock drives both paths, including backward seeks and replays.
+    const seconds=frame*12,phase=seconds-Math.floor(seconds);
+    if(step>Math.floor(seconds)){
+      live=copy(initial);other=twin?copy(initial):null;step=0;
+    }
+    function setShares(index){
+      live.prob=Portal.share(base[index].z);
+      if(other)other.prob=index?Portal.share(twin[index].z):live.prob+pulse;
+    }
+    while(step<Math.floor(seconds)){
+      setShares(Math.floor(step/12));
+      for(const sim of [live,other])if(sim){
+        sim.step();
+        if(sim.logs.length>240)sim.logs.splice(0,120);
+        if(sim.trips.length>200)sim.trips.splice(0,100);
+      }
+      step++;
+    }
+    setShares(Math.floor(frame));
+    document.getElementById('trafficTitle').textContent=preview?'悬停预览 · 固定分流样本':'当前车流 · 双路各两车道';
+    paint('lanes',preview||live,preview?1:phase);
+    document.getElementById('compare').hidden=!other||!!preview;
+    if(other&&!preview)paint('twin',other,phase);
+  }
+  function hover(p){
+    if(p===null){preview=null;return}
+    const k=Math.round(p*100);
+    if(!previews.has(k))previews.set(k,create(k/100));
+    preview=previews.get(k);
+  }
+  return {reset,split,animate,hover};
 })();
 </script><script>
 'use strict';
 const $=id=>document.getElementById(id);
 const bg=$('sky').getContext('2d'), ctx=$('live').getContext('2d');
-let a=66,view=2,budget=5,data,hit,goal,playing=false,frame=14,stop=14,stamp;
+let a=40,view=2,budget=5,playing=true,frame=0;
+let orbit,basePath,twinPath,cloud,goal,request,hit,pending,hover,origin;
 let w,h,dpr,cx,cy,sx,sy,zoom=1,dx=0,dy=0,drag;
 const cyan='#54ffe7',gold='#ffd37a',white='#ecf5ff';
 const xOf=p=>view===2?project(p).x:cx+dx+sx*p.z;
 const yOf=p=>view===2?project(p).y:cy+dy-sy*(view?p.m:Portal.next(p,a).z);
-const orbit=Portal.path(Portal.start(66),66,0,24000);
+
 let yaw=.6,pitch=.38,spin=true,prevTime=0;
 function delay(p){
   if(!p.xyz)p.xyz=[p.z+a*p.m,p.z,Portal.next(p,a).z];
@@ -715,7 +781,7 @@ function project(p){
   const [x,y,z]=delay(p);
   const u=x*Math.cos(yaw)+z*Math.sin(yaw),v=z*Math.cos(yaw)-x*Math.sin(yaw);
   const depth=y*Math.sin(pitch)+v*Math.cos(pitch);
-  const size=zoom*Math.min(w/48,h/49)*72/(72-depth);
+  const size=(a===40?1.95:a===31?2.2:1)*zoom*Math.min(w/49,h/49)*72/(72-depth);
   return {x:cx+dx+u*size,y:cy+dy-(y*Math.cos(pitch)-v*Math.sin(pitch))*size,depth};
 }
 function spinning(on){spin=on;$('spin').textContent=on?'暂停环绕':'自动环绕'}
@@ -725,10 +791,25 @@ $('theme').onclick=()=>{
 };
 function update(ms){
   const dt=Math.min(ms-prevTime,75);prevTime=ms;
-  if(a>0&&view===2&&spin&&!drag){
-    yaw+=dt*.00011;backdrop();draw();
+  if(a>0){
+    if(view===2&&spin&&!drag&&!hover&&!request){yaw+=dt*.00011;backdrop()}
+    if(request){
+      const result=request.next();
+      if(result.done){request=null;hit=result.value;launch(hit.u)}
+      else $('msg').textContent='逐轮检索中 · 第 '+result.value.k+' 轮　可按返回实时取消';
+    }else if(playing){
+      const old=Math.floor(frame);
+      frame+=dt/770;
+      if(pending&&Math.floor(frame)>old){
+        extend(old+1);
+        trafficView.animate(old+1,basePath,twinPath,cloud?.pulse||0);
+        const action=pending;
+        start(basePath[old+1],false);action();
+      }
+      if(hit&&frame>=hit.k){frame=hit.k;playing=false}
+    }
+    draw();
   }
-  trafficView.animate(dt);
   requestAnimationFrame(update);
 }
 function resize(){
@@ -736,7 +817,7 @@ function resize(){
   for(const g of [bg,ctx]){
     g.canvas.width=w*dpr;g.canvas.height=h*dpr;g.scale(dpr,dpr);
   }
-  cx=w*.5;cy=h*.47;backdrop();draw();
+  cx=w*(w>900?.38:.31);cy=h*.48;backdrop();draw();
 }
 function backdrop(){
 
@@ -747,7 +828,7 @@ function backdrop(){
   bg.fillStyle='#6089ae44';
   for(let i=cx%32;i<w;i+=32)for(let j=cy%32;j<h;j+=32)bg.fillRect(i,j,1,1);
   if(a<=0)return;
-  const points=a===66?orbit:Portal.path(data.s,a,0,3);
+  const points=orbit;
   if(view===2){
     if(a===31){
       for(const p of points)dot(bg,xOf(p),yOf(p),8,'#cbafff');
@@ -788,69 +869,76 @@ function dot(g,x,y,r,color){
   g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();g.restore();
 }
 function tween(p,q,f){return {z:p.z+(q.z-p.z)*f,m:p.m+(q.m-p.m)*f}}
+let cloudPair;
+function extend(n){
+  while(basePath.length<=n)basePath.push(Portal.next(basePath.at(-1),a));
+  if(twinPath)while(twinPath.length<=n)twinPath.push(Portal.next(twinPath.at(-1),a));
+}
+function start(s,resetTraffic=true){
+  origin=s;basePath=[s];frame=0;playing=true;
+  goal=request=hit=pending=hover=cloud=twinPath=cloudPair=null;
+  trafficView.reset(resetTraffic?Portal.share(s.z):null);
+  trafficView.hover(null);
+  $('clear').hidden=$('key').hidden=true;
+  $('time').max=30;
+}
+function launch(u){
+  cloud=Portal.cloud(a,budget/1000,origin);
+  cloud.pulse=u;
+  twinPath=[origin,Portal.next(origin,a,u)];
+  cloudPair=null;
+  trafficView.split();
+  $('clear').hidden=$('key').hidden=false;
+  playing=true;
+}
+function schedule(action){
+  trafficView.hover(null);hover=null;
+  if(playing&&!request){pending=action;return}
+  start(basePath[Math.floor(frame)],false);action();
+}
 function draw(){
   ctx.clearRect(0,0,w,h);
   if(a<=0)return;
-  const k=Math.floor(frame),f=frame-k,n=Math.min(14,k+1);
-  const row=data.rows[k],after=data.rows[n];
-  const at=path=>tween(path[k],path[n],f);
-  if(!hit){
-    ctx.save();ctx.globalCompositeOperation='lighter';
-    ctx.fillStyle='#18ffd978';ctx.strokeStyle='#46ffdf75';ctx.lineWidth=1.4;
-    ctx.beginPath();
-    let prev;
+  const k=Math.floor(frame),f=frame-k;
+  extend(k+1);
+  if(cloud){
+    if(cloudPair?.k!==k)cloudPair={k,row:cloud.at(k),after:cloud.at(k+1)};
+    const {row,after}=cloudPair;
+    ctx.fillStyle='#18ffd996';
     for(let i=0;i<row.length;i++){
-      const p=tween(row[i],after[i],f),x=xOf(p),y=yOf(p);
-      if(prev && Math.hypot(x-prev.x,y-prev.y)<12)ctx.lineTo(x,y);
-      else ctx.moveTo(x,y);
-      ctx.fillRect(x,y,2,2);prev={x,y};
+      const p=tween(row[i],after[i],f);
+      ctx.fillRect(xOf(p),yOf(p),2.4,2.4);
     }
-    ctx.stroke();ctx.restore();
-    const center=at(data.base);
-    dot(ctx,xOf(center),yOf(center),5,white);
-    $('msg').textContent=a===66?'点击光带上的任意位置，寻找一次微扰。':'同样的微扰，光团仍停留在周期轨道附近。';
-  }else{
-    const x=xOf(goal),y=yOf(goal);
-    ctx.strokeStyle=gold;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,12,0,Math.PI*2);ctx.stroke();
-    for(let i=0;i<4;i++){
-      ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI*i/2);ctx.fillStyle=gold;ctx.fillRect(9,-1,11,2);ctx.restore();
-    }
-    for(const [path,color,r] of [[data.base,white,7],[hit.points,cyan,4]]){
-      const p=at(path);
-      ctx.save();ctx.strokeStyle=color;ctx.globalAlpha=.68;ctx.lineWidth=1.6;
-      if(path===data.base)ctx.setLineDash([5,6]);
-      ctx.beginPath();
-      for(let i=0;i<=k;i++)ctx.lineTo(xOf(path[i]),yOf(path[i]));
-      ctx.lineTo(xOf(p),yOf(p));ctx.stroke();ctx.restore();
-      for(let i=0;i<=k;i++)dot(ctx,xOf(path[i]),yOf(path[i]),2,color);
-      dot(ctx,xOf(p),yOf(p),r,color);
-    }
-    const p=hit.points[hit.k],err=Math.hypot(xOf(p)-x,yOf(p)-y);
-    $('msg').textContent='u₀ = '+(hit.u>0?'+':'')+(100*hit.u).toFixed(9)+'%　·　第 '+hit.k+' 轮'+(err<=12?'命中':'最近点未命中')+'　'+err.toFixed(2)+' px';
   }
-  const share=TwoRoute.share((hit?hit.points:data.base)[k].z)+(hit&&k===0?hit.u:0);
-  trafficView.set(share);
-  $('time').value=Math.round(frame);
-  $('round').textContent='演化轮数　'+k+' / '+stop;
-  $('play').textContent=playing?'Ⅱ　暂停':frame<stop&&frame>0?'▶　继续':hit?'▶　回放靶向':'▶　播放拉伸';
-}
-function tick(now){
-  if(!playing)return;
-  frame=Math.min(stop,frame+(now-stamp)/650);
-  stamp=now;playing=frame<stop;draw();
-  if(playing)requestAnimationFrame(tick);
+  for(const path of [basePath,twinPath])if(path){
+    const color=path===basePath?white:cyan;
+    const p=tween(path[k],path[k+1],f);
+    for(let j=0;j<20;j++){
+      const t=frame-j*.04;if(t<0)break;
+      const i=Math.floor(t),q=tween(path[i],path[i+1],t-i);
+      ctx.globalAlpha=(1-j/20)*.72;
+      dot(ctx,xOf(q),yOf(q),3-j*.1,color);
+    }
+    ctx.globalAlpha=1;dot(ctx,xOf(p),yOf(p),path===basePath?8:5,color);
+  }
+  for(const p of [goal,hover])if(p){
+    ctx.strokeStyle=gold;ctx.lineWidth=2;ctx.beginPath();ctx.arc(xOf(p),yOf(p),12,0,Math.PI*2);ctx.stroke();
+  }
+  trafficView.animate(frame,basePath,twinPath,cloud?.pulse||0);
+  if(!request)$('msg').textContent=hit?'最早采样命中 · 第 '+hit.k+' 轮　u₀ = '+(100*hit.u).toFixed(9)+'%':
+    pending?'下一次迭代时分裂':cloud?'一次微扰 · 两条轨迹共享放车前的车流':a===31?'有序状态 · 观察光团能否离开周期轨道':'悬停预览路况，点击轨道选定目标。';
+  $('time').max=Math.max(+$('time').max,k+10,hit?.k||0);
+  $('time').value=k;$('round').textContent='第 '+k+' 轮　·　拖动可向后延伸';
+  $('play').textContent=hit&&frame>=hit.k?'回放':playing?'暂停':'继续';
 }
 function play(){
-  if(playing){playing=false;draw();return}
-  if(frame>=stop)frame=0;
-  playing=true;stamp=performance.now();requestAnimationFrame(tick);
-}
-function clearGoal(){
-  playing=false;goal=hit=null;
-  frame=stop=14;$('time').max=stop;$('clear').hidden=$('key').hidden=true;
+  if(request)return;
+  if(hit&&frame>=hit.k){
+    frame=0;playing=true;return;
+  }
+  playing=!playing;
 }
 function change(){
-  clearGoal();
   spinning(true);
   for(const id of ['view','dock','line','eta'])$(id).hidden=a<=0;
   $('route-sequence').hidden=!!a;
@@ -859,20 +947,37 @@ function change(){
   $('basins').hidden=a!==-1;
   if(a===0)window.showTriangle();
   if(a===-1)window.showBasin();
-  if(a>0)data=Portal.cloud(a,budget/1000);
+  if(a>0){
+    start(Portal.start(a));
+    orbit=Portal.path(origin,a,0,a===31?2:12000);
+  }
   for(const [id,value] of Object.entries({mode:a,view,budget}))
     for(const btn of $(id).children)btn.classList.toggle('active',+btn.dataset.v===value);
-  if(w)reset();else resize();
+  resize();
 }
 function reset(){yaw=.6;pitch=.38;zoom=1;dx=dy=0;backdrop();draw()}
 $('mode').onclick=e=>{if(e.target.dataset.v){a=+e.target.dataset.v;change()}};
-$('view').onclick=e=>{if(e.target.dataset.v){view=+e.target.dataset.v;clearGoal();reset()}};
-$('budget').onclick=e=>{if(e.target.dataset.v){budget=+e.target.dataset.v;change()}};
+$('view').onclick=e=>{if(e.target.dataset.v){view=+e.target.dataset.v;reset()}};
+$('budget').onclick=e=>{
+  if(!e.target.dataset.v)return;
+  budget=+e.target.dataset.v;
+  for(const b of $('budget').children)b.classList.toggle('active',+b.dataset.v===budget);
+  if(cloud||request)start(basePath[Math.floor(frame)],false);
+};
+$('ghost').onclick=()=>schedule(()=>{
+  const x=Portal.share(origin.z);
+  launch((x>.5?-1:1)*budget/1000);
+});
 $('reset').onclick=reset;
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
 $('play').onclick=play;
-$('clear').onclick=()=>{clearGoal();draw()};
-$('time').oninput=e=>{playing=false;frame=+e.target.value;draw()};
+$('clear').onclick=()=>start(basePath[Math.floor(frame)],false);
+$('time').oninput=e=>{
+  if(request)return;
+  playing=false;pending=null;frame=+e.target.value;
+  if(hit)frame=Math.min(frame,hit.k);
+  draw();
+};
 window.onkeydown=e=>{if(a>0&&e.code==='Space'&&e.target.tagName!=='SUMMARY'){e.preventDefault();play()}};
 $('live').onwheel=e=>{
   e.preventDefault();
@@ -884,8 +989,21 @@ $('live').onpointerdown=e=>{
   e.target.setPointerCapture(e.pointerId);
   drag={yaw,pitch,x:e.clientX,y:e.clientY,dx,dy};
 };
+function pick(x,y){
+  let best=null,d=24**2;
+  for(const p of orbit){
+    const error=(xOf(p)-x)**2+(yOf(p)-y)**2;
+    if(error<d){best=p;d=error}
+  }
+  return best;
+}
+$('live').onpointerleave=()=>{hover=null;trafficView.hover(null)};
 $('live').onpointermove=e=>{
-  if(!drag)return;
+  if(a<=0)return;
+  if(!drag){
+    hover=pick(e.clientX,e.clientY);
+    trafficView.hover(hover?Portal.share(hover.z):null);return;
+  }
   const x=e.clientX-drag.x,y=e.clientY-drag.y;
   if(Math.hypot(x,y)>4)drag.moved=true;
   if(drag.moved){
@@ -898,28 +1016,30 @@ $('live').onpointercancel=()=>drag=null;
 $('live').onpointerup=e=>{
   const moved=!drag||drag.moved;drag=null;
   if(a<=0||moved)return;
-  const x=e.clientX,y=e.clientY,z=(x-cx-dx)/sx,v=(cy+dy-y)/sy;
-  if(view===2){
-    spinning(false);
-    const samples=a===66?orbit:data.base;
-    const dist=p=>Math.hypot(xOf(p)-x,yOf(p)-y);
-    const candidate=samples.reduce((best,p)=>dist(p)<dist(best)?p:best);
-    if(dist(candidate)>24){$('msg').textContent='请点在发光轨道上。';return}
-    goal=candidate;
-    const q=delay(goal);
-    hit=Portal.target(data,p=>{
+  const target=pick(e.clientX,e.clientY);
+  if(!target)return;
+  spinning(false);
+  schedule(()=>{
+    goal=target;
+    $('clear').hidden=false;
+    const xyz=delay(goal);
+    request=Portal.search(origin,a,budget/1000,p=>{
       const r=delay(p);
-      return Math.hypot(r[0]-q[0],r[1]-q[1],r[2]-q[2]);
-    });
-  }else{
-  goal={z,m:view?v:2*(z-v)/a-TwoRoute.share(z)+.4};
-  hit=Portal.target(data,p=>Math.hypot(xOf(p)-x,yOf(p)-y));
-  }
-  frame=stop=hit.k;$('time').max=stop;playing=false;
-  $('clear').hidden=$('key').hidden=false;draw();
+      const spatial=Math.hypot(r[0]-xyz[0],r[1]-xyz[1],r[2]-xyz[2]);
+      return Math.max(spatial*24,Math.hypot(xOf(p)-xOf(goal),yOf(p)-yOf(goal)));
+    },12);
+  });
 };
 window.onresize=resize;
 change();
 requestAnimationFrame(update);
+const toolLayout=new ResizeObserver(()=>{
+  for(const [selector,key] of [['header','header'],['aside','tools']]){
+    const y=document.querySelector(selector).getBoundingClientRect().bottom;
+    document.body.style.setProperty('--'+key+'-bottom',y+'px');
+  }
+});
+toolLayout.observe(document.querySelector('header'));
+toolLayout.observe(document.querySelector('aside'));
 </script>
 </body></html>

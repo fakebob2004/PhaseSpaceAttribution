@@ -1,12 +1,13 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const bg=$('sky').getContext('2d'), ctx=$('live').getContext('2d');
-let a=66,view=2,budget=5,data,hit,goal,playing=false,frame=14,stop=14,stamp;
+let a=40,view=2,budget=5,playing=true,frame=0;
+let orbit,basePath,twinPath,cloud,goal,request,hit,pending,hover,origin;
 let w,h,dpr,cx,cy,sx,sy,zoom=1,dx=0,dy=0,drag;
 const cyan='#54ffe7',gold='#ffd37a',white='#ecf5ff';
 const xOf=p=>view===2?project(p).x:cx+dx+sx*p.z;
 const yOf=p=>view===2?project(p).y:cy+dy-sy*(view?p.m:Portal.next(p,a).z);
-const orbit=Portal.path(Portal.start(66),66,0,24000);
+
 let yaw=.6,pitch=.38,spin=true,prevTime=0;
 function delay(p){
   if(!p.xyz)p.xyz=[p.z+a*p.m,p.z,Portal.next(p,a).z];
@@ -16,7 +17,7 @@ function project(p){
   const [x,y,z]=delay(p);
   const u=x*Math.cos(yaw)+z*Math.sin(yaw),v=z*Math.cos(yaw)-x*Math.sin(yaw);
   const depth=y*Math.sin(pitch)+v*Math.cos(pitch);
-  const size=zoom*Math.min(w/48,h/49)*72/(72-depth);
+  const size=(a===40?1.95:a===31?2.2:1)*zoom*Math.min(w/49,h/49)*72/(72-depth);
   return {x:cx+dx+u*size,y:cy+dy-(y*Math.cos(pitch)-v*Math.sin(pitch))*size,depth};
 }
 function spinning(on){spin=on;$('spin').textContent=on?'暂停环绕':'自动环绕'}
@@ -26,10 +27,25 @@ $('theme').onclick=()=>{
 };
 function update(ms){
   const dt=Math.min(ms-prevTime,75);prevTime=ms;
-  if(a>0&&view===2&&spin&&!drag){
-    yaw+=dt*.00011;backdrop();draw();
+  if(a>0){
+    if(view===2&&spin&&!drag&&!hover&&!request){yaw+=dt*.00011;backdrop()}
+    if(request){
+      const result=request.next();
+      if(result.done){request=null;hit=result.value;launch(hit.u)}
+      else $('msg').textContent='逐轮检索中 · 第 '+result.value.k+' 轮　可按返回实时取消';
+    }else if(playing){
+      const old=Math.floor(frame);
+      frame+=dt/770;
+      if(pending&&Math.floor(frame)>old){
+        extend(old+1);
+        trafficView.animate(old+1,basePath,twinPath,cloud?.pulse||0);
+        const action=pending;
+        start(basePath[old+1],false);action();
+      }
+      if(hit&&frame>=hit.k){frame=hit.k;playing=false}
+    }
+    draw();
   }
-  trafficView.animate(dt);
   requestAnimationFrame(update);
 }
 function resize(){
@@ -37,7 +53,7 @@ function resize(){
   for(const g of [bg,ctx]){
     g.canvas.width=w*dpr;g.canvas.height=h*dpr;g.scale(dpr,dpr);
   }
-  cx=w*.5;cy=h*.47;backdrop();draw();
+  cx=w*(w>900?.38:.31);cy=h*.48;backdrop();draw();
 }
 function backdrop(){
 
@@ -48,7 +64,7 @@ function backdrop(){
   bg.fillStyle='#6089ae44';
   for(let i=cx%32;i<w;i+=32)for(let j=cy%32;j<h;j+=32)bg.fillRect(i,j,1,1);
   if(a<=0)return;
-  const points=a===66?orbit:Portal.path(data.s,a,0,3);
+  const points=orbit;
   if(view===2){
     if(a===31){
       for(const p of points)dot(bg,xOf(p),yOf(p),8,'#cbafff');
@@ -89,69 +105,76 @@ function dot(g,x,y,r,color){
   g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();g.restore();
 }
 function tween(p,q,f){return {z:p.z+(q.z-p.z)*f,m:p.m+(q.m-p.m)*f}}
+let cloudPair;
+function extend(n){
+  while(basePath.length<=n)basePath.push(Portal.next(basePath.at(-1),a));
+  if(twinPath)while(twinPath.length<=n)twinPath.push(Portal.next(twinPath.at(-1),a));
+}
+function start(s,resetTraffic=true){
+  origin=s;basePath=[s];frame=0;playing=true;
+  goal=request=hit=pending=hover=cloud=twinPath=cloudPair=null;
+  trafficView.reset(resetTraffic?Portal.share(s.z):null);
+  trafficView.hover(null);
+  $('clear').hidden=$('key').hidden=true;
+  $('time').max=30;
+}
+function launch(u){
+  cloud=Portal.cloud(a,budget/1000,origin);
+  cloud.pulse=u;
+  twinPath=[origin,Portal.next(origin,a,u)];
+  cloudPair=null;
+  trafficView.split();
+  $('clear').hidden=$('key').hidden=false;
+  playing=true;
+}
+function schedule(action){
+  trafficView.hover(null);hover=null;
+  if(playing&&!request){pending=action;return}
+  start(basePath[Math.floor(frame)],false);action();
+}
 function draw(){
   ctx.clearRect(0,0,w,h);
   if(a<=0)return;
-  const k=Math.floor(frame),f=frame-k,n=Math.min(14,k+1);
-  const row=data.rows[k],after=data.rows[n];
-  const at=path=>tween(path[k],path[n],f);
-  if(!hit){
-    ctx.save();ctx.globalCompositeOperation='lighter';
-    ctx.fillStyle='#18ffd978';ctx.strokeStyle='#46ffdf75';ctx.lineWidth=1.4;
-    ctx.beginPath();
-    let prev;
+  const k=Math.floor(frame),f=frame-k;
+  extend(k+1);
+  if(cloud){
+    if(cloudPair?.k!==k)cloudPair={k,row:cloud.at(k),after:cloud.at(k+1)};
+    const {row,after}=cloudPair;
+    ctx.fillStyle='#18ffd996';
     for(let i=0;i<row.length;i++){
-      const p=tween(row[i],after[i],f),x=xOf(p),y=yOf(p);
-      if(prev && Math.hypot(x-prev.x,y-prev.y)<12)ctx.lineTo(x,y);
-      else ctx.moveTo(x,y);
-      ctx.fillRect(x,y,2,2);prev={x,y};
+      const p=tween(row[i],after[i],f);
+      ctx.fillRect(xOf(p),yOf(p),2.4,2.4);
     }
-    ctx.stroke();ctx.restore();
-    const center=at(data.base);
-    dot(ctx,xOf(center),yOf(center),5,white);
-    $('msg').textContent=a===66?'点击光带上的任意位置，寻找一次微扰。':'同样的微扰，光团仍停留在周期轨道附近。';
-  }else{
-    const x=xOf(goal),y=yOf(goal);
-    ctx.strokeStyle=gold;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,12,0,Math.PI*2);ctx.stroke();
-    for(let i=0;i<4;i++){
-      ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI*i/2);ctx.fillStyle=gold;ctx.fillRect(9,-1,11,2);ctx.restore();
-    }
-    for(const [path,color,r] of [[data.base,white,7],[hit.points,cyan,4]]){
-      const p=at(path);
-      ctx.save();ctx.strokeStyle=color;ctx.globalAlpha=.68;ctx.lineWidth=1.6;
-      if(path===data.base)ctx.setLineDash([5,6]);
-      ctx.beginPath();
-      for(let i=0;i<=k;i++)ctx.lineTo(xOf(path[i]),yOf(path[i]));
-      ctx.lineTo(xOf(p),yOf(p));ctx.stroke();ctx.restore();
-      for(let i=0;i<=k;i++)dot(ctx,xOf(path[i]),yOf(path[i]),2,color);
-      dot(ctx,xOf(p),yOf(p),r,color);
-    }
-    const p=hit.points[hit.k],err=Math.hypot(xOf(p)-x,yOf(p)-y);
-    $('msg').textContent='u₀ = '+(hit.u>0?'+':'')+(100*hit.u).toFixed(9)+'%　·　第 '+hit.k+' 轮'+(err<=12?'命中':'最近点未命中')+'　'+err.toFixed(2)+' px';
   }
-  const share=TwoRoute.share((hit?hit.points:data.base)[k].z)+(hit&&k===0?hit.u:0);
-  trafficView.set(share);
-  $('time').value=Math.round(frame);
-  $('round').textContent='演化轮数　'+k+' / '+stop;
-  $('play').textContent=playing?'Ⅱ　暂停':frame<stop&&frame>0?'▶　继续':hit?'▶　回放靶向':'▶　播放拉伸';
-}
-function tick(now){
-  if(!playing)return;
-  frame=Math.min(stop,frame+(now-stamp)/650);
-  stamp=now;playing=frame<stop;draw();
-  if(playing)requestAnimationFrame(tick);
+  for(const path of [basePath,twinPath])if(path){
+    const color=path===basePath?white:cyan;
+    const p=tween(path[k],path[k+1],f);
+    for(let j=0;j<20;j++){
+      const t=frame-j*.04;if(t<0)break;
+      const i=Math.floor(t),q=tween(path[i],path[i+1],t-i);
+      ctx.globalAlpha=(1-j/20)*.72;
+      dot(ctx,xOf(q),yOf(q),3-j*.1,color);
+    }
+    ctx.globalAlpha=1;dot(ctx,xOf(p),yOf(p),path===basePath?8:5,color);
+  }
+  for(const p of [goal,hover])if(p){
+    ctx.strokeStyle=gold;ctx.lineWidth=2;ctx.beginPath();ctx.arc(xOf(p),yOf(p),12,0,Math.PI*2);ctx.stroke();
+  }
+  trafficView.animate(frame,basePath,twinPath,cloud?.pulse||0);
+  if(!request)$('msg').textContent=hit?'最早采样命中 · 第 '+hit.k+' 轮　u₀ = '+(100*hit.u).toFixed(9)+'%':
+    pending?'下一次迭代时分裂':cloud?'一次微扰 · 两条轨迹共享放车前的车流':a===31?'有序状态 · 观察光团能否离开周期轨道':'悬停预览路况，点击轨道选定目标。';
+  $('time').max=Math.max(+$('time').max,k+10,hit?.k||0);
+  $('time').value=k;$('round').textContent='第 '+k+' 轮　·　拖动可向后延伸';
+  $('play').textContent=hit&&frame>=hit.k?'回放':playing?'暂停':'继续';
 }
 function play(){
-  if(playing){playing=false;draw();return}
-  if(frame>=stop)frame=0;
-  playing=true;stamp=performance.now();requestAnimationFrame(tick);
-}
-function clearGoal(){
-  playing=false;goal=hit=null;
-  frame=stop=14;$('time').max=stop;$('clear').hidden=$('key').hidden=true;
+  if(request)return;
+  if(hit&&frame>=hit.k){
+    frame=0;playing=true;return;
+  }
+  playing=!playing;
 }
 function change(){
-  clearGoal();
   spinning(true);
   for(const id of ['view','dock','line','eta'])$(id).hidden=a<=0;
   $('route-sequence').hidden=!!a;
@@ -160,20 +183,37 @@ function change(){
   $('basins').hidden=a!==-1;
   if(a===0)window.showTriangle();
   if(a===-1)window.showBasin();
-  if(a>0)data=Portal.cloud(a,budget/1000);
+  if(a>0){
+    start(Portal.start(a));
+    orbit=Portal.path(origin,a,0,a===31?2:12000);
+  }
   for(const [id,value] of Object.entries({mode:a,view,budget}))
     for(const btn of $(id).children)btn.classList.toggle('active',+btn.dataset.v===value);
-  if(w)reset();else resize();
+  resize();
 }
 function reset(){yaw=.6;pitch=.38;zoom=1;dx=dy=0;backdrop();draw()}
 $('mode').onclick=e=>{if(e.target.dataset.v){a=+e.target.dataset.v;change()}};
-$('view').onclick=e=>{if(e.target.dataset.v){view=+e.target.dataset.v;clearGoal();reset()}};
-$('budget').onclick=e=>{if(e.target.dataset.v){budget=+e.target.dataset.v;change()}};
+$('view').onclick=e=>{if(e.target.dataset.v){view=+e.target.dataset.v;reset()}};
+$('budget').onclick=e=>{
+  if(!e.target.dataset.v)return;
+  budget=+e.target.dataset.v;
+  for(const b of $('budget').children)b.classList.toggle('active',+b.dataset.v===budget);
+  if(cloud||request)start(basePath[Math.floor(frame)],false);
+};
+$('ghost').onclick=()=>schedule(()=>{
+  const x=Portal.share(origin.z);
+  launch((x>.5?-1:1)*budget/1000);
+});
 $('reset').onclick=reset;
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
 $('play').onclick=play;
-$('clear').onclick=()=>{clearGoal();draw()};
-$('time').oninput=e=>{playing=false;frame=+e.target.value;draw()};
+$('clear').onclick=()=>start(basePath[Math.floor(frame)],false);
+$('time').oninput=e=>{
+  if(request)return;
+  playing=false;pending=null;frame=+e.target.value;
+  if(hit)frame=Math.min(frame,hit.k);
+  draw();
+};
 window.onkeydown=e=>{if(a>0&&e.code==='Space'&&e.target.tagName!=='SUMMARY'){e.preventDefault();play()}};
 $('live').onwheel=e=>{
   e.preventDefault();
@@ -185,8 +225,21 @@ $('live').onpointerdown=e=>{
   e.target.setPointerCapture(e.pointerId);
   drag={yaw,pitch,x:e.clientX,y:e.clientY,dx,dy};
 };
+function pick(x,y){
+  let best=null,d=24**2;
+  for(const p of orbit){
+    const error=(xOf(p)-x)**2+(yOf(p)-y)**2;
+    if(error<d){best=p;d=error}
+  }
+  return best;
+}
+$('live').onpointerleave=()=>{hover=null;trafficView.hover(null)};
 $('live').onpointermove=e=>{
-  if(!drag)return;
+  if(a<=0)return;
+  if(!drag){
+    hover=pick(e.clientX,e.clientY);
+    trafficView.hover(hover?Portal.share(hover.z):null);return;
+  }
   const x=e.clientX-drag.x,y=e.clientY-drag.y;
   if(Math.hypot(x,y)>4)drag.moved=true;
   if(drag.moved){
@@ -199,26 +252,28 @@ $('live').onpointercancel=()=>drag=null;
 $('live').onpointerup=e=>{
   const moved=!drag||drag.moved;drag=null;
   if(a<=0||moved)return;
-  const x=e.clientX,y=e.clientY,z=(x-cx-dx)/sx,v=(cy+dy-y)/sy;
-  if(view===2){
-    spinning(false);
-    const samples=a===66?orbit:data.base;
-    const dist=p=>Math.hypot(xOf(p)-x,yOf(p)-y);
-    const candidate=samples.reduce((best,p)=>dist(p)<dist(best)?p:best);
-    if(dist(candidate)>24){$('msg').textContent='请点在发光轨道上。';return}
-    goal=candidate;
-    const q=delay(goal);
-    hit=Portal.target(data,p=>{
+  const target=pick(e.clientX,e.clientY);
+  if(!target)return;
+  spinning(false);
+  schedule(()=>{
+    goal=target;
+    $('clear').hidden=false;
+    const xyz=delay(goal);
+    request=Portal.search(origin,a,budget/1000,p=>{
       const r=delay(p);
-      return Math.hypot(r[0]-q[0],r[1]-q[1],r[2]-q[2]);
-    });
-  }else{
-  goal={z,m:view?v:2*(z-v)/a-TwoRoute.share(z)+.4};
-  hit=Portal.target(data,p=>Math.hypot(xOf(p)-x,yOf(p)-y));
-  }
-  frame=stop=hit.k;$('time').max=stop;playing=false;
-  $('clear').hidden=$('key').hidden=false;draw();
+      const spatial=Math.hypot(r[0]-xyz[0],r[1]-xyz[1],r[2]-xyz[2]);
+      return Math.max(spatial*24,Math.hypot(xOf(p)-xOf(goal),yOf(p)-yOf(goal)));
+    },12);
+  });
 };
 window.onresize=resize;
 change();
 requestAnimationFrame(update);
+const toolLayout=new ResizeObserver(()=>{
+  for(const [selector,key] of [['header','header'],['aside','tools']]){
+    const y=document.querySelector(selector).getBoundingClientRect().bottom;
+    document.body.style.setProperty('--'+key+'-bottom',y+'px');
+  }
+});
+toolLayout.observe(document.querySelector('header'));
+toolLayout.observe(document.querySelector('aside'));

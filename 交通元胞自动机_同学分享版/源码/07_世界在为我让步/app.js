@@ -4,11 +4,11 @@ const {nodes,stops,edges,route,speed,evaluate}=City;
 const g=$('map').getContext('2d'),plot=$('plot').getContext('2d');
 let cfg,base,alt,path,active,t,playing=false,movie=false,local=false,previous=0;
 let W,H,scale,X,Y;
-const preset={from:97,to:385,start:480,gain:66,seed:3665};
-const demo=[{from:170,to:97,t:-15}];
+let savedDemo;
+const {preset,demo}=recordedTrip;
 const pad=n=>String(n).padStart(2,'0');
 function clock(minutes,seconds=false){
-  const s=(Math.round(minutes*60)+86400)%86400;
+  const s=(Math.round(minutes*60)%86400+86400)%86400;
   return pad(Math.floor(s/3600))+':'+pad(Math.floor(s/60)%60)+(seconds?':'+pad(s%60):'');
 }
 function duration(minutes){
@@ -20,27 +20,38 @@ function select(result,time){
   active=result;t=Math.min(time,result.duration);
   $('base').classList.toggle('active',result===base);
   $('alter').classList.toggle('active',result===alt);
+  $('progress').min=-result.lead;
   $('progress').max=result.duration;
-  $('begin').textContent=clock(cfg.start-20);
+  $('begin').textContent=clock(cfg.start-result.lead);
   $('depart').textContent=clock(cfg.start)+' 出发';
   $('end').textContent=local?'抵达':clock(cfg.start+result.duration,true)+' 抵达';
 }
-function load(config,orders){
+function load(config,orders,checked){
   cfg=config;path=route(cfg.from,cfg.to);
-  base=evaluate(cfg);alt=evaluate(cfg,orders);
+  if(checked){[base,alt]=checked}
+  else if(config===preset&&savedDemo){
+    [base,alt]=savedDemo;
+  }else{
+    cfg={...config,horizon:Math.max(config.horizon||45,...orders.map(o=>1-o.t))};
+    const cache=config===preset?recordedTrip.traces:[];
+    base=Commute.resolve(path,evaluate(cfg),cache[0]);
+    alt=orders.length?Commute.resolve(path,evaluate(cfg,orders),cache[1]):{...base,orders:[]};
+    if(config===preset)savedDemo=[base,alt];
+  }
+  flowRun=null;
   playing=movie=false;select(alt,0);
 }
 function sense(){
   $('sense').textContent=local?'家门口路口':'导航报时';
-  $('phase').querySelector('small').textContent=local?'起点路口 · '+label(cfg.from):'三维负载差';
+  $('phase').querySelector('small').textContent=local?'起点路口 · '+label(cfg.from):'同一路段 · 未来 300 米';
   select(active,t);
 }
 $('sense').onclick=()=>{local=!local;sense()};
 $('movie').onclick=()=>{
-  $('pace').value='auto';switchView(false);resize();load(preset,demo);local=false;sense();select(base,0);movie=playing=true;
+  $('pace').value='auto';switchView(true);resize();load(preset,demo);local=false;sense();select(base,0);movie=playing=true;
 };
 $('play').onclick=()=>{
-  if(t>=active.duration)t=active===base?0:Math.max(-20,Math.min(0,...alt.orders.map(o=>o.t))-1);
+  if(t>=active.duration)t=active===base?0:Math.max(-active.lead,Math.min(0,...alt.orders.map(o=>o.t))-1);
   playing=!playing;
 };
 $('progress').oninput=e=>{movie=playing=false;flowRun=null;t=+e.target.value};
@@ -58,6 +69,12 @@ function editOrders(){
     const order=alt.orders[area.children.length]||{from:null,to:97,t:-15};
     const div=document.createElement('div');div.className='row';
     div.innerHTML='<select aria-label="打车起点">'+options(order.from,true)+'</select><select aria-label="打车终点">'+options(order.to)+'</select><input aria-label="打车时刻" type="time" required value="'+clock(cfg.start+order.t)+'">';
+    const lead=document.createElement('input');
+    lead.type='number';lead.min=1;lead.step=1;lead.required=true;lead.value=-order.t;
+    lead.setAttribute('aria-label','提前分钟');div.append(lead);
+    const time=div.children[2],start=()=>$('start').valueAsNumber/60000;
+    lead.oninput=()=>{if(lead.value)time.value=clock(start()-lead.valueAsNumber)};
+    time.oninput=()=>{lead.value=(start()-time.valueAsNumber/60000+1440)%1440||1440};
     area.append(div);
   }
 }
@@ -65,34 +82,65 @@ $('setup').onclick=()=>{
   movie=playing=false;
   $('from').innerHTML=options(cfg.from);$('to').innerHTML=options(cfg.to);
   $('start').value=clock(cfg.start);$('gainValue').value=$('gain').value=cfg.gain;
+  $('horizon').value=cfg.horizon||45;
   $('budget').value=Math.max(1,alt.orders.length);$('orders').replaceChildren();editOrders();
   $('info').textContent=local?'路口模式按出发时首段车速搜索。':'导航模式按全程用时搜索。';
   $('panel').showModal();
 };
+$('start').oninput=()=>{
+  for(const div of $('orders').children)div.children[3].oninput();
+};
 $('gain').oninput=e=>$('gainValue').value=e.target.value;
 $('close').onclick=()=>$('panel').close();
 $('budget').onchange=editOrders;
-$('settings').onsubmit=e=>{
+$('settings').onsubmit=async e=>{
   e.preventDefault();
   const start=$('start').valueAsNumber/60000;
-  const config={start,seed:3665+start-480,gain:+$('gain').value,from:+$('from').value,to:+$('to').value};
+  const config={start,horizon:$('horizon').valueAsNumber,seed:preset.seed+start-preset.start,gain:+$('gain').value,from:+$('from').value,to:+$('to').value};
   if(config.from===config.to){$('info').textContent='请选两个不同的通勤节点。';return}
-  let orders=[];
+  let orders=[],checked;
+  if(!Number.isSafeInteger(config.horizon)||config.horizon<1)return;
   if(e.submitter===$('auto')){
-    orders=City.search(config,+$('budget').value,320,local).orders;
+    const candidates=[],budget=+$('budget').value;
+    const itinerary=route(config.from,config.to);
+    const pause=async text=>{
+      $('info').textContent=text;
+      await new Promise(resolve=>setTimeout(resolve,40));
+    };
+    const controls=$('settings').querySelectorAll('button:not(#close),input,select');
+    controls.forEach(c=>c.disabled=true);
+    try{
+      await pause('正在向前搜索 '+config.horizon+' 分钟内的订单…');
+      if(!$('panel').open)return;
+      City.search(config,budget,320,local,candidates);
+      await pause('复算原始通勤…');
+      if(!$('panel').open)return;
+      const unchanged=Commute.resolve(itinerary,evaluate(config));
+      let winner=unchanged;
+      const score=r=>local?-r.segments[0].v:r.duration;
+      for(const [i,candidate] of candidates.entries()){
+        await pause('逐车复核候选 '+(i+1)+' / '+candidates.length);
+        if(!$('panel').open)return;
+        const trip=Commute.resolve(itinerary,candidate);
+        if(score(trip)<score(winner))winner=trip;
+      }
+      checked=[unchanged,winner===unchanged?{...unchanged}:winner];
+      orders=winner.orders;
+    }finally{controls.forEach(c=>c.disabled=false)}
   }else{
     for(const div of $('orders').children){
-      const [a,b,c]=div.children;
+      const [a,b,,minutes]=div.children;
       if(a.value==='')continue;
-      const delta=(start-c.valueAsNumber/60000+1440)%1440;
-      if(delta<1||delta>20||a.value===b.value){
+      const delta=minutes.valueAsNumber;
+      if(!Number.isSafeInteger(delta)||delta<1||a.value===b.value){
         $('info').textContent='请检查打车起终点和提前时间。';return;
       }
       orders.push({from:+a.value,to:+b.value,t:-delta});
     }
   }
-  load(config,orders);switchView(false);sense();$('panel').close();
-  t=Math.max(-20,Math.min(0,...orders.map(o=>o.t))-.7);playing=true;
+  load(config,orders,checked);
+  select(alt,0);switchView(false);sense();$('panel').close();
+  t=Math.max(-active.lead,Math.min(0,...alt.orders.map(o=>o.t))-.7);playing=true;
 };
 let zoom=1,pan;
 $('map').onwheel=e=>{
@@ -126,7 +174,7 @@ function circle(p,r,color,fill=true){
 const network=new Flow.Network(City);
 const streets=edges.map(Streets.prepare);
 const camera=new Drive.Camera();
-let flowTime,flowRun,follow=false,view,viewScale;
+let flowTime,flowRun,flowSecond,flowRow,follow=false,view,viewScale;
 function switchView(value){
   follow=value;
   $('follow').classList.toggle('active',follow);
@@ -138,11 +186,13 @@ $('overview').onclick=()=>{resize();switchView(false)};
 function simulate(){
   if(flowRun!==active||t<flowTime){
     flowRun=active;flowTime=t;
-    network.reset(active.rows[20+Math.floor(t)]);
+    network.reset(City.loadAt(active,t*60));flowSecond=null;
   }
   while(t-flowTime>1e-9){
     const dt=Math.min(.05,(t-flowTime)*60);
-    network.step(active.rows[20+Math.floor(flowTime)],dt);
+    const sec=Math.floor(60*flowTime);
+    if(sec!==flowSecond){flowRow=City.loadAt(active,sec);flowSecond=sec}
+    network.step(flowRow,dt);
     flowTime+=dt/60;
   }
 }
@@ -151,12 +201,17 @@ function stroke(points,color,width){
   for(const [x,y] of points)g.lineTo(x,y);
   g.stroke();
 }
+function visibleLanes(e){
+  const sim=active.corridor;
+  if(t>=-1/3&&sim.index.has(e.id))return [sim.lane(e,false),sim.lane(e,true)];
+  return [network.lanes[e.id],network.reverse[e.id]];
+}
 function road(e,row,now,bounds){
   const geo=streets[e.id];
   if(geo.minX>bounds.right||geo.maxX<bounds.left||geo.minY>bounds.bottom||geo.maxY<bounds.top)return;
   const v=speed(e,row);
   const mine=path.some(r=>r.id===e.id);
-  const lane=network.lanes[e.id],reverse=network.reverse[e.id];
+  const [lane,reverse]=visibleLanes(e);
   const count=lane.group.length*(e.one?1:2);
   const width=Math.max(count*3.8,(e.over?7:e.ramp?4:e.kind==='residential'?2.5:5)/viewScale);
   if(e.over){
@@ -198,31 +253,38 @@ function junction(row){
   plot.save();plot.translate(150,79);plot.scale(1.4,1.4);plot.translate(-home.x,-home.y);
   for(const e of edges){
     if(e.u!==cfg.from&&e.v!==cfg.from)continue;
-    const lane=network.lanes[e.id],reverse=network.reverse[e.id],geo=streets[e.id];
+    const [lane,reverse]=visibleLanes(e),geo=streets[e.id];
     Streets.paint(plot,geo,Streets.speeds(lane,reverse,geo.spans.length,speed(e,row)),10);
     Streets.cars(plot,e,lane,false,10,1.4);
     Streets.cars(plot,e,reverse,true,10,1.4);
   }
   plot.restore();
 }
-function projection(index){
+// Compare the same physical intervals, sampled at each driver's arrival there.
+function projection(seg,f){
   plot.clearRect(0,0,300,158);
-  for(const result of [base,alt]){
-    const ink=result===base?'#7f8ea5':'#008579';
-    plot.beginPath();let x,y;
-    for(let i=0;i<=index;i++){
-      const r=result.rows[i];
-      const a=r[1]-r[2],b=r[7]-r[8],c=r[3]-r[4],angle=t*.13;
-      const z=c*Math.cos(angle)-a*Math.sin(angle);
-      x=150+43*(a*Math.cos(angle)+c*Math.sin(angle));y=79-25*b+12*z;plot.lineTo(x,y);
+  const here=path.indexOf(seg.e);
+  const distance=path.slice(0,here).reduce((sum,e)=>sum+e.length,0)+seg.e.length*f;
+  plot.font='bold 19px system-ui';
+  for(const [r,y,name] of [[base,13,'原始'],[alt,87,'放车后']]){
+    const routeSamples=r.segments;
+    let i=0;
+    plot.fillStyle='#293b56';plot.fillText(name,4,y+18);
+    for(let j=0;j<30;j++){
+      const x=distance+j*.01;
+      while(i<routeSamples.length&&routeSamples[i].kmEnd<x-1e-8)i++;
+      if(i===routeSamples.length)break;
+      const v=routeSamples[i].v;
+      if(!j)plot.fillText(Math.round(v)+' km/h',180,y+18);
+      plot.fillStyle=v<15?'#d73d56':v<40?'#e79f2b':'#009772';
+      plot.fillRect(4+j*9.7,y+28,9.8,21);
     }
-    plot.strokeStyle=ink;plot.globalAlpha=.55;plot.lineWidth=2;plot.stroke();
-    plot.globalAlpha=1;plot.fillStyle=ink;plot.beginPath();plot.arc(x,y,6,0,7);plot.fill();
+    if(r===active){plot.strokeStyle='#112c4f';plot.lineWidth=2;plot.strokeRect(3,y+26,294,25)}
   }
 }
-
 function render(now,elapsed){
-  const index=20+Math.floor(t),row=active.rows[index];
+  const row=City.loadAt(active,t*60);
+  if(t>=-1/3)active.corridor.advance(t*60);
   simulate();
   const seg=active.segments.find(s=>s.end>t)||active.segments.at(-1);
   const f=seg.start+(seg.finish-seg.start)*Math.max(0,t-seg.t)/(seg.end-seg.t);
@@ -234,7 +296,19 @@ function render(now,elapsed){
   const bounds={left:car.x-radius,right:car.x+radius,top:car.y-radius,bottom:car.y+radius};
   if(camera.mix<1)Object.assign(bounds,{left:-Infinity,right:Infinity,top:-Infinity,bottom:Infinity});
   g.save();g.translate(view.x,view.y);g.rotate(view.angle);g.scale(viewScale,viewScale);g.lineCap='round';g.lineJoin='round';
-  for(const points of City.map.background)stroke(points,'#dae3e3',Math.min(5,2/viewScale));
+  if(camera.mix>0){
+    // Faint distance marks on the actual road geometry.
+    g.globalAlpha=camera.mix*.42;
+    for(const e of edges)stroke(e.points,'#cfd9df',13);
+    g.globalAlpha=1;
+  }
+  for(const points of City.map.background){
+    const first=points[0],last=points.at(-1);
+    stroke(points,'#d8e1e4',Math.min(4,1.4/viewScale));
+    if(points.length>3&&first[0]===last[0]&&first[1]===last[1]){
+      g.fillStyle='#e7edee';g.fill();
+    }
+  }
   for(const over of [false,true])for(const e of edges)if(e.over===over)road(e,row,now,bounds);
   const unit=1/viewScale;
   g.font='bold '+12*unit+'px monospace';g.textAlign='center';
@@ -264,13 +338,13 @@ function render(now,elapsed){
     g.lineTo(0,4*unit);g.lineTo(-8*unit,8*unit);g.fill();
   }else g.fillText('我',0,4*unit);
   g.restore();
-  if(local)junction(row);else projection(index);
+  if(local)junction(row);else projection(seg,f);
   $('clock').textContent=clock(cfg.start+t,true);
-  $('status').textContent=t<0?'出发前':t>=active.duration?'已抵达':'在途 '+duration(t);
+  $('status').textContent=t<0?'出发前 '+duration(-t):t>=active.duration?'已抵达':'在途 '+duration(t);
   $('time').textContent=local&&t<active.duration?'—':duration(active.duration);
   $('speed').textContent=Math.round(t<0||t>=active.duration?0:seg.v)+' km/h';
-  $('caption').textContent=local?'抵达后结算':'预计全程';
-  const orders=active.orders.map(o=>clock(cfg.start+o.t)+' '+label(o.from)+' → '+label(o.to)).join('　');
+  $('caption').textContent=local?'抵达后结算':active===base?'原始通勤':'投放方案';
+  const orders=active.orders.map(o=>clock(cfg.start+o.t)+'（提前 '+(-o.t)+' 分） '+label(o.from)+' → '+label(o.to)).join('　');
   const diff=base.duration-alt.duration;
   $('note').textContent=local?'起点首段 '+Math.round(speed(path[0],row))+' km/h · 路口观测':active===base?'原始通勤　·　无额外订单':orders?orders+'　 ·　'+(diff>=0?'节省 ':'增加 ')+duration(Math.abs(diff)):'未投放额外订单';
   $('progress').value=t;
@@ -281,8 +355,10 @@ function animate(ms){
   if(playing){
     const pace=$('pace').value;
     const rate=pace==='1'?1:pace==='fast'?81:Drive.rate(t,follow);
+    const opening=movie&&active===base&&t<.35;
     const crossing=t<0&&t+elapsed*rate/60>=0;
     t=crossing?0:Math.min(active.duration,t+elapsed*rate/60);
+    if(opening&&t>=.35)switchView(false);
     if(crossing&&pace==='auto')switchView(true);
     if(t>=active.duration){
       if(movie&&active===base){switchView(false);select(alt,-16)}

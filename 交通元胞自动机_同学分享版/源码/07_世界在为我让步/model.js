@@ -53,7 +53,7 @@ const City=(()=>{
   const pairs=[[0,1],[1,2],[2,3],[3,4],[5,6],[6,7],[7,8],[8,9],[9,10],[10,11]];
   const capacity=Array(lines).fill(0);
   for(const [i,j] of pairs){capacity[i]+=.36;capacity[j]+=.64}
-  function run(cfg,orders=[]){
+  function run(cfg,orders,lead){
     const z=pairs.map((_,i)=>Math.round(2e8*Math.sin(i*13+cfg.seed))/1e8),m=z.map(()=>0);
     const events=new Map();
     for(const order of orders){
@@ -61,7 +61,7 @@ const City=(()=>{
       list.push(route(order.from,order.to));events.set(order.t,list);
     }
     const rows=[],queue=new Float64Array(lines);
-    for(let t=-60;t<90;t++){
+    for(let t=-Math.max(60,lead+15);t<90;t++){
       const load=new Float64Array(lines);
       pairs.forEach(([i,j],k)=>{
         const x=TwoRoute.share(z[k]);
@@ -80,20 +80,20 @@ const City=(()=>{
         load[i]+=queue[i];
         queue[i]=Math.min(1.4,Math.max(0,.94*queue[i]+.96*excess));
       }
-      if(t>=-20)rows.push(load);
+      if(t>=-lead)rows.push(load);
     }
     return rows;
   }
   function speed(e,row){
     return 8+(e.limit-8)/(1+Math.exp(11*(row[e.line]-.98)));
   }
-  function trip(path,rows){
+  function trip(path,rows,lead){
     let t=0;
     const segments=[];
     for(const e of path){
       let distance=0;
       while(distance<e.length-1e-9){
-        const row=rows[20+Math.floor(t)];
+        const row=rows[lead+Math.floor(t)];
         if(!row)throw Error('行程超界');
         const v=speed(e,row),end=Math.min(Math.floor(t)+1,t+(e.length-distance)*60/v);
         const next=distance+(end-t)*v/60;
@@ -104,11 +104,13 @@ const City=(()=>{
     return {duration:t,segments};
   }
   function evaluate(cfg,orders=[]){
-    const rows=run(cfg,orders);
-    return {rows,orders,...trip(route(cfg.from,cfg.to),rows)};
+    const lead=Math.max(cfg.horizon||45,...orders.map(o=>-o.t));
+    const rows=run(cfg,orders,lead);
+    return {rows,orders,lead,...trip(route(cfg.from,cfg.to),rows,lead)};
   }
   // Deterministic sampled search, retaining the unchanged plan if none improves it.
-  function search(cfg,budget,limit=320,local=false){
+  function search(cfg,budget,limit=320,local=false,shortlist=[]){
+    const horizon=cfg.horizon||45;
     let best=evaluate(cfg),state=123;
     const cost=r=>local?-r.segments[0].v:r.duration;
     function pick(){state=(Math.imul(state,1664525)+1013904223)>>>0;return stops[(state>>>16)%stops.length].id}
@@ -117,13 +119,28 @@ const City=(()=>{
       for(let i=0;i<limit;i++){
         const from=pick(),to=pick();
         if(from===to)continue;
-        const result=evaluate(cfg,[...prefix,{from,to,t:-5-i%16}]);
+        // Successive passes range from the nearest minute to the requested horizon.
+        const steps=Math.min(limit,horizon);
+        const lead=1+Math.round((i%steps)*(horizon-1)/Math.max(1,steps-1));
+        const result=evaluate(cfg,[...prefix,{from,to,t:-lead}]);
+        if(shortlist.length<3||cost(result)<cost(shortlist.at(-1))){
+          shortlist.push(result);
+          shortlist.sort((x,y)=>cost(x)-cost(y));
+          if(shortlist.length>3)shortlist.pop();
+        }
         if(cost(result)<cost(best))best=result;
       }
       if(prefix===best.orders)break;
     }
     return best;
   }
-  return {map,nodes,edges,bridges,adj,stops,route,speed,evaluate,search};
+  function loadAt(result,seconds){
+    const elapsed=Math.max(0,result.lead+seconds/60);
+    const i=Math.min(result.rows.length-1,Math.floor(elapsed));
+    const row=result.rows[i],prev=result.rows[Math.max(0,i-1)];
+    const f=Math.min(1,(elapsed-i)*5);
+    return row.map((v,k)=>prev[k]+(v-prev[k])*f);
+  }
+  return {loadAt,map,nodes,edges,bridges,adj,stops,route,speed,evaluate,search};
 })();
 if(typeof module!=='undefined')module.exports=City;

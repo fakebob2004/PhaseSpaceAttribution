@@ -35,3 +35,4 @@ aside button{padding:9px 12px}
 .following h1{font-size:18px}
 #map{touch-action:none}
 @media(max-width:760px){aside{top:94px;left:3%;right:auto}aside button{padding:8px 6px}#phase{top:144px}.deck>*{padding:6px}.following header>div{padding:2px}}
+#horizon{width:100px}#orders input{padding:8px 3px}

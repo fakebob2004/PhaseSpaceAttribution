@@ -48,3 +48,31 @@ test('continuous followers maintain ordering through a slowdown',()=>{
     }
   }
 });
+
+test('a booking 75 minutes before departure changes only subsequent states',()=>{
+  const cfg={from:97,to:385,seed:9922,gain:66,horizon:90};
+  const a=city.evaluate(cfg),b=city.evaluate(cfg,[{from:170,to:97,t:-75}]);
+  assert.equal(a.lead,b.lead);
+  assert.deepEqual(a.rows.slice(0,15),b.rows.slice(0,15));
+  assert.notDeepEqual(a.rows[15],b.rows[15]);
+  assert.notDeepEqual(a.rows[a.lead],b.rows[b.lead]);
+  const candidates=[];
+  city.search(cfg,1,90,false,candidates);
+  assert.equal(candidates.length,3);
+  assert.ok(candidates.every(r=>r.lead===90));
+});
+
+test('both recorded drives reproduce the live car-following calculation',()=>{
+  const root='../交通元胞自动机_同学分享版/源码/07_世界在为我让步/';
+  const commute=require(root+'commute.js');
+  const source=require('node:fs').readFileSync(require.resolve(root+'preset.js'),'utf8');
+  const {preset,demo,traces}=JSON.parse(source.slice(source.indexOf('=')+1,source.lastIndexOf(';')));
+  const path=city.route(preset.from,preset.to);
+  for(const [i,orders] of [[],demo].entries()){
+    const result=city.evaluate(preset,orders);
+    const live=commute.resolve(path,result),cached=commute.resolve(path,result,traces[i]);
+    assert.ok(Math.abs(live.duration-cached.duration)<1e-7);
+    assert.ok(Math.abs(live.duration-result.duration)>.01);
+    assert.ok(cached.segments.every(s=>Number.isFinite(s.v)&&s.v>0));
+  }
+});

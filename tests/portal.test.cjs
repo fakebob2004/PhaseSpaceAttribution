@@ -1,27 +1,32 @@
 'use strict';
-const test = require('node:test');
-const assert = require('node:assert/strict');
-global.TwoRoute = require('../交通元胞自动机_同学分享版/源码/04_双路混沌控制/model.js');
-const Portal = require('../交通元胞自动机_同学分享版/源码/06_混沌任意门/model.js');
+const test=require('node:test');
+const assert=require('node:assert/strict');
+global.TwoRoute=require('../交通元胞自动机_同学分享版/源码/04_双路混沌控制/model.js');
+const Portal=require('../交通元胞自动机_同学分享版/源码/06_混沌任意门/model.js');
 
-test('One pulse only, matching the original dynamics', () => {
-  const start = Portal.start(66);
-  const path = Portal.path(start,66,.001);
-  for (let k=1;k<=14;k++) {
-    const {z,m}=TwoRoute.step(path[k-1],k===1?.001:0);
-    assert.deepEqual(path[k],{z,m});
+test('each road keeps local demand, with normalized navigation feedback',()=>{
+  for(const z of [-100,-10,0,10,100]){
+    const x=Portal.share(z);
+    assert.ok(x>=.15&&x<=.85);
   }
-  const cycle=Portal.path(Portal.start(31),31,0);
+  const s=Portal.start(40);
+  const p=Portal.next(s,40,.001),q=Portal.next(s,40);
+  assert.ok(Math.abs(p.m-q.m-.001/1.4)<1e-12);
+  const cycle=Portal.path(Portal.start(31),31,0,3);
   assert.ok(Math.abs(cycle[0].z-cycle[3].z)<1e-10);
 });
-
-test('Targets from a separate trajectory at 1920 by 1080, default zoom', () => {
-  const data=Portal.cloud(66,.005);
-  for (const p of Portal.path(TwoRoute.initial(7),66,0,50)) {
-    const distance=q=>Math.hypot((p.z-q.z)*1920*.0305,
-      (Portal.next(p,66).z-Portal.next(q,66).z)*1080*.023);
-    const hit=Portal.target(data,distance);
-    assert.ok(hit.k>=1 && hit.k<=14 && Math.abs(hit.u)<=.005);
-    assert.ok(distance(hit.points[hit.k])<=12);
+test('search checks every round in order and continues beyond 14',()=>{
+  const s=Portal.start(40),budget=.0001;
+  const samples=Portal.cloud(40,budget,s);
+  const p=samples.at(24)[117];
+  const distance=q=>Math.hypot(q.z-p.z,q.m-p.m);
+  const search=Portal.search(s,40,budget,distance,1e-10);
+  let r=search.next(),k=1;
+  while(!r.done){
+    assert.equal(r.value.k,k++);
+    assert.ok(k<=24);r=search.next();
   }
+  assert.equal(r.value.k,24);
+  assert.ok(Math.abs(r.value.u)<=budget);
+  assert.ok(distance(Portal.path(s,40,r.value.u,k)[k])<=1e-10);
 });

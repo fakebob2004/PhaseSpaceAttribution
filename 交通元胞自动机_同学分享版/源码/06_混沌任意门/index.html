@@ -4,19 +4,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>混沌任意门 · 06</title>
 <link rel="stylesheet" href="style.css">
-<body>
+<body class="light">
 <canvas id="sky"></canvas><canvas id="live" aria-label="相空间，点击选择目标，滚轮缩放，拖动旋转"></canvas>
 <header><div><small>06　/　CHAOS TARGETING</small><h1>混沌任意门</h1></div>
-<nav id="mode"><button data-v="66">混沌　66</button><button data-v="31">有序　31</button><button data-v="0">三路分流</button><button data-v="-1">黑金吸引域</button></nav>
-<section id="eta"><small>双路各两车道 · 360 m · 近期行程</small><canvas id="lanes" width="600" height="218"></canvas></section></header>
+<nav id="mode"><button data-v="40">混沌 40</button><button data-v="66">66</button><button data-v="31">有序 31</button><button data-v="0">三路分流</button><button data-v="-1">黑金吸引域</button></nav>
+<section id="eta"><small id="trafficTitle">当前车流</small><canvas id="lanes" width="600" height="218"></canvas><div id="compare" hidden><small>单次微扰后</small><canvas id="twin" width="600" height="218"></canvas></div><button id="ghost">放出幽灵车</button></section></header>
 <aside><nav id="view"><button data-v="2">3D</button><button data-v="0">zₙ × zₙ₊₁</button><button data-v="1">zₙ × mₙ</button></nav>
-<button id="spin">暂停环绕</button><button id="theme">浅色</button><button id="reset">复位视野</button><button id="full">全屏</button></aside>
+<button id="spin">暂停环绕</button><button id="theme">深色</button><button id="reset">复位视野</button><button id="full">全屏</button></aside>
 <footer>
 <div id="line"><span id="msg"></span><span id="key">● 原轨迹　 <em>● 微扰轨迹</em>　 <strong>◎ 目标</strong></span></div>
-<div id="dock"><div><small>单次微扰预算</small><nav id="budget"><button data-v="1">±0.1%</button><button data-v="5">±0.5%</button><button data-v="10">±1%</button></nav></div>
-<label><small id="round"></small><input id="time" type="range" min="0" max="14" value="14"></label>
-<button id="play">▶　播放拉伸</button><button id="clear">清除靶点</button></div>
-<details><summary>实验说明</summary>右上角复用 02 的双车道仿真，按本轮份额独立抽样，点代表车辆，红点代表制动。每条路显示均速、入口排队数和近期驶出车辆的平均耗时。在发光曲线上点选目标，搜索第 1–14 轮的 4,000 条单次微扰轨迹，再局部细化。金环半径 12 像素，误差按当前视野计算。拖动旋转，滚轮缩放，空格播放。亮点是离散迭代，连线和过渡仅引导视线。预算按连续份额计算。背景为长期轨迹采样，有限次命中不能证明拓扑可迁性或全覆盖。</details>
+<div id="dock"><div><small>单次微扰预算</small><nav id="budget"><button data-v="0.1">±0.01%</button><button data-v="1">±0.1%</button><button data-v="5">±0.5%</button></nav></div>
+<label><small id="round"></small><input id="time" type="range" min="0" max="30" value="0"></label>
+<button id="play">暂停</button><button id="clear">返回实时</button></div>
+<details><summary>实验说明</summary>右上角复用 02 的双车道仿真，按本轮份额独立抽样，点代表车辆，红点代表制动。每条路显示均速、入口排队数和近期驶出车辆的平均耗时。在发光曲线上点选目标，从当前状态逐轮搜索 4,000 条单次微扰轨迹，首次进入靶圈时局部细化。每路固定 15% 本地来车，其余按导航分流。微扰按总份额计，反馈以导航群体归一化。悬停展示固定份额的独立预览，实时车流只调整后续来车。金环半径 12 像素，误差按当前视野计算。拖动旋转，滚轮缩放，空格播放。亮点是离散迭代，连线和过渡仅引导视线。预算按连续份额计算。背景为长期轨迹采样，有限次命中不能证明拓扑可迁性或全覆盖。</details>
 </footer>
 <section hidden id="route-sequence">
 <h3 class="rs-head">三条等价路线 · 初始分流与轮换方向</h3>

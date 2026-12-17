@@ -1,0 +1,15 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const share = path.join(__dirname, '..', '交通元胞自动机_同学分享版');
+const name = '04_双路混沌控制';
+const read = file => fs.readFileSync(path.join(share, '源码', name, file), 'utf8');
+const page = read('index.html')
+  .replace('<link rel="stylesheet" href="style.css">', () => '<style>\n' + read('style.css') + '</style>')
+  .replace(/<script src="(\w+\.js)"><\/script>/g, (_, file) => '<script>\n' + read(file) + '</script>');
+const file = path.join(share, name + '.html');
+if (process.argv.includes('--check')) {
+  if (fs.readFileSync(file, 'utf8') !== page) throw Error('请重新运行 node scripts/build_route_control.cjs');
+} else {
+  fs.writeFileSync(file, page);
+}

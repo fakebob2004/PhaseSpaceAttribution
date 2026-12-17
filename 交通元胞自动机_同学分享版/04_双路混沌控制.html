@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>两条路，能控住混沌吗？ · 交通实验 04</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#09111d;--text:#edf6ff;--sub:#a2b7cb;--edge:#26394c;--mint:#5ff3d4;--gold:#ffca82}
+body{margin:0;color:var(--text);background:radial-gradient(ellipse at 36% 0,#14253a,transparent 68%),var(--bg);font:14px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1472px;margin:auto;padding:18px 3% 10px}
+h1,h2,h3,p{margin:0}
+header,.brand,nav,.title,.key,.phase-note,.controls,.line{display:flex;align-items:center;gap:12px}
+header,.title,.phase-note,.line{justify-content:space-between}
+header{margin-bottom:16px}
+.brand svg{width:44px}
+small{font-size:12px;color:var(--mint);letter-spacing:.08em}
+h1{font-size:clamp(20px,2vw,27px);font-weight:650;line-height:1.4}
+h2{font-size:17px;font-weight:600}
+.panel,dialog{background:#101d2c;border:1px solid var(--edge);border-radius:14px;box-shadow:0 6px 22px #020a151f}
+button,input,select{font:inherit;font-variant-numeric:tabular-nums;accent-color:var(--mint);border:1px solid #354b61;border-radius:7px;min-width:0;background:#17293b;color:var(--text);padding:7px 11px}
+button,select,input[type=range]{cursor:pointer}
+button{white-space:nowrap}
+button:hover,select:hover{background:#203851}
+button:disabled,label:has(:disabled){opacity:.47}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+button.primary{background:var(--mint);color:#0a302c;border-color:transparent;font-weight:650;min-width:64px}
+button.primary:hover{background:#abffeb}
+#settings{display:grid;grid-template-columns:1.36fr 1fr 1fr 1.13fr 1.34fr .9fr .86fr;gap:13px;padding:12px 18px}
+label,.muted,.key,.phase-note,footer,.sensors span,.line span{font-size:13px;color:var(--sub)}
+label select,label input{display:block;margin-top:5px;width:100%;background:#0b1624;font-size:14px;min-height:36px}
+.stage{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin:14px 0}
+.phase,.road{min-width:0;display:flex;flex-direction:column;padding:16px 20px;gap:10px}
+.phase{background:linear-gradient(155deg,#101d2c,#0a1524 80%)}
+.tag{color:var(--mint);background:#143138;border:1px solid #23504f;padding:4px 11px;border-radius:18px;font-size:13px}
+.key{gap:18px}
+.key span:before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;background:var(--dot);vertical-align:1px}
+.mint{--dot:var(--mint)}.gold{--dot:var(--gold)}.blue{--dot:#849aff}.grey{--dot:#96a5be}
+.plot,.history{position:relative;min-height:0}
+.plot{flex:auto;min-height:290px}
+canvas{position:absolute;width:100%;height:100%;inset:0}
+#phaseNo{color:var(--gold)}
+#routes{width:100%;height:clamp(148px,18.3vh,206px);margin:0 auto;display:block}
+.sensors{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sensors div{padding:10px 14px;background:#0c1725;border:1px solid var(--edge);border-radius:9px}
+.sensors strong{display:block;font:600 clamp(15px,1.42vw,21px)/1.5 -apple-system,"PingFang SC",sans-serif;margin-top:2px}
+.line b{font-size:16px;color:var(--mint)}
+.trip{padding:10px 0 0;border-top:1px solid var(--edge);margin-top:auto}
+#toTrip{color:#9ad4ff;background:transparent;border:none;padding:2px;font-size:13px}
+#result{color:var(--sub);margin-top:5px}
+#result b{color:var(--text);font-weight:600}
+.timeline{padding:13px 20px 15px}
+.history{height:clamp(106px,13vh,158px);margin:7px 0 11px}
+.controls{gap:8px}
+#round{white-space:nowrap;color:#c6dbf0;padding:0 6px;font:14px ui-monospace,monospace}
+#scrub{padding:0;flex:1;min-width:80px}
+#cut{color:var(--gold)}
+footer{font-size:12px;text-align:center;margin:12px 0 0}
+dialog{max-width:min(92%,620px);padding:26px;color:var(--text);line-height:1.7}
+dialog::backdrop{background:#040913be}
+dialog form{float:right}
+dialog p,dialog ol{color:#c5d5e6;margin-top:12px}
+dialog li{margin-bottom:6px}
+dialog h3{margin-top:14px}
+@media(max-width:1050px){
+  main{padding:14px}.stage{grid-template-columns:1.21fr 1fr}
+  #settings{gap:8px;padding:11px}.controls{flex-wrap:wrap}
+  .phase,.road,.timeline{padding:14px}.controls button,.controls select,label select{padding:7px}
+}
+@media(max-width:850px){
+  #settings{grid-template-columns:repeat(4,1fr)}
+  .stage{grid-template-columns:1fr}.plot{min-height:330px}
+  .controls{display:grid;grid-template-columns:repeat(4,1fr)}
+  #scrub{grid-column:1/-1;width:100%;margin:6px 0}
+  #cut{grid-column:span 2}
+  #routes{height:auto;max-height:190px}
+  nav{gap:6px}
+}
+@media(max-width:640px){
+  main{padding:12px 10px}
+  header{align-items:start;flex-direction:column;gap:10px;margin-bottom:10px}
+  .brand{gap:8px}nav{width:100%}nav button{flex:1}
+  #settings{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #settings label:first-child{grid-column:span 2}
+  label select,label input{padding:6px 4px}
+  .stage{gap:10px;margin:10px 0}.phase,.road,.timeline{padding:12px}
+  .plot{min-height:247px}.phase-note,.key,.tag,.sensors span{font-size:12px}
+  .key{gap:9px}.key span:before{width:6px;height:6px;margin-right:4px}
+  h2{font-size:16px}.title{flex-wrap:wrap;gap:6px}.sensors div{padding:8px}
+  .controls{grid-template-columns:1fr 1fr 1.25fr 1.1fr;gap:5px}
+  #round,.controls button,.controls select{font-size:12px;padding:6px 3px}
+  #result{font-size:13px}footer{text-align:left}
+}
+#reverse{color:var(--gold);border:none;background:#322b23;padding:6px 10px;font-size:13px}
+#reverse:hover{background:#493b2d}
+@media(max-width:520px){.line{flex-wrap:wrap;gap:4px}#reverse{font-size:12px;padding:5px 6px}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 44 44" aria-hidden="true"><path d="M5 34C19 -20 40 14 39 22S11 51 5 12" fill="none" stroke="#60edce" stroke-width="3"/><path d="M5 12C10 42 18 42 39 22" fill="none" stroke="#9584ff" stroke-width="3"/><circle cx="5" cy="12" r="3.6" fill="#ffbd70"/></svg>
+      <div><small>非线性系统　/　交通实验 04</small><h1>两条路，能控住混沌吗？</h1></div>
+    </div>
+    <nav><button id="reset">恢复示例</button><button id="export">导出 CSV</button><button id="help">实验说明</button></nav>
+  </header>
+  <form id="settings" class="panel">
+    <label>控制器看什么<select name="source"><option value="both">导航 + 亲历</option><option value="nav">只看导航</option><option value="trip">只看亲历</option></select></label>
+    <label>行程计时精度<select name="precision"><option value="1">1 秒</option><option value="2">2 秒</option><option value="5">5 秒</option><option value="15">15 秒</option><option value="60">1 分钟</option></select></label>
+    <label>平时走哪条<select name="personal"><option value="A">固定 A</option><option value="B">固定 B</option><option value="alternate">交替出行</option></select></label>
+    <label>每次改道上限<select name="limit"><option value="0">关闭控制</option><option value="1">0.1%</option><option value="10">1%</option><option value="30">3%</option><option value="50">5%</option><option value="100">10%</option></select></label>
+    <label>通勤目标<select name="target"><option value="A">希望 A 路空</option><option value="B">希望 B 路空</option><option value="any">任意相位</option></select></label>
+    <label>出发轮次<input name="departure" type="number" min="1" max="480" required></label>
+    <label>初态种子<input name="seed" type="number" min="1" max="99999" required></label>
+  </form>
+  <section class="stage">
+    <article class="panel phase">
+      <div class="title"><h2>选路相空间</h2><span class="tag" id="lock"></span></div>
+      <div class="key"><span class="blue">自然轨迹</span><span class="gold">目标四周期</span><span class="mint">当前轨迹</span></div>
+      <div class="plot"><canvas id="phase" role="img" aria-label="偏好返回图，横轴是上轮对数胜算，纵轴是本轮对数胜算"></canvas></div>
+      <div class="phase-note"><span>仿真回看 · 偏好 z 的相邻两轮</span><span id="phaseNo"></span></div>
+    </article>
+    <aside class="panel road">
+      <div class="title"><h2>起点到终点</h2><span class="muted">本轮实际份额</span></div>
+      <svg id="routes" viewBox="0 0 464 168" role="img" aria-label="从起点到终点，A 路和 B 路的分流示意">
+        <defs>
+          <pattern id="tile" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" stroke="#22384b" stroke-width="0.8" fill="none"/></pattern>
+          <path id="upper" d="M40 84 C107 84 84 39 155 39 H309 C380 39 357 84 424 84"/>
+          <path id="lower" d="M40 84 C107 84 84 129 155 129 H309 C380 129 357 84 424 84"/>
+        </defs>
+        <rect width="464" height="168" fill="url(#tile)"/>
+        <g fill="none" stroke="#263e50" stroke-width="16"><use href="#upper"/><use href="#lower"/></g>
+        <g fill="none" stroke-width="1.3" stroke-dasharray="6 6" opacity=".74"><use href="#upper" stroke="#76eada"/><use href="#lower" stroke="#ac9bff"/></g>
+        <g id="cars"></g>
+        <g fill="#152535" stroke="#82a6bd" stroke-width="1.4"><circle cx="40" cy="84" r="21"/><circle cx="424" cy="84" r="21"/></g>
+        <g fill="none" stroke="#edf9ff" stroke-width="1.8" stroke-linejoin="round">
+          <path d="M40 95Q23 75 40 74Q57 75 40 95M43 82a3 3 0 1 1-6 0a3 3 0 1 1 6 0"/>
+          <path d="M417 95V74m0 2C425 72 426 80 433 76v10C426 90 425 82 417 86"/>
+        </g>
+        <g text-anchor="middle" font-size="14" fill="#c9d9e7">
+          <text x="40" y="122">起点</text><text x="424" y="122">终点</text>
+          <text x="232" y="21" id="splitA" fill="#5ff3d4"></text><text x="232" y="158" id="splitB" fill="#b7aaff"></text>
+          <text x="232" y="79" id="action" fill="#ffca82" font-size="17"></text>
+          <text x="232" y="101" id="pulseCount" fill="#9aafc6" font-size="13"></text>
+        </g>
+      </svg>
+      <div class="sensors">
+        <div><span>本轮导航</span><strong id="advice"></strong></div>
+        <div><span>我上轮的行程</span><strong id="lastTrip"></strong></div>
+      </div>
+      <div class="line"><span>改道前 A 份额估计　<b id="estimate"></b></span><button id="reverse">反转本轮推荐</button></div>
+      <div class="trip">
+        <div class="line"><strong id="tripTitle"></strong><button id="toTrip">跳到出发 ↗</button></div>
+        <div id="result"></div>
+      </div>
+    </aside>
+  </section>
+  <article class="panel timeline">
+    <div class="title"><h2>A 路份额</h2><div class="key"><span class="grey">无改道</span><span class="mint">当前方案</span><span class="gold">改道轮次</span></div></div>
+    <div class="history"><canvas id="history" role="img" aria-label="最近 56 轮的 A 路实际份额与同一初态无改道的对照"></canvas></div>
+    <div class="controls">
+      <button id="play" class="primary">播放</button><button id="step" title="下一轮（右箭头）">单步</button>
+      <select id="speed" aria-label="播放速度"><option value="1">1 轮/秒</option><option value="3" selected>3 轮/秒</option><option value="8">8 轮/秒</option><option value="20">20 轮/秒</option></select>
+      <output id="round"></output><input type="range" min="1" max="480" value="1" id="scrub" aria-label="回看轮次">
+      <button id="first">首次干预</button><button id="release">撤控前后</button><button id="cut">从此轮撤控</button>
+    </div>
+  </article>
+  <footer>两节点逐轮选路模型　·　a = 66　·　ρ = 0.5　·　车辆表示分流比例，导航与个人行程均为模拟，示例选用种子 27。</footer>
+</main>
+<dialog id="about">
+  <form method="dialog"><button>关闭</button></form>
+  <h2>怎么观察这次控制？</h2>
+  <p>从起点到终点只有 A、B 两条路。导航根据历史拥堵更新推荐，司机反应过强，分流在两路之间剧烈波动。每轮代表一次集体选路。</p>
+  <ol>
+    <li>按「首次干预」，单步看橙色四个目标点。控制器等到系统靠近第 1 点，再让少量出行者改道。两次出手至少隔 4 轮。</li>
+    <li>按「跳到出发」。希望 A 路空就瞄准第 2 点，希望 B 路空就瞄准第 4 点。指定出发轮次会限制可操作的窗口，可能一直等不到机会。「任意相位」只追踪周期。</li>
+    <li>按「撤控前后」播放，观察轨迹离开四个点。把行程计时精度改为 5 秒或关掉一种观测，检查原来的节奏还能维持多久。</li>
+  </ol>
+  <h3>控制器能看到什么？</h3>
+  <p>出发前只知道本轮导航推荐 A 还是 B，以及自己以前实际走过的路线和耗时。导航决定司机偏好向哪边变，群体的历史成本差决定变化幅度。按「反转本轮推荐」可以单独改写这一轮的公共信号，观察两路如何重新分流。无改道对照也会收到同一次反转。</p>
+  <p>控制器根据自己的历史用时估算过去的分流，再结合推荐方向预测本轮。它看不到另一条路线的实耗、内部记忆或实时车流。只看亲历时自行推断方向。只看导航时，按最近八次建议从独立仿真中查条件均值。图表与出发结果均为事后回看。</p>
+  <p>连续一圈要求四个点依次命中。每点的自发分流误差至多 4 个百分点，记忆误差至多 0.02。撤控默认从第 401 轮开始。空格播放或暂停，方向键逐轮查看。</p>
+  <h3>实验边界</h3>
+  <p>这是假设有权限调节一部分车流的教学模型。份额按千分之一调整，没有接入真实导航或出租车。示例选了能看到完整过程的种子 27。跟踪周期仍然会轮流拥堵，不能由此推断总通勤时间下降。</p>
+</dialog>
+<script>
+/* The map and units are shared with scripts/route_choice.py. */
+'use strict';
+const TwoRoute = (() => {
+  const B = 0.4, GAIN = 66, SCALE = 1800, ROUNDS = 480, PERIOD = 4;
+  const defaults = {seed: 27, source: 'both', personal: 'A', precision: 1, reverse: 0, limit: 50,
+                    target: 'A', departure: 360, release: 401};
+  // Different JS engines' exp implementations diverge after chaotic warmup.
+  // Evaluate exp(-z) with the same operations: |r| <= ln(2)/2, 14 Taylor terms.
+  function share(z) {
+    const n = Math.round(-z / Math.LN2);
+    const r = -z - n * Math.LN2;
+    let value = 1;
+    for (let k = 14; k >= 1; k--) value = 1 + r * value / k;
+    return 1 / (1 + (2 ** n) * value);
+  }
+  const logit = x => Math.log(x / (1 - x));
+
+  // The public recommendation is the direction, never a numerical cost or
+  // memory. Response strength belongs to the simulated population only.
+  function broadcast(m) { return m < 0 ? 'A' : m > 0 ? 'B' : 'equal'; }
+  function respond(z, m, advice) {
+    const direction = advice === 'A' ? 1 : advice === 'B' ? -1 : 0;
+    return z + direction * GAIN * Math.abs(m);
+  }
+  function step({z, m}, u = 0, reverse = false) {
+    const y = share(z) + u;
+    if (!(y >= 0 && y <= 1)) throw new RangeError('不可行的路线份额');
+    const next = 0.5 * (m + y - B);
+    const advice = broadcast(reverse ? -next : next);
+    return {z: respond(z, next, advice), m: next, advice};
+  }
+
+  // Root of step^4(s) - s, verified by tests/test_route_control.py.
+  const orbit = [{z: 0.3587682436955544, m: 0.1755820139890686}];
+  for (let k = 1; k < PERIOD; k++) orbit.push(step(orbit[k - 1]));
+  const X = share(orbit[0].z);
+  const K = 0.01319760981186176; // unstable left eigenvector projected through phases 2..4
+
+  function initial(seed, rounds = 4000) {
+    // Mix neighboring integer seeds before drawing the initial log odds.
+    let draw = seed;
+    for (let i = 0; i < 5; i++) draw = (Math.imul(1664525, draw) + 1013904223) >>> 0;
+    let state = {z: draw / 4294967296 * 8 - 4, m: 0};
+    for (let k = 0; k < rounds; k++) state = step(state);
+    return state;
+  }
+
+  // The traveller only gets the duration of the route they actually took.
+  function trip(route, y, resolution) {
+    const cost = route === 'A' ? (1 - B) * y : B * (1 - y);
+    return {route, seconds: Math.round((600 + SCALE * cost) / resolution) * resolution};
+  }
+  function splitFromTrip({route, seconds}) {
+    const cost = (seconds - 600) / SCALE;
+    const y = route === 'A' ? cost / (1 - B) : 1 - cost / B;
+    return Math.min(1, Math.max(0, y));
+  }
+
+  // Navigation-only comparator. Fit conditional means on an independent
+  // uncontrolled trajectory, never the hidden states of the evaluated run.
+  const patterns = new Map();
+  function learnPatterns() {
+    let state = initial(171234), key = '';
+    for (let i = 0; i < 40000; i++) {
+      key = (key + state.advice).slice(-8);
+      if (key.length === 8) {
+        const item = patterns.get(key) || {x: 0, m: 0, n: 0};
+        item.n++; item.x += share(state.z); item.m += state.m;
+        patterns.set(key, item);
+      }
+      state = step(state);
+    }
+  }
+
+  class Observer {
+    constructor(cfg) {
+      this.cfg = cfg;
+      this.memory = 0;
+      this.z = null;
+      this.key = '';
+      if (cfg.source === 'nav' && !patterns.size) learnPatterns();
+    }
+    // At departure the ONLY new input is the public recommendation.
+    estimate(advice) {
+      if (this.cfg.source === 'nav') {
+        this.key = (this.key + advice).slice(-8);
+        const item = patterns.get(this.key);
+        return item ? {x: item.x / item.n, m: item.m / item.n} : {x: null, m: null};
+      }
+      const direction = this.cfg.source === 'trip' ? broadcast(this.memory) : advice;
+      if (this.z !== null) this.z = respond(this.z, this.memory, direction);
+      return {x: this.z === null ? null : share(this.z), m: this.memory};
+    }
+    // Only after arrival. A near-saturated split makes the inverse logit
+    // ill-conditioned. Keep a consistent earlier prediction or abstain.
+    arrive(record, u) {
+      if (this.cfg.source === 'nav') return;
+      let y = splitFromTrip(record);
+      const x = y - u;
+      if (x > .025 && x < .975) this.z = logit(x);
+      else if (this.z !== null && Math.abs(share(this.z) - x) < 2 * this.cfg.precision / (SCALE * B)) {
+        y = Math.min(1, Math.max(0, share(this.z) + u));
+      } else this.z = null;
+      this.memory = 0.5 * (this.memory + y - B);
+    }
+  }
+
+  // Phase 2 has nearly empty A, phase 4 nearly empty B.
+  function allowed(t, cfg) {
+    const lag = cfg.target === 'A' ? 1 : 3;
+    return cfg.target === 'any' || (cfg.departure - t - lag) % PERIOD === 0;
+  }
+
+  function decide(t, cfg, next, estimate) {
+    if (t >= cfg.release || !cfg.limit) return {request: 0, reason: '控制关闭'};
+    if (t < 9) return {request: 0, reason: '积累观测'};
+    if (t < next || !allowed(t, cfg)) return {request: 0, reason: '等待窗口'};
+    const {x, m} = estimate;
+    if (x == null || x < 0.28 || x > 0.86 || Math.abs(m - orbit[0].m) > 0.052)
+      return {request: 0, reason: '等待轨道靠近'};
+    // Cancel the unstable component after one loop, retaining the exact
+    // sigmoid change. Quantize the requested correction in units of 0.001.
+    const pulse = K * (logit(x) - orbit[0].z) - (x - X) - (m - orbit[0].m);
+    const units = Math.round(1000 * pulse);
+    if (Math.abs(units) > cfg.limit) return {request: 0, reason: '超出额度'};
+    return {request: units ? units / 1000 : 0, reason: units ? '微调分流' : '无需调整'};
+  }
+
+  function validate(cfg) {
+    if (!['both', 'nav', 'trip'].includes(cfg.source) || !['A', 'B', 'alternate'].includes(cfg.personal) || !['any', 'A', 'B'].includes(cfg.target))
+      throw new RangeError('未知的观测或通勤模式');
+    for (const [key, min, max] of [['seed', 1, 99999], ['precision', 1, 300], ['reverse', 0, ROUNDS],
+      ['limit', 0, 100], ['departure', 1, ROUNDS], ['release', 1, ROUNDS + 1]]) {
+      if (!Number.isInteger(cfg[key]) || cfg[key] < min || cfg[key] > max) throw new RangeError(key);
+    }
+  }
+
+  // Retrospective scoring only. A full lap must pass both tests at all four
+  // samples. No measured phase, score, or baseline goes to the observer.
+  function matches(state, phase) {
+    const ref = orbit[phase];
+    return Math.abs(share(state.z) - share(ref.z)) <= 0.04 && Math.abs(state.m - ref.m) <= 0.02;
+  }
+
+  function run(options = {}) {
+    const cfg = {...defaults, ...options};
+    validate(cfg);
+    const observer = new Observer({source: cfg.source, precision: cfg.precision});
+    let state = initial(cfg.seed, 3999), base = state, next = 1, streak = 0, best = 0, pulses = 0;
+    let lastPulse = 0, previousTrip = null;
+    const rows = [];
+    for (let t = 1; t <= ROUNDS; t++) {
+      const prevZ = state.z;
+      state = step(state, lastPulse, t === cfg.reverse);
+      base = step(base, 0, t === cfg.reverse);
+      const estimate = observer.estimate(cfg.source === 'trip' ? null : state.advice);
+      const {request, reason} = decide(t, cfg, next, estimate);
+      const x = share(state.z);
+      // An infeasible request is rejected without revealing the true split.
+      const u = x + request >= 0 && x + request <= 1 ? request : 0;
+      if (u) { next = t + PERIOD; pulses++; }
+      lastPulse = u;
+      const usual = cfg.personal === 'alternate' ? (t % 2 ? 'A' : 'B') : cfg.personal;
+      const route = t === cfg.departure && cfg.target !== 'any' ? cfg.target : usual;
+      const record = trip(route, x + u, cfg.precision);
+      if (cfg.source !== 'nav') observer.arrive(record, u);
+      const phase = orbit.findIndex((_, i) => matches(state, i));
+      const previous = rows.at(-1);
+      if (phase < 0 || (previous && phase !== (previous.phase + 1) % PERIOD)) streak = 0;
+      if (phase === 0 && streak === 0) streak = 1;
+      else if (streak && phase >= 0) streak++;
+      const laps = Math.floor(streak / PERIOD);
+      if (t < cfg.release) best = Math.max(best, laps);
+      rows.push({t, ...state, prevZ, x, y: x + u, base: share(base.z),
+                 ...record, lastRoute: previousTrip?.route, lastSeconds: previousTrip?.seconds,
+                 estimate: estimate.x, memory: estimate.m, request, u, reason: request !== u ? '余量不足' : reason,
+                 phase, laps, best, pulses, window: allowed(t, cfg)});
+      previousTrip = record;
+    }
+    return rows;
+  }
+
+  return {B, GAIN, SCALE, PERIOD, ROUNDS, defaults, orbit, K, share, logit, step, initial,
+          respond, broadcast, trip, splitFromTrip, Observer, allowed, decide, run};
+})();
+if (typeof module !== 'undefined') module.exports = TwoRoute;
+</script>
+<script>
+'use strict';
+(() => {
+  const T = TwoRoute, $ = id => document.getElementById(id), form = $('settings');
+  const fields = form.elements, end = T.ROUNDS;
+  const percent = x => x > 0 && x < .0005 ? '<0.05%' : x < 1 && x > .9995 ? '>99.95%' : (100 * x).toFixed(1) + '%';
+  let cfg, rows, turn, playing = false, progress = 0, first = null, background = null;
+  const fixed = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const colors = {mint: '#64f6d6', gold: '#ffc275', grid: '#223548', sub: '#96acc0'};
+
+  function surface(canvas) {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const d = Math.min(window.devicePixelRatio || 1, 2);
+    if (canvas.width !== Math.round(w*d) || canvas.height !== Math.round(h*d)) {
+      canvas.width = Math.round(w*d);
+      canvas.height = Math.round(h*d);
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.font = '12px -apple-system, sans-serif';
+    ctx.textBaseline = 'middle';
+    return {ctx, w, h, d};
+  }
+  function segment(ctx, a, b, color, width = 1) {
+    ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b);
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
+  }
+  function point(ctx, [x, y], radius, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(x, y, radius, 0, 2*Math.PI); ctx.fill();
+  }
+  function write(ctx, text, x, y, align = 'center', color = colors.sub) {
+    ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(text, x, y);
+  }
+
+  // This layer is a separate long, uncontrolled orbit. The marker and tail
+  // below always come from the selected replay.
+  function natural(w, h, d, X, Y, span) {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(w*d);
+    canvas.height = Math.round(h*d);
+    const ctx = canvas.getContext('2d');
+    ctx.scale(d, d); ctx.textBaseline = 'middle'; ctx.font = '11px ui-monospace, monospace';
+    canvas.span = span;
+    for (let i = -3; i <= 3; i++) {
+      const value = i * Math.round(span / 3.75);
+      const c = i ? colors.grid : '#385168';
+      segment(ctx, [X(value), 10], [X(value), h - 24], c);
+      segment(ctx, [36, Y(value)], [w - 9, Y(value)], c);
+      write(ctx, value, X(value), h - 10);
+      write(ctx, value, 25, Y(value), 'right');
+    }
+    write(ctx, 'zₙ', 3, 7, 'left');
+    write(ctx, 'zₙ₋₁', w - 2, h - 10, 'right');
+    const palette = ['#857af8','#9485ff','#a495ff','#8fafff','#61ccff','#4db2ea','#458bef','#5574ce'];
+    let state = T.initial(913), lag = 0;
+    ctx.globalAlpha = .38;
+    for (let i = 0; i < 70000; i++) {
+      const next = T.step(state);
+      ctx.fillStyle = palette[Math.max(0, Math.min(7, Math.floor((lag+16)/4)))];
+      ctx.fillRect(X(state.z) - .58, Y(next.z) - .58, 1.16, 1.16);
+      lag = state.z; state = next;
+    }
+    return canvas;
+  }
+
+  function drawPhase() {
+    const {ctx, w, h, d} = surface($('phase'));
+    const start = Math.max(0, turn - 10);
+    const peak = Math.max(...rows.slice(start, turn).map(r => Math.max(Math.abs(r.prevZ), Math.abs(r.z))));
+    const span = peak <= 14.6 ? 15 : 15 * Math.ceil((peak + 1)/15);
+    const X = z => 35 + (w - 45) * (z + span)/(2*span);
+    const Y = z => 9 + (h - 33) * (span - z)/(2*span);
+    const pos = s => [X(s.prevZ), Y(s.z)];
+    if (!background || background.span !== span || background.width !== ctx.canvas.width || background.height !== ctx.canvas.height)
+      background = natural(w, h, d, X, Y, span);
+    ctx.drawImage(background, 0, 0, w, h);
+    const targets = T.orbit.map((s,i) => [X(T.orbit[(i+3)%4].z), Y(s.z)]);
+    ctx.setLineDash([4, 6]);
+    targets.forEach((p, i) => segment(ctx, p, targets[(i+1)%4], '#ffc27599', 1.2));
+    ctx.setLineDash([]);
+    for (let i = start; i < turn; i++) {
+      const p = pos(rows[i]);
+      const alpha = (i - start + 1)/(turn - start);
+      ctx.globalAlpha = alpha * .85;
+      if (i > start) segment(ctx, pos(rows[i-1]), p, colors.mint, 1.6);
+      point(ctx, p, 2.8, colors.mint);
+    }
+    ctx.globalAlpha = 1;
+    targets.forEach(([x,y], i) => {
+      point(ctx, [x,y], 6.5, colors.gold);
+      point(ctx, [x,y], 3.8, '#192535');
+      const side = i === 2 || i === 3 ? 1 : -1;
+      const label = [x + side*17, y + (i === 3 || i === 0 ? 12 : -12)];
+      point(ctx, label, 9, '#533d27');
+      write(ctx, i + 1, ...label, 'center', colors.gold);
+    });
+    const p = pos(rows[turn - 1]);
+    point(ctx, p, 15, '#64f6d62e');
+    ctx.strokeStyle = colors.mint; ctx.lineWidth = 1.4; ctx.stroke();
+    point(ctx, p, 4, colors.mint);
+    point(ctx, p, 1.8, '#ecfffc');
+  }
+
+  function drawHistory() {
+    const {ctx, w, h} = surface($('history'));
+    const n = w < 520 ? 26 : 56, start = Math.max(1, turn - n + 1);
+    const X = t => 42 + (w - 55)*(t - start)/(n - 1);
+    const Y = v => 11 + (h - 32)*(1 - v);
+    for (const v of [0, .5, 1]) {
+      segment(ctx, [42, Y(v)], [w-8, Y(v)], colors.grid);
+      write(ctx, 100*v + '%', 33, Y(v), 'right');
+    }
+    for (let t = start; t < start+n; t++) {
+      if (t % (w < 520 ? 5 : 8) === 0 || t === 1) write(ctx, t, X(t), h - 7);
+      if (t === cfg.release || t === cfg.departure) {
+        ctx.setLineDash([2, 3]);
+        segment(ctx, [X(t), 1], [X(t), Y(0)], '#bdb6ff');
+        ctx.setLineDash([]);
+      }
+      if (t <= turn && rows[t-1].u) point(ctx, [X(t), 4], 3, colors.gold);
+    }
+    for (const field of ['base', 'y']) {
+      const baseline = field === 'base';
+      ctx.setLineDash(baseline ? [4,3] : []);
+      ctx.lineJoin = 'round'; ctx.lineWidth = baseline ? 1.4 : 2.2;
+      ctx.strokeStyle = baseline ? '#96a5be' : colors.mint;
+      ctx.beginPath();
+      for (let t = start; t <= turn; t++) ctx.lineTo(X(t), Y(rows[t-1][field]));
+      ctx.stroke();
+    }
+    point(ctx, [X(turn), Y(rows[turn-1].y)], 4, colors.mint);
+  }
+
+  // Moving marks illustrate shares only. Pre-sample both paths, so animation
+  // never has to recompute SVG geometry or re-run a simulation.
+  const cars = ['upper', 'lower'].map((id, route) => {
+    const path = $(id), length = path.getTotalLength();
+    const points = Array.from({length: 360}, (_, i) => path.getPointAtLength(i * length / 360));
+    const dots = Array.from({length: 22}, () => {
+      const node = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      node.setAttribute('r', 3.6);
+      node.setAttribute('fill', route ? '#b4a5ff' : colors.mint);
+      $('cars').append(node);
+      return node;
+    });
+    return {dots, points};
+  });
+
+  function drawCars(time) {
+    const x = rows[turn-1].y;
+    cars.forEach(({dots, points}, route) => {
+      const count = Math.round(22 * (route ? 1-x : x));
+      dots.forEach((dot, i) => {
+        if (i >= count) { dot.style.display = 'none'; return; }
+        const index = Math.floor(24 + 310 * ((i/count + time/4200) % 1));
+        dot.style.display = '';
+        dot.setAttribute('cx', points[index].x);
+        dot.setAttribute('cy', points[index].y);
+      });
+    });
+  }
+
+  const set = (id, text) => { $(id).textContent = text; };
+  function render() {
+    const r = rows[turn-1], trip = rows[cfg.departure-1];
+    set('lock', r.laps ? '连续跟踪 ' + r.laps + ' 圈' : turn >= cfg.release || !cfg.limit ? '自由演化' : '等待连续命中');
+    set('phaseNo', r.phase < 0 ? '目标范围外' : '第 ' + (r.phase+1) + ' 点附近');
+    set('splitA', 'A 路　' + percent(r.y));
+    set('splitB', 'B 路　' + percent(1-r.y));
+    set('action', r.u ? (r.u > 0 ? 'B → A　' : 'A → B　') + percent(Math.abs(r.u)) : r.reason);
+    set('pulseCount', '已干预 ' + r.pulses + ' 次　·　第 ' + turn + ' 轮');
+    set('advice', cfg.source === 'trip' ? '未接入' : (r.t === cfg.reverse ? '已反转 · ' : '推荐 ') + r.advice);
+    const elapsed = seconds => Math.floor(seconds/60) + '分' + String(seconds % 60).padStart(2,'0') + '秒';
+    set('lastTrip', cfg.source === 'nav' ? '未接入' : !r.lastRoute ? '暂无记录' :
+      r.lastRoute + ' · ' + elapsed(r.lastSeconds));
+    set('reverse', cfg.reverse ? '还原第 ' + cfg.reverse + ' 轮推荐' : '反转本轮推荐');
+    set('estimate', r.estimate == null ? '样本不足' : percent(r.estimate));
+    const route = trip.route;
+    set('tripTitle', '第 ' + cfg.departure + ' 轮回看 · ' + route + ' 路行程');
+    const duration = v => elapsed(T.trip(route, v, 1).seconds);
+    $('result').innerHTML = '无改道 <b>' + duration(trip.base) + '</b>　当前方案 <b>' + duration(trip.y) + '</b>';
+    set('round', String(turn).padStart(3,'0') + ' / ' + end);
+    $('scrub').value = turn;
+    $('step').disabled = turn === end;
+    $('first').disabled = !first;
+    $('release').disabled = cfg.release > end || !cfg.limit;
+    $('cut').disabled = !cfg.limit || (turn === T.defaults.release && cfg.release === T.defaults.release);
+    set('cut', cfg.release === T.defaults.release ? '从此轮撤控' : '恢复撤控时间');
+    drawPhase(); drawHistory(); drawCars(0);
+  }
+
+  function play(active) {
+    playing = active; progress = 0;
+    set('play', playing ? '暂停' : '播放');
+  }
+  function seek(t) {
+    play(false); turn = Math.max(1, Math.min(t, end)); render();
+  }
+  function restart(t = turn) {
+    if (!form.reportValidity()) return;
+    cfg = {...T.defaults, release: cfg.release, reverse: cfg.reverse};
+    for (const field of fields) cfg[field.name] = ['source','target','personal'].includes(field.name) ? field.value : Number(field.value);
+    fields.precision.disabled = fields.personal.disabled = cfg.source === 'nav';
+    rows = T.run(cfg);
+    first = rows.find(r => r.u);
+    seek(t);
+  }
+  function reset() {
+    cfg = {...T.defaults};
+    for (const field of fields) field.value = cfg[field.name];
+    $('speed').value = '3';
+    restart(1);
+    if (first) seek(first.t);
+    play(!fixed);
+  }
+  function toggle() {
+    if (turn === end) seek(1);
+    play(!playing);
+  }
+  $('play').onclick = toggle;
+  $('step').onclick = () => seek(turn+1);
+  $('first').onclick = () => seek(first.t);
+  $('toTrip').onclick = () => seek(cfg.departure);
+  $('release').onclick = () => seek(cfg.release - 4);
+  $('reverse').onclick = () => {
+    cfg.reverse = cfg.reverse ? 0 : turn;
+    restart();
+  };
+  $('cut').onclick = () => {
+    cfg.release = cfg.release === T.defaults.release ? turn : T.defaults.release;
+    restart();
+  };
+  $('scrub').oninput = event => seek(Number(event.target.value));
+  $('reset').onclick = reset;
+  $('help').onclick = () => { play(false); $('about').showModal(); };
+  form.onchange = () => restart();
+  form.onsubmit = event => event.preventDefault();
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('input, select, dialog') || $('about').open) return;
+    if (e.code === 'Space' && e.target.tagName !== 'BUTTON') { e.preventDefault(); toggle(); }
+    if (e.code === 'ArrowRight') seek(turn+1);
+    if (e.code === 'ArrowLeft') seek(turn-1);
+  });
+  $('export').onclick = () => {
+    const keys = Object.keys(rows[0]);
+    const out = [[...Object.keys(cfg), ...keys].join(',')];
+    for (const r of rows) out.push([...Object.values(cfg), ...keys.map(k => r[k])].join(','));
+    const url = URL.createObjectURL(new Blob(['\ufeff'+out.join('\n')], {type:'text/csv;charset=utf-8'}));
+    const link = document.createElement('a');
+    link.href = url; link.download = '双路控制-' + cfg.source + '-' + cfg.seed + '.csv';
+    link.click(); setTimeout(() => URL.revokeObjectURL(url), 1500);
+  };
+  let last = 0;
+  function tick(time) {
+    if (playing && !document.hidden) {
+      progress += Math.min(160, time-last)*Number($('speed').value)/1000;
+      if (progress >= 1) {
+        turn = Math.min(end, turn + Math.floor(progress));
+        progress %= 1; render();
+        if (turn === end) play(false);
+      }
+      if (!fixed) drawCars(time);
+    }
+    last = time; requestAnimationFrame(tick);
+  }
+  reset();
+  const resize = new ResizeObserver(() => { drawPhase(); drawHistory(); });
+  resize.observe($('phase'));
+  resize.observe($('history'));
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

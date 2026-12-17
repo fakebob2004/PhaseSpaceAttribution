@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>两条路，能控住混沌吗？ · 交通实验 04</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 44 44" aria-hidden="true"><path d="M5 34C19 -20 40 14 39 22S11 51 5 12" fill="none" stroke="#60edce" stroke-width="3"/><path d="M5 12C10 42 18 42 39 22" fill="none" stroke="#9584ff" stroke-width="3"/><circle cx="5" cy="12" r="3.6" fill="#ffbd70"/></svg>
+      <div><small>非线性系统　/　交通实验 04</small><h1>两条路，能控住混沌吗？</h1></div>
+    </div>
+    <nav><button id="reset">恢复示例</button><button id="export">导出 CSV</button><button id="help">实验说明</button></nav>
+  </header>
+  <form id="settings" class="panel">
+    <label>控制器看什么<select name="source"><option value="both">导航 + 亲历</option><option value="nav">只看导航</option><option value="trip">只看亲历</option></select></label>
+    <label>行程计时精度<select name="precision"><option value="1">1 秒</option><option value="2">2 秒</option><option value="5">5 秒</option><option value="15">15 秒</option><option value="60">1 分钟</option></select></label>
+    <label>平时走哪条<select name="personal"><option value="A">固定 A</option><option value="B">固定 B</option><option value="alternate">交替出行</option></select></label>
+    <label>每次改道上限<select name="limit"><option value="0">关闭控制</option><option value="1">0.1%</option><option value="10">1%</option><option value="30">3%</option><option value="50">5%</option><option value="100">10%</option></select></label>
+    <label>通勤目标<select name="target"><option value="A">希望 A 路空</option><option value="B">希望 B 路空</option><option value="any">任意相位</option></select></label>
+    <label>出发轮次<input name="departure" type="number" min="1" max="480" required></label>
+    <label>初态种子<input name="seed" type="number" min="1" max="99999" required></label>
+  </form>
+  <section class="stage">
+    <article class="panel phase">
+      <div class="title"><h2>选路相空间</h2><span class="tag" id="lock"></span></div>
+      <div class="key"><span class="blue">自然轨迹</span><span class="gold">目标四周期</span><span class="mint">当前轨迹</span></div>
+      <div class="plot"><canvas id="phase" role="img" aria-label="偏好返回图，横轴是上轮对数胜算，纵轴是本轮对数胜算"></canvas></div>
+      <div class="phase-note"><span>仿真回看 · 偏好 z 的相邻两轮</span><span id="phaseNo"></span></div>
+    </article>
+    <aside class="panel road">
+      <div class="title"><h2>起点到终点</h2><span class="muted">本轮实际份额</span></div>
+      <svg id="routes" viewBox="0 0 464 168" role="img" aria-label="从起点到终点，A 路和 B 路的分流示意">
+        <defs>
+          <pattern id="tile" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" stroke="#22384b" stroke-width="0.8" fill="none"/></pattern>
+          <path id="upper" d="M40 84 C107 84 84 39 155 39 H309 C380 39 357 84 424 84"/>
+          <path id="lower" d="M40 84 C107 84 84 129 155 129 H309 C380 129 357 84 424 84"/>
+        </defs>
+        <rect width="464" height="168" fill="url(#tile)"/>
+        <g fill="none" stroke="#263e50" stroke-width="16"><use href="#upper"/><use href="#lower"/></g>
+        <g fill="none" stroke-width="1.3" stroke-dasharray="6 6" opacity=".74"><use href="#upper" stroke="#76eada"/><use href="#lower" stroke="#ac9bff"/></g>
+        <g id="cars"></g>
+        <g fill="#152535" stroke="#82a6bd" stroke-width="1.4"><circle cx="40" cy="84" r="21"/><circle cx="424" cy="84" r="21"/></g>
+        <g fill="none" stroke="#edf9ff" stroke-width="1.8" stroke-linejoin="round">
+          <path d="M40 95Q23 75 40 74Q57 75 40 95M43 82a3 3 0 1 1-6 0a3 3 0 1 1 6 0"/>
+          <path d="M417 95V74m0 2C425 72 426 80 433 76v10C426 90 425 82 417 86"/>
+        </g>
+        <g text-anchor="middle" font-size="14" fill="#c9d9e7">
+          <text x="40" y="122">起点</text><text x="424" y="122">终点</text>
+          <text x="232" y="21" id="splitA" fill="#5ff3d4"></text><text x="232" y="158" id="splitB" fill="#b7aaff"></text>
+          <text x="232" y="79" id="action" fill="#ffca82" font-size="17"></text>
+          <text x="232" y="101" id="pulseCount" fill="#9aafc6" font-size="13"></text>
+        </g>
+      </svg>
+      <div class="sensors">
+        <div><span>本轮导航</span><strong id="advice"></strong></div>
+        <div><span>我上轮的行程</span><strong id="lastTrip"></strong></div>
+      </div>
+      <div class="line"><span>改道前 A 份额估计　<b id="estimate"></b></span><button id="reverse">反转本轮推荐</button></div>
+      <div class="trip">
+        <div class="line"><strong id="tripTitle"></strong><button id="toTrip">跳到出发 ↗</button></div>
+        <div id="result"></div>
+      </div>
+    </aside>
+  </section>
+  <article class="panel timeline">
+    <div class="title"><h2>A 路份额</h2><div class="key"><span class="grey">无改道</span><span class="mint">当前方案</span><span class="gold">改道轮次</span></div></div>
+    <div class="history"><canvas id="history" role="img" aria-label="最近 56 轮的 A 路实际份额与同一初态无改道的对照"></canvas></div>
+    <div class="controls">
+      <button id="play" class="primary">播放</button><button id="step" title="下一轮（右箭头）">单步</button>
+      <select id="speed" aria-label="播放速度"><option value="1">1 轮/秒</option><option value="3" selected>3 轮/秒</option><option value="8">8 轮/秒</option><option value="20">20 轮/秒</option></select>
+      <output id="round"></output><input type="range" min="1" max="480" value="1" id="scrub" aria-label="回看轮次">
+      <button id="first">首次干预</button><button id="release">撤控前后</button><button id="cut">从此轮撤控</button>
+    </div>
+  </article>
+  <footer>两节点逐轮选路模型　·　a = 66　·　ρ = 0.5　·　车辆表示分流比例，导航与个人行程均为模拟，示例选用种子 27。</footer>
+</main>
+<dialog id="about">
+  <form method="dialog"><button>关闭</button></form>
+  <h2>怎么观察这次控制？</h2>
+  <p>从起点到终点只有 A、B 两条路。导航根据历史拥堵更新推荐，司机反应过强，分流在两路之间剧烈波动。每轮代表一次集体选路。</p>
+  <ol>
+    <li>按「首次干预」，单步看橙色四个目标点。控制器等到系统靠近第 1 点，再让少量出行者改道。两次出手至少隔 4 轮。</li>
+    <li>按「跳到出发」。希望 A 路空就瞄准第 2 点，希望 B 路空就瞄准第 4 点。指定出发轮次会限制可操作的窗口，可能一直等不到机会。「任意相位」只追踪周期。</li>
+    <li>按「撤控前后」播放，观察轨迹离开四个点。把行程计时精度改为 5 秒或关掉一种观测，检查原来的节奏还能维持多久。</li>
+  </ol>
+  <h3>控制器能看到什么？</h3>
+  <p>出发前只知道本轮导航推荐 A 还是 B，以及自己以前实际走过的路线和耗时。导航决定司机偏好向哪边变，群体的历史成本差决定变化幅度。按「反转本轮推荐」可以单独改写这一轮的公共信号，观察两路如何重新分流。无改道对照也会收到同一次反转。</p>
+  <p>控制器根据自己的历史用时估算过去的分流，再结合推荐方向预测本轮。它看不到另一条路线的实耗、内部记忆或实时车流。只看亲历时自行推断方向。只看导航时，按最近八次建议从独立仿真中查条件均值。图表与出发结果均为事后回看。</p>
+  <p>连续一圈要求四个点依次命中。每点的自发分流误差至多 4 个百分点，记忆误差至多 0.02。撤控默认从第 401 轮开始。空格播放或暂停，方向键逐轮查看。</p>
+  <h3>实验边界</h3>
+  <p>这是假设有权限调节一部分车流的教学模型。份额按千分之一调整，没有接入真实导航或出租车。示例选了能看到完整过程的种子 27。跟踪周期仍然会轮流拥堵，不能由此推断总通勤时间下降。</p>
+</dialog>
+<script src="model.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-// One repeatable 90 s traffic sample per split, using 01's entrance and exit queues.
+// One repeatable 90 s traffic sample per split, using 02's two-lane car-following and lane changes.
 const trafficView=(()=>{
   const canvas=document.getElementById('lanes'),g=canvas.getContext('2d');
   let prob=.5,sim,phase=0;
@@ -17,15 +17,18 @@ const trafficView=(()=>{
       sim.step();phase--;
       if(sim.t>=90)sample(prob);
     }
-    g.clearRect(0,0,600,174);
+    g.clearRect(0,0,600,218);
     sim.roads.forEach((r,i)=>{
-      const y=42+i*82;
-      const v=mean(r.cars.map(c=>c.v))*21.6;
-      const times=sim.trips.filter(t=>t.lane===i).slice(-10);
-      g.fillStyle='#24384a';g.fillRect(10,y,575,36);
+      const y=36+i*108;
+      const v=mean(r.cars.map(c=>c.v))*5.4;
+      const times=sim.trips.filter(t=>t.route===i).slice(-10);
+      g.fillStyle='#24384a';g.fillRect(10,y,575,60);
+      g.fillStyle='#8396a6';
+      for(let x=14;x<580;x+=22)g.fillRect(x,y+29,12,2);
       for(const c of r.cars){
-        const x=18+9.4*(c.prev+c.v*phase);
-        g.beginPath();g.arc(x,y+18,3.6,0,2*Math.PI);
+        const x=18+564*(c.prev+c.v*phase)/L;
+        const side=c.prevSide+(c.side-c.prevSide)*phase;
+        g.beginPath();g.arc(x,y+15+30*side,3.8,0,2*Math.PI);
         g.fillStyle=c.brake?'#ff5469':i?'#ffbd5d':'#52ffe1';
         g.fill();
       }

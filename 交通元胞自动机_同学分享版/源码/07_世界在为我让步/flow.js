@@ -43,9 +43,22 @@ const Flow=(()=>{
       this.lanes=city.edges.map(e=>new Lane(e));
       this.reverse=city.edges.map(e=>e.one?null:new Lane(e));
       this.all=this.lanes.concat(this.reverse.filter(Boolean));
+      // The historical extract rarely includes lane counts. Model two lanes
+      // per direction on arterials, one on ramps and neighbourhood streets.
+      for(const lane of [...this.all]){
+        lane.back=lane===this.reverse[lane.edge.id];
+        lane.index=0;
+        lane.group=[lane];
+        if(['primary','secondary','tertiary'].includes(lane.edge.kind)){
+          const extra=new Lane(lane.edge);
+          extra.index=1;extra.back=lane.back;
+          extra.group=lane.group;lane.group.push(extra);
+          this.all.push(extra);
+        }
+      }
       const outgoing=new Map();
       for(const lane of this.all){
-        const e=lane.edge,reverse=lane===this.reverse[e.id];
+        const e=lane.edge,reverse=lane.back;
         lane.from=reverse?e.v:e.u;
         lane.to=reverse?e.u:e.v;
         if(!outgoing.has(lane.from))outgoing.set(lane.from,[]);
@@ -70,14 +83,14 @@ const Flow=(()=>{
       for(const lane of this.all){
         lane.cars.length=0;
         const spacing=9+2*lane.free;
-        for(let x=lane.length-3;x>=3;x-=spacing)lane.cars.push(this.car(x,lane.free));
+        for(let x=lane.length-3-lane.index*spacing*.48;x>=3;x-=spacing)lane.cars.push(this.car(x,lane.free));
       }
     }
     choose(lane,c){
       // Stable driver preferences, with faster, less crowded exits preferred.
       let best=-1;
       for(const next of lane.exits){
-        const preference=((Math.imul(c.id,2654435761)^Math.imul(next.edge.id+1,1597334677))>>>0)/4294967296;
+        const preference=((Math.imul(c.id,2654435761)^Math.imul(next.edge.id*2+next.index+1,1597334677))>>>0)/4294967296;
         const score=(.25+preference)*next.free/(1+8*next.cars.length/next.length);
         if(score>best){best=score;c.next=next}
       }

@@ -34,3 +34,16 @@ test('vehicles keep their identity across junctions and ramps without overlap',(
   assert.ok(ramps>0&&brakes>0);
 });
 const busy=new Float64Array(12).fill(2);
+
+test('arterial directions have separate occupied lanes, ramps stay single',()=>{
+  const network=new Flow.Network(City);
+  network.reset(new Float64Array(12));
+  const main=network.lanes.find(l=>l.edge.kind==='primary'&&l.length>100&&!l.edge.one);
+  for(const group of [main.group,network.reverse[main.edge.id].group]){
+    assert.equal(group.length,2);
+    assert.ok(group.every(l=>l.cars.length));
+    assert.notEqual(group[0].cars[0].x,group[1].cars[0].x);
+    assert.notEqual(group[0].cars[0].id,group[1].cars[0].id);
+  }
+  assert.ok(network.all.filter(l=>l.edge.ramp).every(l=>l.group.length===1));
+});

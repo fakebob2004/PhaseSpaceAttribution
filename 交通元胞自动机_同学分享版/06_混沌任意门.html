@@ -72,7 +72,7 @@ body,button,#msg,small{font-size:11px}button,#play,#dock nav button{padding:7px}
 <canvas id="sky"></canvas><canvas id="live" aria-label="相空间，点击选择目标，滚轮缩放，拖动旋转"></canvas>
 <header><div><small>06　/　CHAOS TARGETING</small><h1>混沌任意门</h1></div>
 <nav id="mode"><button data-v="66">混沌　66</button><button data-v="31">有序　31</button><button data-v="0">三路分流</button><button data-v="-1">黑金吸引域</button></nav>
-<section id="eta"><small>双路逐车仿真 · 360 m · 近期行程</small><canvas id="lanes" width="600" height="174"></canvas></section></header>
+<section id="eta"><small>双路各两车道 · 360 m · 近期行程</small><canvas id="lanes" width="600" height="218"></canvas></section></header>
 <aside><nav id="view"><button data-v="2">3D</button><button data-v="0">zₙ × zₙ₊₁</button><button data-v="1">zₙ × mₙ</button></nav>
 <button id="spin">暂停环绕</button><button id="theme">浅色</button><button id="reset">复位视野</button><button id="full">全屏</button></aside>
 <footer>
@@ -80,7 +80,7 @@ body,button,#msg,small{font-size:11px}button,#play,#dock nav button{padding:7px}
 <div id="dock"><div><small>单次微扰预算</small><nav id="budget"><button data-v="1">±0.1%</button><button data-v="5">±0.5%</button><button data-v="10">±1%</button></nav></div>
 <label><small id="round"></small><input id="time" type="range" min="0" max="14" value="14"></label>
 <button id="play">▶　播放拉伸</button><button id="clear">清除靶点</button></div>
-<details><summary>实验说明</summary>在发光曲线上点选目标，搜索第 1–14 轮的 4,000 条单次微扰轨迹，再局部细化。金环半径 12 像素，误差按当前视野计算。拖动旋转，滚轮缩放，空格播放。亮点是离散迭代，连线和过渡仅引导视线。预算按连续份额计算。背景为长期轨迹采样，有限次命中不能证明拓扑可迁性或全覆盖。</details>
+<details><summary>实验说明</summary>右上角复用 02 的双车道仿真，按本轮份额独立抽样，点代表车辆，红点代表制动。每条路显示均速、入口排队数和近期驶出车辆的平均耗时。在发光曲线上点选目标，搜索第 1–14 轮的 4,000 条单次微扰轨迹，再局部细化。金环半径 12 像素，误差按当前视野计算。拖动旋转，滚轮缩放，空格播放。亮点是离散迭代，连线和过渡仅引导视线。预算按连续份额计算。背景为长期轨迹采样，有限次命中不能证明拓扑可迁性或全覆盖。</details>
 </footer>
 <section hidden id="route-sequence">
 <h3 class="rs-head">三条等价路线 · 初始分流与轮换方向</h3>
@@ -489,27 +489,49 @@ const Portal = (() => {
 if(typeof module!=='undefined') module.exports=Portal;
 </script>
 <script>
-// 1 个元胞 6 m，步长 1 s。两支路各有 60 格、独立入口队列和出口。
-const L=60, base={seed:1, demand:1980, strength:1, delay:60, adaptive:false};
+// 1.5 m/格，1 s/步，每车占 3 格，静止时最少留 1 格。0 左道，1 右道。
+const L=240, GAP=4, base={seed:1,demand:2250,strength:1,delay:60,adaptive:false,mix:0,change:true};
+const drivers=[
+  {name:'谨慎',color:'#50d8be',max:8,acc:1,head:1.7,slow:.14,will:.34,rest:13},
+  {name:'常规',color:'#f3f5fa',max:10,acc:2,head:1.35,slow:.085,will:.66,rest:9},
+  {name:'积极',color:'#ffbd39',max:11,acc:2,head:1.05,slow:.045,will:.94,rest:6}
+];
+const mixes=[[25,50,25],[70,20,10],[10,20,70],[0,100,0]];
 const mean=xs=>xs.length?xs.reduce((s,x)=>s+x,0)/xs.length:0;
 function spread(xs){
   const m=mean(xs);
   return Math.sqrt(mean(xs.map(x=>(x-m)**2)));
 }
+// 车辆、秒数、用途确定随机数，策略切换不改变来车或驾驶员的随机扰动。
+function noise(seed,t,id,k){
+  let n=Math.imul(id+1,0x9e3779b1)^Math.imul(t+1,0x85ebca6b)^Math.imul(seed,0x27d4eb2d)^k;
+  n=Math.imul(n^(n>>>16),0x7feb352d);
+  n=Math.imul(n^(n>>>15),0x846ca68b);
+  return ((n^(n>>>16))>>>0)/4294967296;
+}
+// 如果每秒最多降 3 格/秒，braking[v] 为从下个时步开始制动到停车所需的格数。
+const braking=Array.from({length:12},(_,v)=>Math.max(0,v-3)+Math.max(0,v-6)+Math.max(0,v-9));
+function occupies(c,lane){return c.lane===lane||!!c.move}
+function nearby(cars,x,lane,ignore){
+  let ahead=null,behind=null;
+  for(const c of cars)if(c!==ignore&&occupies(c,lane)){
+    if(c.x>x)ahead=c;
+    else {behind=c;break}
+  }
+  return {ahead,behind,front:ahead?ahead.x-x-GAP:Infinity,rear:behind?x-behind.x-GAP:Infinity};
+}
 class Traffic{
-  constructor(config={}){
+  constructor(config={},live=false){
     this.cfg={...base,...config};
-    this.seed=this.cfg.seed;
+    this.live=live;
     this.t=0;
     this.arrivals=0;
     this.trips=[];
-    this.roads=[0,1].map(()=>({cars:[],queue:[],next:0}));
+    this.roads=[0,1].map(()=>({cars:[],queue:[],next:[0,0]}));
     this.logs=[];
+    this.changes=[];
+    this.frames=[];
     this.record();
-  }
-  random(){
-    this.seed=(Math.imul(1664525,this.seed)+1013904223)>>>0;
-    return this.seed/4294967296;
   }
   record(){
     const n=this.roads.map(r=>r.cars.length+r.queue.length);
@@ -517,51 +539,102 @@ class Traffic{
     const window=this.logs.slice(-119).map(h=>h.diff);
     window.push(diff);
     this.logs.push({n,diff,sigma:spread(window)});
+    if(this.live){
+      this.frames.push(this.roads.map(r=>r.cars.map(c=>({...c}))));
+      if(this.frames.length>127)this.frames.shift();
+      while(this.changes.length&&this.changes[0].at<this.t-122)this.changes.shift();
+    }
   }
   guidance(){
     const {strength,delay,adaptive}=this.cfg;
     const ref=this.t-delay;
     const past=this.logs[ref];
-    // 仅使用已收到的信息。长时滞和大波动都会降低反馈增益。
     const gain=adaptive?strength/(1+delay/40*(0.7+(past?.sigma||0)/5)):strength;
     const prob=0.5-0.5*gain*Math.tanh((past?.diff||0)/6);
     return {ref,past,gain,prob};
   }
+  enter(r){
+    // 入口统一排队，左右道各最多接收一辆。空间相近时偏好右道。
+    const room=[L,L];
+    for(const c of r.cars)for(let j=0;j<2;j++)if(occupies(c,j))room[j]=c.x;
+    for(let i=0;i<2&&r.queue.length&&Math.max(...room)>=GAP;i++){
+      const c=r.queue.shift(),bias=[14,7,2][c.type];
+      const lane=room[1]<GAP||room[0]>room[1]+bias?0:1;
+      c.lane=c.side=lane;
+      room[lane]=0;
+      r.cars.push(c);
+    }
+  }
+  plan(cars,a){
+    // 前车先预留车道，后车再判断。跨线两秒内同时占用两道。
+    for(const c of cars){
+      if(c.move||c.x<16||c.x>=L-40||c.v<2||c.ready>this.t)continue;
+      const d=drivers[c.type],own=nearby(cars,c.x,c.lane,c);
+      const target=1-c.lane,other=nearby(cars,c.x,target);
+      const desire=Math.min(c.v+d.acc,d.max);
+      const back=other.behind?.v||0;
+      const frontNeed=Math.ceil(Math.max(4,desire*d.head,desire+(desire-(other.ahead?.v??desire)),braking[c.v]-braking[other.ahead?.v||0]));
+      const rearNeed=Math.ceil(Math.max(3,back*1.2,back+(back-c.v),braking[back]-braking[c.v]));
+      if(other.front<frontNeed||other.rear<rearNeed||own.front<3)continue;
+      if(own.ahead&&own.front+braking[own.ahead.v]<braking[c.v]+2)continue;
+      const held=own.ahead&&own.ahead.v<d.max&&own.front<desire*d.head+7;
+      const better=held&&other.front>own.front+5&&
+        (!other.ahead||other.ahead.v>own.ahead.v||other.front>2*frontNeed);
+      const keepRight=target===1&&!held&&other.front>3*d.max&&other.rear>rearNeed+6;
+      if(!better&&!keepRight)continue;
+      if(noise(this.cfg.seed,this.t,c.id,13)>(better?d.will:.18))continue;
+      c.move={at:this.t,from:c.lane,to:target};
+      if(this.live)this.changes.push({...c.move,a,id:c.id,x:c.x,type:c.type,front:other.front,rear:other.rear,
+        frontNeed,rearNeed,reason:better?'前车较慢，邻道空间更大':'右道畅通，返回右道'});
+    }
+  }
   step(){
-    const t=this.t, {prob}=this.guidance();
-    const incoming=this.random(),choice=this.random();
-    if(incoming<this.cfg.demand/3600){
-      const lane=choice<prob?0:1;
-      this.roads[lane].queue.push({id:++this.arrivals,start:t,x:0,v:0});
+    const t=this.t,{prob}=this.guidance(),{seed,demand,mix}=this.cfg;
+    if(noise(seed,t,0,1)<demand/3600){
+      const a=noise(seed,t,0,2)<prob?0:1;
+      const p=noise(seed,t,0,3)*100,[care,normal]=mixes[mix];
+      const type=p<care?0:p<care+normal?1:2;
+      this.roads[a].queue.push({id:++this.arrivals,start:t,x:0,v:0,type,ready:0,move:null});
     }
     const exited=[];
     for(const [a,r] of this.roads.entries()){
-      // 各工况共享按时间、路段和位置抽取的减速噪声，避免选路改变随机序列。
-      const slow=[];
-      for(let i=0;i<L;i++)slow.push(this.random()<0.10);
-      const cars=r.cars;
-      if(r.queue.length&&(!cars.length||cars.at(-1).x>0)) cars.push(r.queue.shift());
-      // 同步更新。用前车旧位置限速，出口最后三格限速 1 格/步。
-      let front=t>=r.next?L+1:L;
-      for(const c of cars){
-        c.prev=c.x;
-        const cap=c.x>=L-3?1:c.x>=L-6?2:3;
-        const v=Math.min(c.v+1,cap,front-c.x-1);
-        const oldSpeed=c.v;
-        c.v=Math.max(0,v-(c.x<L-3&&slow[c.x]?1:0));
-        c.brake=c.v<oldSpeed;
-        front=c.x;
-        c.x+=c.v;
+      this.enter(r);
+      if(this.cfg.change)this.plan(r.cars,a);
+      // 每道保存前车本步移动前的位置和速度。两道约束同时生效，不允许穿越。
+      const lead=[null,null];
+      for(const c of r.cars){
+        const d=drivers[c.type],old=c.v;
+        c.prev=c.x;c.prevSide=c.side;
+        const cap=c.x>=L-8?2:c.x>=L-20?5:c.x>=L-32?8:d.max;
+        let v=Math.min(cap,d.max,old+d.acc);
+        for(let j=0;j<2;j++)if(occupies(c,j)){
+          const front=lead[j];
+          if(front){
+            const gap=front.x-c.x-GAP;
+            const follow=Math.max(1,Math.floor((gap+.55*front.v)/d.head));
+            v=Math.min(v,Math.max(old-3,follow),gap+Math.max(0,front.v-3));
+            while(v+braking[v]>gap+braking[front.v])v--;
+            if(c.move?.at===t)v=Math.min(v,gap+Math.max(0,front.v-3)-1);
+          }else v=Math.min(v,L-c.x-(t<r.next[j]?1:0));
+          lead[j]={x:c.x,v:old};
+        }
+        if(c.x<L-12&&v>Math.max(1,old-3)&&noise(seed,t,c.id,4)<d.slow)v--;
+        c.v=v;c.brake=v<old;c.x+=v;
+        if(c.move){
+          c.side=(c.side+c.move.to)/2;
+          if(t===c.move.at+1){
+            c.lane=c.side=c.move.to;c.move=null;c.ready=t+1+d.rest;
+          }
+        }
       }
-      if(cars.length&&cars[0].x===L){
-        const c=cars.shift();
-        exited.push({a,c});
-        r.next=t+3;
-        this.trips.push({id:c.id,start:c.start,end:t+1,time:t+1-c.start,lane:a});
+      r.cars.sort((a,b)=>b.x-a.x||a.id-b.id);
+      while(r.cars[0]?.x===L){
+        const c=r.cars.shift();
+        exited.push({a,c});r.next[c.lane]=t+6;
+        this.trips.push({id:c.id,start:c.start,end:t+1,time:t+1-c.start,route:a,lane:c.lane,type:c.type});
       }
     }
-    this.t++;
-    this.record();
+    this.t++;this.record();
     return exited;
   }
 }
@@ -583,7 +656,7 @@ function variants(cfg){
   ];
 }
 </script><script>
-// One repeatable 90 s traffic sample per split, using 01's entrance and exit queues.
+// One repeatable 90 s traffic sample per split, using 02's two-lane car-following and lane changes.
 const trafficView=(()=>{
   const canvas=document.getElementById('lanes'),g=canvas.getContext('2d');
   let prob=.5,sim,phase=0;
@@ -602,15 +675,18 @@ const trafficView=(()=>{
       sim.step();phase--;
       if(sim.t>=90)sample(prob);
     }
-    g.clearRect(0,0,600,174);
+    g.clearRect(0,0,600,218);
     sim.roads.forEach((r,i)=>{
-      const y=42+i*82;
-      const v=mean(r.cars.map(c=>c.v))*21.6;
-      const times=sim.trips.filter(t=>t.lane===i).slice(-10);
-      g.fillStyle='#24384a';g.fillRect(10,y,575,36);
+      const y=36+i*108;
+      const v=mean(r.cars.map(c=>c.v))*5.4;
+      const times=sim.trips.filter(t=>t.route===i).slice(-10);
+      g.fillStyle='#24384a';g.fillRect(10,y,575,60);
+      g.fillStyle='#8396a6';
+      for(let x=14;x<580;x+=22)g.fillRect(x,y+29,12,2);
       for(const c of r.cars){
-        const x=18+9.4*(c.prev+c.v*phase);
-        g.beginPath();g.arc(x,y+18,3.6,0,2*Math.PI);
+        const x=18+564*(c.prev+c.v*phase)/L;
+        const side=c.prevSide+(c.side-c.prevSide)*phase;
+        g.beginPath();g.arc(x,y+15+30*side,3.8,0,2*Math.PI);
         g.fillStyle=c.brake?'#ff5469':i?'#ffbd5d':'#52ffe1';
         g.fill();
       }

@@ -39,9 +39,11 @@ const Streets=(()=>{
         }
       }
     }
-    accumulate(lane,false);accumulate(reverse,true);
+    const forward=lane.group||[lane],backward=reverse?.group||(reverse?[reverse]:[]);
+    for(const track of forward)accumulate(track,false);
+    for(const track of backward)accumulate(track,true);
     for(let i=0;i<=n;i++){
-      const density=weights[i]/(reverse?2:1);
+      const density=weights[i]/(forward.length+backward.length);
       result[i]=(result[i]+.25*free)/(.25+weights[i])/(1+.18*Math.max(0,density-1.3));
     }
     return result;
@@ -62,14 +64,15 @@ const Streets=(()=>{
   }
   function cars(g,e,lane,back,width,scale){
     if(!lane)return;
-    for(const c of lane.cars){
-      const u=back?1-c.x/lane.length:c.x/lane.length;
+    for(const track of lane.group)for(const c of track.cars){
+      const u=back?1-c.x/track.length:c.x/track.length;
       const p=Flow.point(e,u),q=Flow.point(e,Math.min(1,u+1/lane.length));
       const angle=Math.atan2(q.y-p.y,q.x-p.x)+(back?Math.PI:0);
-      const shift=e.one?0:width*.215;
+      const laneWidth=width/(track.group.length*(e.one?1:2));
+      const shift=laneWidth*(track.index+.5)-(e.one?width/2:0);
       const x=p.x-shift*Math.sin(angle),y=p.y+shift*Math.cos(angle);
       // Keep the diameter below both the lane width and minimum following gap.
-      const radius=Math.min(1.85,width*.19,6/scale);
+      const radius=Math.min(1.65,laneWidth*.34,6/scale);
       g.beginPath();g.arc(x,y,radius,0,Math.PI*2);
       g.fillStyle=c.brake?'#ff183e':back?'#224974':'#072a45';
       g.fill();

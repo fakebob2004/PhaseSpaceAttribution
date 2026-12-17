@@ -157,7 +157,8 @@ function road(e,row,now,bounds){
   const v=speed(e,row);
   const mine=path.some(r=>r.id===e.id);
   const lane=network.lanes[e.id],reverse=network.reverse[e.id];
-  const width=Math.max(e.one?5:8,(e.over?6:e.ramp?4:e.kind==='residential'?2.5:4)/viewScale);
+  const count=lane.group.length*(e.one?1:2);
+  const width=Math.max(count*3.8,(e.over?7:e.ramp?4:e.kind==='residential'?2.5:5)/viewScale);
   if(e.over){
     g.shadowColor='#28304490';g.shadowBlur=6;g.shadowOffsetY=5;
     stroke(e.points,'#fff',width+6/viewScale);
@@ -173,6 +174,21 @@ function road(e,row,now,bounds){
   const speeds=Streets.speeds(lane,reverse,geo.spans.length,v);
   Streets.paint(g,geo,speeds,width,e.tunnel?2:viewScale>1?1:0);
   g.globalAlpha=1;
+  if(viewScale>1.2&&count>1){
+    g.save();g.lineWidth=.2;g.strokeStyle='#ffffffde';
+    for(let i=1;i<count;i++){
+      g.setLineDash(!e.one&&i===count/2?[]:[3,4]);
+      const offset=width*(i/count-.5);
+      g.beginPath();
+      for(let k=0;k<e.points.length;k++){
+        const [x,y]=e.points[k],a=e.points[Math.max(0,k-1)],b=e.points[Math.min(e.points.length-1,k+1)];
+        const angle=Math.atan2(b[1]-a[1],b[0]-a[0]);
+        g.lineTo(x-offset*Math.sin(angle),y+offset*Math.cos(angle));
+      }
+      g.stroke();
+    }
+    g.restore();
+  }
   Streets.cars(g,e,lane,false,width,viewScale);
   Streets.cars(g,e,reverse,true,width,viewScale);
 }

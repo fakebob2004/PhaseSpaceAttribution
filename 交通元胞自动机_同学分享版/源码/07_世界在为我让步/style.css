@@ -1,0 +1,21 @@
+*{box-sizing:border-box}body{background:#030a15;color:#e6f5ff;margin:0;font:14px system-ui;overflow:hidden}
+#map{width:100vw;height:100dvh;display:block}
+header,aside,footer,#phase{position:fixed;left:3%;right:3%}
+header,.deck,.summary,.track div,.row,h2{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{top:3%}h1{font-size:clamp(21px,2.3vw,38px);letter-spacing:3px;margin:4px 0}
+small{font:12px monospace;letter-spacing:1px;color:#78dcca}
+.right{text-align:right;min-width:145px}b{display:block;font:26px monospace;margin-top:4px}
+nav,.deck,dialog,#phase,aside{border:1px solid #243a50;border-radius:16px;background:#081625eb;color:inherit;padding:5px}
+button,select,input{font:inherit;cursor:pointer;color:inherit;background:#13293e;border:0;border-radius:11px;padding:11px 17px}
+button:hover{filter:brightness(1.3)}nav button,aside button{background:transparent;color:#b3cbe1}
+.active,#auto,#movie{background:#86f8df;color:#07202b;font-weight:bold}
+aside{top:14%;right:auto}#phase{top:14%;left:auto;pointer-events:none;padding:10px;background:#071423c9}
+#plot{display:block;width:140px}footer{bottom:3%}.summary{margin:0 5px 12px;text-shadow:0 1px 5px black}
+#speed{color:#fff1ac;font:bold 18px monospace}.deck{padding:14px 20px;gap:2vw}
+.track{flex:1}.track div{color:#90acc5;font:12px monospace}
+input[type=range]{accent-color:#6af4df;width:100%;margin:6px 0;padding:0}
+dialog{width:min(460px,96vw);padding:24px;max-height:94dvh}dialog::backdrop{background:#010815aa;backdrop-filter:blur(5px)}
+h2{margin:0}p,details{color:#9cb7ce;font-size:13px;line-height:1.7}summary{cursor:pointer}.row{margin:8px 0}.row>*{flex:1;min-width:0;padding:10px}#info{color:#ffc579}
+@media(max-width:760px){body,small,.track div{font-size:10px}button,.deck{padding:8px}header{flex-wrap:wrap;gap:2px}nav{order:3}aside{top:84px;left:auto}#phase{top:19%}#plot{width:84px}.right{min-width:72px}b,#speed{font-size:15px}.deck{flex-wrap:wrap}.track{order:4;flex-basis:100%}#note{max-width:72%}h1{letter-spacing:0}}
+@media(min-width:761px){#phase{top:2%;right:20%;padding:5px 10px}#plot{width:min(12vw,16vh)}#phase small{font-size:10px}aside{top:12%;padding:2px}}
+@media(min-width:761px) and (max-width:1040px){#phase{right:21%}nav button{padding:9px}}

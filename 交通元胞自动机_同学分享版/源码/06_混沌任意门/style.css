@@ -47,3 +47,8 @@ body,button,#msg,small{font-size:11px}button,#play,#dock nav button{padding:7px}
 .viz-row button[aria-pressed=true]{background:#184345;color:#85fff2}
 #route-sequence p,.text-muted{color:#a3bad2;font-size:12px}
 @media(max-width:820px){#route-sequence{top:110px}}
+#basins{position:fixed;inset:15% 0 3%;text-align:center;color:#aabbcc;font-size:13px;overflow:auto}
+#goldMap{display:block;width:min(94vw,62vh);margin:2vh auto}
+#gains{width:fit-content;margin:auto}
+#gains .active{color:#fff6aa;background:#564426}
+@media(max-width:820px){#mode button,#gains button{padding:6px 4px}#basins{top:115px}}

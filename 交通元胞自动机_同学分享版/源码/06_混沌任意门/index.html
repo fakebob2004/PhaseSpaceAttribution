@@ -7,7 +7,7 @@
 <body>
 <canvas id="sky"></canvas><canvas id="live" aria-label="相空间，点击选择目标，滚轮缩放，拖动平移"></canvas>
 <header><div><small>06　/　CHAOS TARGETING</small><h1>混沌任意门</h1></div>
-<nav id="mode"><button data-v="66">混沌任意门　66</button><button data-v="31">有序牢笼　31</button><button data-v="0">三路分流</button></nav>
+<nav id="mode"><button data-v="66">混沌任意门　66</button><button data-v="31">有序牢笼　31</button><button data-v="0">三路分流</button><button data-v="-1">黑金吸引域</button></nav>
 <section id="eta"><small>双路预计耗时　/　分钟</small>
 <div>A <i></i><b></b></div><div>B <i></i><b></b></div></section></header>
 <aside><nav id="view"><button data-v="0">zₙ × zₙ₊₁</button><button data-v="1">zₙ × mₙ</button></nav>
@@ -48,6 +48,11 @@
 <span class="text-small text-muted">反应强度 48 · 末 18 轮判色</span>
 </div>
 <p>这张图使用独立的三路线模型。50% 记忆下，千分之一的转移可反转轮换方向。边界是否具有分形性质仍待验证。</p></section>
+<section id="basins" hidden>
+<div>双路初态　/　横轴为 A 路份额，纵轴为历史记忆　 ·　 <strong>金色为 4、8 或 16 周期</strong>，黑色为其他或未判定</div>
+<canvas width="400" height="400" id="goldMap"></canvas>
+<nav id="gains"></nav></section>
+<script src="basin.js"></script>
 <script src="triangle.js"></script>
 <script src="../04_双路混沌控制/model.js"></script>
 <script src="model.js"></script>

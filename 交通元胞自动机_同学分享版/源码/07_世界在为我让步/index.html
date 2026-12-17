@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>07 · 世界在为我让步</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<canvas id="map"></canvas>
+<header><div><small>07　 /　 THE CITY YIELDS</small><h1>世界在为我让步</h1></div>
+<nav><button id="base">原始通勤</button><button id="alter">幽灵车</button></nav>
+<div class="right"><small id="status"></small><b id="clock"></b></div></header>
+<aside><button id="setup">投放方案　↗</button><button id="sense">导航报时</button></aside>
+<section id="phase"><small>横向 × 纵向　负载差</small><canvas width="300" height="158" id="plot"></canvas></section>
+<footer>
+<div class="summary"><span id="note"></span><span id="speed"></span></div>
+<div class="deck"><button id="movie">▶　完整演出</button><button id="play">播放</button>
+<div class="track"><input aria-label="进度" type="range" id="progress" min="-20" step=".01"><div><span id="begin"></span><span id="depart"></span><span id="end"></span></div></div>
+<div class="right"><small id="caption">通勤用时</small><b id="time"></b></div></div>
+</footer>
+<dialog id="panel">
+<form id="settings">
+<h2>通勤与投放 <button type="button" id="close">×</button></h2>
+<p>我的起点　 →　 终点　　　 出发时刻</p>
+<div class="row"><select id="from" aria-label="起点"></select><select id="to" aria-label="终点"></select><input id="start" type="time" required></div>
+<p>导航反馈强度 <output id="gainValue"></output> <input type="range" id="gain" min="8" max="80"></p>
+<p>幽灵车预算　<select id="budget"><option>1</option><option>2</option><option>3</option></select> 辆</p>
+<div id="orders"></div>
+<p>每辆车可在出发前 1–20 分钟下单。空白起点表示不投放。</p>
+<div class="row"><button type="submit">应用手动方案</button><button id="auto" type="submit">自动寻优</button></div>
+<p id="info"></p>
+<details><summary>教学模型与限制</summary>32 个路口，3 处立交。相邻平行干道的司机按记忆负载差每分钟重新选路。双向共用干道负载，订单按路径长度增加一次预约需求。通勤沿固定自由流最短时间路线，按逐分钟车速积分。更改出发时刻会切换初始车流样本。导航搜索比较全程耗时，路口搜索只比较出发瞬间首段车速。逐单采样，不保证全局最优。预设取自筛选，未验证拓扑可迁性。</details>
+</form></dialog>
+<script src="../04_双路混沌控制/model.js"></script>
+<script src="model.js"></script>
+<script src="app.js"></script>
+</body></html>

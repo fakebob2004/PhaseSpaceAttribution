@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>07 · 世界在为我让步</title>
+<style>
+*{box-sizing:border-box}body{background:#030a15;color:#e6f5ff;margin:0;font:14px system-ui;overflow:hidden}
+#map{width:100vw;height:100dvh;display:block}
+header,aside,footer,#phase{position:fixed;left:3%;right:3%}
+header,.deck,.summary,.track div,.row,h2{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{top:3%}h1{font-size:clamp(21px,2.3vw,38px);letter-spacing:3px;margin:4px 0}
+small{font:12px monospace;letter-spacing:1px;color:#78dcca}
+.right{text-align:right;min-width:145px}b{display:block;font:26px monospace;margin-top:4px}
+nav,.deck,dialog,#phase,aside{border:1px solid #243a50;border-radius:16px;background:#081625eb;color:inherit;padding:5px}
+button,select,input{font:inherit;cursor:pointer;color:inherit;background:#13293e;border:0;border-radius:11px;padding:11px 17px}
+button:hover{filter:brightness(1.3)}nav button,aside button{background:transparent;color:#b3cbe1}
+.active,#auto,#movie{background:#86f8df;color:#07202b;font-weight:bold}
+aside{top:14%;right:auto}#phase{top:14%;left:auto;pointer-events:none;padding:10px;background:#071423c9}
+#plot{display:block;width:140px}footer{bottom:3%}.summary{margin:0 5px 12px;text-shadow:0 1px 5px black}
+#speed{color:#fff1ac;font:bold 18px monospace}.deck{padding:14px 20px;gap:2vw}
+.track{flex:1}.track div{color:#90acc5;font:12px monospace}
+input[type=range]{accent-color:#6af4df;width:100%;margin:6px 0;padding:0}
+dialog{width:min(460px,96vw);padding:24px;max-height:94dvh}dialog::backdrop{background:#010815aa;backdrop-filter:blur(5px)}
+h2{margin:0}p,details{color:#9cb7ce;font-size:13px;line-height:1.7}summary{cursor:pointer}.row{margin:8px 0}.row>*{flex:1;min-width:0;padding:10px}#info{color:#ffc579}
+@media(max-width:760px){body,small,.track div{font-size:10px}button,.deck{padding:8px}header{flex-wrap:wrap;gap:2px}nav{order:3}aside{top:84px;left:auto}#phase{top:19%}#plot{width:84px}.right{min-width:72px}b,#speed{font-size:15px}.deck{flex-wrap:wrap}.track{order:4;flex-basis:100%}#note{max-width:72%}h1{letter-spacing:0}}
+@media(min-width:761px){#phase{top:2%;right:20%;padding:5px 10px}#plot{width:min(12vw,16vh)}#phase small{font-size:10px}aside{top:12%;padding:2px}}
+@media(min-width:761px) and (max-width:1040px){#phase{right:21%}nav button{padding:9px}}
+</style>
+<body>
+<canvas id="map"></canvas>
+<header><div><small>07　 /　 THE CITY YIELDS</small><h1>世界在为我让步</h1></div>
+<nav><button id="base">原始通勤</button><button id="alter">幽灵车</button></nav>
+<div class="right"><small id="status"></small><b id="clock"></b></div></header>
+<aside><button id="setup">投放方案　↗</button><button id="sense">导航报时</button></aside>
+<section id="phase"><small>横向 × 纵向　负载差</small><canvas width="300" height="158" id="plot"></canvas></section>
+<footer>
+<div class="summary"><span id="note"></span><span id="speed"></span></div>
+<div class="deck"><button id="movie">▶　完整演出</button><button id="play">播放</button>
+<div class="track"><input aria-label="进度" type="range" id="progress" min="-20" step=".01"><div><span id="begin"></span><span id="depart"></span><span id="end"></span></div></div>
+<div class="right"><small id="caption">通勤用时</small><b id="time"></b></div></div>
+</footer>
+<dialog id="panel">
+<form id="settings">
+<h2>通勤与投放 <button type="button" id="close">×</button></h2>
+<p>我的起点　 →　 终点　　　 出发时刻</p>
+<div class="row"><select id="from" aria-label="起点"></select><select id="to" aria-label="终点"></select><input id="start" type="time" required></div>
+<p>导航反馈强度 <output id="gainValue"></output> <input type="range" id="gain" min="8" max="80"></p>
+<p>幽灵车预算　<select id="budget"><option>1</option><option>2</option><option>3</option></select> 辆</p>
+<div id="orders"></div>
+<p>每辆车可在出发前 1–20 分钟下单。空白起点表示不投放。</p>
+<div class="row"><button type="submit">应用手动方案</button><button id="auto" type="submit">自动寻优</button></div>
+<p id="info"></p>
+<details><summary>教学模型与限制</summary>32 个路口，3 处立交。相邻平行干道的司机按记忆负载差每分钟重新选路。双向共用干道负载，订单按路径长度增加一次预约需求。通勤沿固定自由流最短时间路线，按逐分钟车速积分。更改出发时刻会切换初始车流样本。导航搜索比较全程耗时，路口搜索只比较出发瞬间首段车速。逐单采样，不保证全局最优。预设取自筛选，未验证拓扑可迁性。</details>
+</form></dialog>
+<script>
+/* The map and units are shared with scripts/route_choice.py. */
+'use strict';
+const TwoRoute = (() => {
+  const B = 0.4, GAIN = 66, SCALE = 1800, ROUNDS = 480, PERIOD = 4;
+  const defaults = {seed: 27, source: 'both', personal: 'A', precision: 1, reverse: 0, limit: 50,
+                    target: 'A', departure: 360, release: 401};
+  // Different JS engines' exp implementations diverge after chaotic warmup.
+  // Evaluate exp(-z) with the same operations: |r| <= ln(2)/2, 14 Taylor terms.
+  function share(z) {
+    const n = Math.round(-z / Math.LN2);
+    const r = -z - n * Math.LN2;
+    let value = 1;
+    for (let k = 14; k >= 1; k--) value = 1 + r * value / k;
+    return 1 / (1 + (2 ** n) * value);
+  }
+  const logit = x => Math.log(x / (1 - x));
+
+  // The public recommendation is the direction, never a numerical cost or
+  // memory. Response strength belongs to the simulated population only.
+  function broadcast(m) { return m < 0 ? 'A' : m > 0 ? 'B' : 'equal'; }
+  function respond(z, m, advice) {
+    const direction = advice === 'A' ? 1 : advice === 'B' ? -1 : 0;
+    return z + direction * GAIN * Math.abs(m);
+  }
+  function step({z, m}, u = 0, reverse = false) {
+    const y = share(z) + u;
+    if (!(y >= 0 && y <= 1)) throw new RangeError('不可行的路线份额');
+    const next = 0.5 * (m + y - B);
+    const advice = broadcast(reverse ? -next : next);
+    return {z: respond(z, next, advice), m: next, advice};
+  }
+
+  // Root of step^4(s) - s, verified by tests/test_route_control.py.
+  const orbit = [{z: 0.3587682436955544, m: 0.1755820139890686}];
+  for (let k = 1; k < PERIOD; k++) orbit.push(step(orbit[k - 1]));
+  const X = share(orbit[0].z);
+  const K = 0.01319760981186176; // unstable left eigenvector projected through phases 2..4
+
+  function initial(seed, rounds = 4000) {
+    // Mix neighboring integer seeds before drawing the initial log odds.
+    let draw = seed;
+    for (let i = 0; i < 5; i++) draw = (Math.imul(1664525, draw) + 1013904223) >>> 0;
+    let state = {z: draw / 4294967296 * 8 - 4, m: 0};
+    for (let k = 0; k < rounds; k++) state = step(state);
+    return state;
+  }
+
+  // The traveller only gets the duration of the route they actually took.
+  function trip(route, y, resolution) {
+    const cost = route === 'A' ? (1 - B) * y : B * (1 - y);
+    return {route, seconds: Math.round((600 + SCALE * cost) / resolution) * resolution};
+  }
+  function splitFromTrip({route, seconds}) {
+    const cost = (seconds - 600) / SCALE;
+    const y = route === 'A' ? cost / (1 - B) : 1 - cost / B;
+    return Math.min(1, Math.max(0, y));
+  }
+
+  // Navigation-only comparator. Fit conditional means on an independent
+  // uncontrolled trajectory, never the hidden states of the evaluated run.
+  const patterns = new Map();
+  function learnPatterns() {
+    let state = initial(171234), key = '';
+    for (let i = 0; i < 40000; i++) {
+      key = (key + state.advice).slice(-8);
+      if (key.length === 8) {
+        const item = patterns.get(key) || {x: 0, m: 0, n: 0};
+        item.n++; item.x += share(state.z); item.m += state.m;
+        patterns.set(key, item);
+      }
+      state = step(state);
+    }
+  }
+
+  class Observer {
+    constructor(cfg) {
+      this.cfg = cfg;
+      this.memory = 0;
+      this.z = null;
+      this.key = '';
+      if (cfg.source === 'nav' && !patterns.size) learnPatterns();
+    }
+    // At departure the ONLY new input is the public recommendation.
+    estimate(advice) {
+      if (this.cfg.source === 'nav') {
+        this.key = (this.key + advice).slice(-8);
+        const item = patterns.get(this.key);
+        return item ? {x: item.x / item.n, m: item.m / item.n} : {x: null, m: null};
+      }
+      const direction = this.cfg.source === 'trip' ? broadcast(this.memory) : advice;
+      if (this.z !== null) this.z = respond(this.z, this.memory, direction);
+      return {x: this.z === null ? null : share(this.z), m: this.memory};
+    }
+    // Only after arrival. A near-saturated split makes the inverse logit
+    // ill-conditioned. Keep a consistent earlier prediction or abstain.
+    arrive(record, u) {
+      if (this.cfg.source === 'nav') return;
+      let y = splitFromTrip(record);
+      const x = y - u;
+      if (x > .025 && x < .975) this.z = logit(x);
+      else if (this.z !== null && Math.abs(share(this.z) - x) < 2 * this.cfg.precision / (SCALE * B)) {
+        y = Math.min(1, Math.max(0, share(this.z) + u));
+      } else this.z = null;
+      this.memory = 0.5 * (this.memory + y - B);
+    }
+  }
+
+  // Phase 2 has nearly empty A, phase 4 nearly empty B.
+  function allowed(t, cfg) {
+    const lag = cfg.target === 'A' ? 1 : 3;
+    return cfg.target === 'any' || (cfg.departure - t - lag) % PERIOD === 0;
+  }
+
+  function decide(t, cfg, next, estimate) {
+    if (t >= cfg.release || !cfg.limit) return {request: 0, reason: '控制关闭'};
+    if (t < 9) return {request: 0, reason: '积累观测'};
+    if (t < next || !allowed(t, cfg)) return {request: 0, reason: '等待窗口'};
+    const {x, m} = estimate;
+    if (x == null || x < 0.28 || x > 0.86 || Math.abs(m - orbit[0].m) > 0.052)
+      return {request: 0, reason: '等待轨道靠近'};
+    // Cancel the unstable component after one loop, retaining the exact
+    // sigmoid change. Quantize the requested correction in units of 0.001.
+    const pulse = K * (logit(x) - orbit[0].z) - (x - X) - (m - orbit[0].m);
+    const units = Math.round(1000 * pulse);
+    if (Math.abs(units) > cfg.limit) return {request: 0, reason: '超出额度'};
+    return {request: units ? units / 1000 : 0, reason: units ? '微调分流' : '无需调整'};
+  }
+
+  function validate(cfg) {
+    if (!['both', 'nav', 'trip'].includes(cfg.source) || !['A', 'B', 'alternate'].includes(cfg.personal) || !['any', 'A', 'B'].includes(cfg.target))
+      throw new RangeError('未知的观测或通勤模式');
+    for (const [key, min, max] of [['seed', 1, 99999], ['precision', 1, 300], ['reverse', 0, ROUNDS],
+      ['limit', 0, 100], ['departure', 1, ROUNDS], ['release', 1, ROUNDS + 1]]) {
+      if (!Number.isInteger(cfg[key]) || cfg[key] < min || cfg[key] > max) throw new RangeError(key);
+    }
+  }
+
+  // Retrospective scoring only. A full lap must pass both tests at all four
+  // samples. No measured phase, score, or baseline goes to the observer.
+  function matches(state, phase) {
+    const ref = orbit[phase];
+    return Math.abs(share(state.z) - share(ref.z)) <= 0.04 && Math.abs(state.m - ref.m) <= 0.02;
+  }
+
+  function run(options = {}) {
+    const cfg = {...defaults, ...options};
+    validate(cfg);
+    const observer = new Observer({source: cfg.source, precision: cfg.precision});
+    let state = initial(cfg.seed, 3999), base = state, next = 1, streak = 0, best = 0, pulses = 0;
+    let lastPulse = 0, previousTrip = null;
+    const rows = [];
+    for (let t = 1; t <= ROUNDS; t++) {
+      const prevZ = state.z;
+      state = step(state, lastPulse, t === cfg.reverse);
+      base = step(base, 0, t === cfg.reverse);
+      const estimate = observer.estimate(cfg.source === 'trip' ? null : state.advice);
+      const {request, reason} = decide(t, cfg, next, estimate);
+      const x = share(state.z);
+      // An infeasible request is rejected without revealing the true split.
+      const u = x + request >= 0 && x + request <= 1 ? request : 0;
+      if (u) { next = t + PERIOD; pulses++; }
+      lastPulse = u;
+      const usual = cfg.personal === 'alternate' ? (t % 2 ? 'A' : 'B') : cfg.personal;
+      const route = t === cfg.departure && cfg.target !== 'any' ? cfg.target : usual;
+      const record = trip(route, x + u, cfg.precision);
+      if (cfg.source !== 'nav') observer.arrive(record, u);
+      const phase = orbit.findIndex((_, i) => matches(state, i));
+      const previous = rows.at(-1);
+      if (phase < 0 || (previous && phase !== (previous.phase + 1) % PERIOD)) streak = 0;
+      if (phase === 0 && streak === 0) streak = 1;
+      else if (streak && phase >= 0) streak++;
+      const laps = Math.floor(streak / PERIOD);
+      if (t < cfg.release) best = Math.max(best, laps);
+      rows.push({t, ...state, prevZ, x, y: x + u, base: share(base.z),
+                 ...record, lastRoute: previousTrip?.route, lastSeconds: previousTrip?.seconds,
+                 estimate: estimate.x, memory: estimate.m, request, u, reason: request !== u ? '余量不足' : reason,
+                 phase, laps, best, pulses, window: allowed(t, cfg)});
+      previousTrip = record;
+    }
+    return rows;
+  }
+
+  return {B, GAIN, SCALE, PERIOD, ROUNDS, defaults, orbit, K, share, logit, step, initial,
+          respond, broadcast, trip, splitFromTrip, Observer, allowed, decide, run};
+})();
+if (typeof module !== 'undefined') module.exports = TwoRoute;
+</script>
+<script>
+'use strict';
+if(typeof module!=="undefined")global.TwoRoute=require("../04_双路混沌控制/model.js");
+const City=(()=>{
+  const nodes=[],edges=[],bridges=[9,19,24],adj=[],lines=12;
+  for(let i=0;i<35;i++){
+    const col=i%7,row=Math.floor(i/7);
+    nodes.push({id:i,x:col*150+row*17+12*Math.sin(3*i),y:row*106-col*4+9*Math.cos(i),name:'ABCDE'[row]+(col+1)});
+    adj.push([]);
+  }
+  const stops=nodes.filter(n=>!bridges.includes(n.id));
+  function connect(u,v,line,over=false,ramp=false){
+    const p=nodes[u],q=nodes[v],id=edges.length;
+    const length=over?1.93:Math.min(2,Math.max(.82,Math.hypot(p.x-q.x,p.y-q.y)/103));
+    const edge={u,v,line,id,length,over,ramp,limit:over?75:58+(id*7)%15};
+    edges.push(edge);
+    adj[u].push({...edge,to:v});adj[v].push({...edge,to:u});
+  }
+  for(const {id:i} of stops){
+    for(const step of [1,7]){
+      if(step===1?i%7===6:i>=28)continue;
+      const skip=bridges.includes(i+step);
+      connect(i,i+step*(skip?2:1),step===1?Math.floor(i/7):5+i%7,skip&&step===1);
+    }
+  }
+  for(const i of bridges){
+    connect(i-1,i-7,5+i%7,false,true);
+    connect(i+1,i+7,Math.floor(i/7),false,true);
+  }
+  const paths=new Map();
+  function route(from,to){
+    const key=from*35+to;
+    if(paths.has(key))return paths.get(key);
+    const dist=nodes.map(()=>Infinity),prev=[],seen=[];
+    dist[from]=0;
+    while(!seen[to]){
+      let u=-1;
+      for(const p of stops)if(!seen[p.id]&&dist[p.id]<(dist[u]??Infinity))u=p.id;
+      if(u<0)throw Error('无有效路径');
+      seen[u]=true;
+      for(const edge of adj[u]){
+        const cost=dist[u]+edge.length/edge.limit;
+        if(cost<dist[edge.to]){dist[edge.to]=cost;prev[edge.to]={...edge,from:u}}
+      }
+    }
+    const result=[];
+    for(let v=to;v!==from;v=prev[v].from)result.unshift(prev[v]);
+    paths.set(key,result);return result;
+  }
+  // A commuter group splits between adjacent parallel corridors. Loads are
+  // aggregate route reservations, shared by both directions for one minute.
+  const pairs=[[0,1],[1,2],[2,3],[3,4],[5,6],[6,7],[7,8],[8,9],[9,10],[10,11]];
+  const capacity=Array(lines).fill(0);
+  for(const [i,j] of pairs){capacity[i]+=.36;capacity[j]+=.64}
+  function run(cfg,orders=[]){
+    const z=pairs.map((_,i)=>Math.round(2e8*Math.sin(i*13+cfg.seed))/1e8),m=z.map(()=>0);
+    const events=new Map();
+    for(const order of orders){
+      const list=events.get(order.t)||[];
+      list.push(route(order.from,order.to));events.set(order.t,list);
+    }
+    const rows=[];
+    for(let t=-60;t<90;t++){
+      const load=new Float64Array(lines);
+      pairs.forEach(([i,j],k)=>{
+        const x=TwoRoute.share(z[k]);
+        load[i]+=x;load[j]+=1-x;
+      });
+      // One booking adds a reservation proportional to distance in each corridor.
+      for(const path of events.get(t)||[])for(const e of path)load[e.line]+=e.length/1000;
+      for(let i=0;i<lines;i++)load[i]/=capacity[i];
+      pairs.forEach(([i,j],k)=>{
+        m[k]=.5*m[k]+.25*(load[i]-load[j]);
+        z[k]-=cfg.gain*m[k];
+      });
+      if(t>=-20)rows.push(load);
+    }
+    return rows;
+  }
+  function speed(e,row){
+    return 8+(e.limit-8)/(1+Math.exp(11*(row[e.line]-.98)));
+  }
+  function trip(path,rows){
+    let t=0;
+    const segments=[];
+    for(const e of path){
+      let distance=0;
+      while(distance<e.length-1e-9){
+        const row=rows[20+Math.floor(t)];
+        if(!row)throw Error('行程超界');
+        const v=speed(e,row),end=Math.min(Math.floor(t)+1,t+(e.length-distance)*60/v);
+        const next=distance+(end-t)*v/60;
+        segments.push({e,t,end,v,start:distance/e.length,finish:next/e.length});
+        distance=next;t=end;
+      }
+    }
+    return {duration:t,segments};
+  }
+  function evaluate(cfg,orders=[]){
+    const rows=run(cfg,orders);
+    return {rows,orders,...trip(route(cfg.from,cfg.to),rows)};
+  }
+  // Deterministic sampled search, retaining the unchanged plan if none improves it.
+  function search(cfg,budget,limit=320,local=false){
+    let best=evaluate(cfg),state=123;
+    const cost=r=>local?-r.segments[0].v:r.duration;
+    function pick(){state=(Math.imul(state,1664525)+1013904223)>>>0;return stops[(state>>>16)%stops.length].id}
+    for(let n=0;n<budget;n++){
+      const prefix=best.orders;
+      for(let i=0;i<limit;i++){
+        const from=pick(),to=pick();
+        if(from===to)continue;
+        const result=evaluate(cfg,[...prefix,{from,to,t:-5-i%16}]);
+        if(cost(result)<cost(best))best=result;
+      }
+      if(prefix===best.orders)break;
+    }
+    return best;
+  }
+  return {nodes,edges,bridges,adj,stops,route,speed,evaluate,search};
+})();
+if(typeof module!=='undefined')module.exports=City;
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const {nodes,stops,edges,route,speed,evaluate}=City;
+const g=$('map').getContext('2d'),plot=$('plot').getContext('2d');
+let cfg,base,alt,path,active,t,playing=false,movie=false,local=false,previous=0;
+let W,H,scale,X,Y;
+const preset={from:7,to:27,start:480,gain:66,seed:4921};
+const demo=[{from:23,to:34,t:-12}];
+const pad=n=>String(n).padStart(2,'0');
+function clock(minutes,seconds=false){
+  const s=(Math.round(minutes*60)+86400)%86400;
+  return pad(Math.floor(s/3600))+':'+pad(Math.floor(s/60)%60)+(seconds?':'+pad(s%60):'');
+}
+function duration(minutes){
+  const s=Math.round(minutes*60);
+  return Math.floor(s/60)+'′'+pad(s%60)+'″';
+}
+const label=i=>nodes[i].name;
+function select(result,time){
+  active=result;t=Math.min(time,result.duration);
+  $('base').classList.toggle('active',result===base);
+  $('alter').classList.toggle('active',result===alt);
+  $('progress').max=result.duration;
+  $('begin').textContent=clock(cfg.start-20);
+  $('depart').textContent=clock(cfg.start)+' 出发';
+  $('end').textContent=local?'抵达':clock(cfg.start+result.duration,true)+' 抵达';
+}
+function load(config,orders){
+  cfg=config;path=route(cfg.from,cfg.to);
+  base=evaluate(cfg);alt=evaluate(cfg,orders);
+  playing=movie=false;select(alt,0);
+}
+function sense(){
+  $('sense').textContent=local?'家门口路口':'导航报时';
+  $('phase').hidden=local;
+  select(active,t);
+}
+$('sense').onclick=()=>{local=!local;sense()};
+$('movie').onclick=()=>{
+  load(preset,demo);local=false;sense();select(base,0);movie=playing=true;
+};
+$('play').onclick=()=>{
+  if(t>=active.duration)t=active===base?0:Math.min(0,...alt.orders.map(o=>o.t))-1;
+  playing=!playing;
+};
+$('progress').oninput=e=>{movie=playing=false;t=+e.target.value};
+for(const id of ['base','alter'])$(id).onclick=()=>{
+  movie=false;select(id==='base'?base:alt,t);
+};
+function options(selected,blank=false){
+  return (blank?'<option value="">停用</option>':'')+stops.map(p=>
+    '<option value="'+p.id+'" '+(p.id===selected?'selected':'')+'>'+p.name+'</option>').join('');
+}
+function editOrders(){
+  const area=$('orders');
+  while(area.children.length>+$('budget').value)area.lastChild.remove();
+  while(area.children.length<+$('budget').value){
+    const order=alt.orders[area.children.length]||{from:null,to:14,t:-12};
+    const div=document.createElement('div');div.className='row';
+    div.innerHTML='<select aria-label="打车起点">'+options(order.from,true)+'</select><select aria-label="打车终点">'+options(order.to)+'</select><input aria-label="打车时刻" type="time" required value="'+clock(cfg.start+order.t)+'">';
+    area.append(div);
+  }
+}
+$('setup').onclick=()=>{
+  movie=playing=false;
+  $('from').innerHTML=options(cfg.from);$('to').innerHTML=options(cfg.to);
+  $('start').value=clock(cfg.start);$('gainValue').value=$('gain').value=cfg.gain;
+  $('budget').value=Math.max(1,alt.orders.length);$('orders').replaceChildren();editOrders();
+  $('info').textContent=local?'路口模式按出发时首段车速搜索。':'导航模式按全程用时搜索。';
+  $('panel').showModal();
+};
+$('gain').oninput=e=>$('gainValue').value=e.target.value;
+$('close').onclick=()=>$('panel').close();
+$('budget').onchange=editOrders;
+$('settings').onsubmit=e=>{
+  e.preventDefault();
+  const start=$('start').valueAsNumber/60000;
+  const config={start,seed:4921+start-480,gain:+$('gain').value,from:+$('from').value,to:+$('to').value};
+  if(config.from===config.to){$('info').textContent='请选两个不同的通勤节点。';return}
+  let orders=[];
+  if(e.submitter===$('auto')){
+    orders=City.search(config,+$('budget').value,320,local).orders;
+  }else{
+    for(const div of $('orders').children){
+      const [a,b,c]=div.children;
+      if(a.value==='')continue;
+      const delta=(start-c.valueAsNumber/60000+1440)%1440;
+      if(delta<1||delta>20||a.value===b.value){
+        $('info').textContent='请检查打车起终点和提前时间。';return;
+      }
+      orders.push({from:+a.value,to:+b.value,t:-delta});
+    }
+  }
+  load(config,orders);$('panel').close();
+  t=Math.max(-20,Math.min(0,...orders.map(o=>o.t))-.7);playing=true;
+};
+function resize(){
+  W=innerWidth;H=innerHeight;
+  const d=Math.min(2,devicePixelRatio);
+  $('map').width=W*d;$('map').height=H*d;g.setTransform(d,0,0,d,0,0);
+  scale=Math.min(W/1160,H/825);
+  X=W/2-485*scale;Y=H*.505-200*scale;
+}
+function line(p,q,color,width){
+  g.beginPath();g.moveTo(p.x,p.y);g.lineTo(q.x,q.y);g.strokeStyle=color;g.lineWidth=width;g.stroke();
+}
+function circle(p,r,color,fill=true){
+  g.beginPath();g.arc(p.x,p.y,r,0,Math.PI*2);
+  if(fill){g.fillStyle=color;g.fill()}else{g.strokeStyle=color;g.lineWidth=1.5;g.stroke()}
+}
+function point(p,q,f){return {x:p.x+(q.x-p.x)*f,y:p.y+(q.y-p.y)*f}}
+const colors=['#ff394f','#ff6941','#ffb858','#b0ec95','#20e6ad','#2affd7'];
+function road(e,row,now){
+  const p=nodes[e.u],q=nodes[e.v],v=speed(e,row);
+  const visible=!local||e.u===cfg.from||e.v===cfg.from;
+  const color=visible?colors[Math.min(5,Math.floor(v/11))]:'#20344a';
+  const pulse=Math.sin(now*(v<25?5:2)+e.line);
+  const mine=path.some(r=>r.id===e.id);
+  if(e.over){
+    line(p,q,'#010711',29);
+    line(p,q,'#72849d',20);
+  }
+  if(mine)line(p,q,'#ffedaa',16);
+  line(p,q,'#06101d',mine?13:11);
+  g.globalAlpha=.15+.06*pulse;line(p,q,color,18);g.globalAlpha=1;
+  line(p,q,color,(e.ramp?4:6)+pulse*.6);
+  if(!visible)return;
+  const count=Math.floor(3+row[e.line]*5);
+  for(let i=0;i<count;i++){
+    const f=(travel[e.id]+i/count)%1;
+    const a=point(p,q,f),b=point(p,q,Math.min(1,f+.014));
+    line(a,b,'#ffffffba',2);
+    const c=point(q,p,f);c.y+=2;circle(c,1.1,'#051220');
+  }
+}
+function projection(index){
+  plot.clearRect(0,0,300,158);
+  for(const result of [base,alt]){
+    const ink=result===base?'#b0bfdb':'#54fdd2';
+    plot.beginPath();let x,y;
+    for(let i=0;i<=index;i++){
+      const r=result.rows[i];
+      x=150+60*(r[1]-r[2]);y=79+31*(r[7]-r[8]);plot.lineTo(x,y);
+    }
+    plot.strokeStyle=ink;plot.globalAlpha=.55;plot.lineWidth=2;plot.stroke();
+    plot.globalAlpha=1;plot.fillStyle=ink;plot.beginPath();plot.arc(x,y,6,0,7);plot.fill();
+  }
+}
+const travel=edges.map(()=>0);
+function render(now,elapsed){
+  const index=20+Math.floor(t),row=active.rows[index];
+  for(const e of edges)travel[e.id]+=elapsed*speed(e,row)*.002/e.length;
+  const seg=active.segments.find(s=>s.end>t)||active.segments.at(-1);
+  const f=seg.start+(seg.finish-seg.start)*Math.max(0,t-seg.t)/(seg.end-seg.t);
+  const car=point(nodes[seg.e.from],nodes[seg.e.to],f);
+  g.fillStyle='#030914';g.fillRect(0,0,W,H);
+  g.save();g.translate(X,Y);g.scale(scale,scale);g.lineCap='round';
+  const glow=g.createRadialGradient(car.x,car.y,1,car.x,car.y,450);
+  glow.addColorStop(0,'#133451');glow.addColorStop(1,'#050d1b');
+  g.fillStyle=glow;g.fillRect(-X/scale,-Y/scale,W/scale,H/scale);
+  for(let j=-8;j<22;j++)for(let i=-14;i<39;i++){
+    g.fillStyle=(i*j)%3?'#213c542f':'#38607b22';
+    g.fillRect(i*34+j*4,j*26-i*1.5,27,17);
+  }
+  for(const over of [false,true])for(const e of edges)if(e.over===over)road(e,row,now);
+  g.font='bold 13px monospace';g.textAlign='center';
+  for(const p of stops){
+    const endpoint=p.id===cfg.from||p.id===cfg.to;
+    circle(p,endpoint?10:6,'#061322');circle(p,endpoint?7:3,endpoint?'#ffdf82':'#abd7ed');
+    g.fillStyle=endpoint?'#ffebac':'#b7cdde';
+    g.fillText((endpoint?(p.id===cfg.from?'起点 ':'终点 '):'')+p.name,p.x,p.y-(endpoint?28:16));
+  }
+  for(const order of active.orders){
+    const age=t-order.t;
+    if(age<0||age>2)continue;
+    const p=nodes[order.from];
+    g.globalAlpha=1-age/2;
+    circle(p,12+age*60,'#e086ff',false);circle(p,10,'#db6fff');
+    for(const e of route(order.from,order.to))line(nodes[e.from],nodes[e.to],'#ed96ff',4);
+    g.globalAlpha=1;
+  }
+  g.shadowBlur=20;g.shadowColor='#fff9cf';
+  circle(car,19+3*Math.sin(now*5),'#ffea91',false);circle(car,12,'white');
+  g.shadowBlur=0;g.fillStyle='#051221';g.fillText('我',car.x,car.y+4);
+  g.restore();
+  if(!local)projection(index);
+  $('clock').textContent=clock(cfg.start+t,true);
+  $('status').textContent=t<0?'出发前':t>=active.duration?'已抵达':'在途 '+duration(t);
+  $('time').textContent=local&&t<active.duration?'—':duration(active.duration);
+  $('speed').textContent=Math.round(local?speed(path[0],row):t<0||t>=active.duration?0:seg.v)+' km/h';
+  $('caption').textContent=local?'抵达后结算':'预计全程';
+  const orders=active.orders.map(o=>clock(cfg.start+o.t)+' '+label(o.from)+' → '+label(o.to)).join('　');
+  const diff=base.duration-alt.duration;
+  $('note').textContent=local?'起点首段实测速度 · 周边路况可见':active===base?'原始通勤　·　无额外订单':orders?orders+'　 ·　'+(diff>=0?'节省 ':'增加 ')+duration(Math.abs(diff)):'未投放额外订单';
+  $('progress').value=t;
+  $('play').textContent=playing?'暂停':t===active.duration?'重播':'播放';
+}
+function animate(ms){
+  const elapsed=Math.min(.1,(ms-previous)/1000);previous=ms;
+  if(playing){
+    t=Math.min(active.duration,t+elapsed*(t<0?2.5:1.35));
+    if(t>=active.duration){
+      if(movie&&active===base)select(alt,-13);
+      else playing=movie=false;
+    }
+  }
+  render(ms/1000,elapsed);requestAnimationFrame(animate);
+}
+window.onresize=resize;resize();load(preset,demo);requestAnimationFrame(animate);
+</script>
+</body></html>

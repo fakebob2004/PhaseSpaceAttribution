@@ -53,11 +53,16 @@ body,button,#msg,small{font-size:11px}button,#play,#dock nav button{padding:7px}
 .viz-row button[aria-pressed=true]{background:#184345;color:#85fff2}
 #route-sequence p,.text-muted{color:#a3bad2;font-size:12px}
 @media(max-width:820px){#route-sequence{top:110px}}
+#basins{position:fixed;inset:15% 0 3%;text-align:center;color:#aabbcc;font-size:13px;overflow:auto}
+#goldMap{display:block;width:min(94vw,62vh);margin:2vh auto}
+#gains{width:fit-content;margin:auto}
+#gains .active{color:#fff6aa;background:#564426}
+@media(max-width:820px){#mode button,#gains button{padding:6px 4px}#basins{top:115px}}
 </style>
 <body>
 <canvas id="sky"></canvas><canvas id="live" aria-label="相空间，点击选择目标，滚轮缩放，拖动平移"></canvas>
 <header><div><small>06　/　CHAOS TARGETING</small><h1>混沌任意门</h1></div>
-<nav id="mode"><button data-v="66">混沌任意门　66</button><button data-v="31">有序牢笼　31</button><button data-v="0">三路分流</button></nav>
+<nav id="mode"><button data-v="66">混沌任意门　66</button><button data-v="31">有序牢笼　31</button><button data-v="0">三路分流</button><button data-v="-1">黑金吸引域</button></nav>
 <section id="eta"><small>双路预计耗时　/　分钟</small>
 <div>A <i></i><b></b></div><div>B <i></i><b></b></div></section></header>
 <aside><nav id="view"><button data-v="0">zₙ × zₙ₊₁</button><button data-v="1">zₙ × mₙ</button></nav>
@@ -98,6 +103,65 @@ body,button,#msg,small{font-size:11px}button,#play,#dock nav button{padding:7px}
 <span class="text-small text-muted">反应强度 48 · 末 18 轮判色</span>
 </div>
 <p>这张图使用独立的三路线模型。50% 记忆下，千分之一的转移可反转轮换方向。边界是否具有分形性质仍待验证。</p></section>
+<section id="basins" hidden>
+<div>双路初态　/　横轴为 A 路份额，纵轴为历史记忆　 ·　 <strong>金色为 4、8 或 16 周期</strong>，黑色为其他或未判定</div>
+<canvas width="400" height="400" id="goldMap"></canvas>
+<nav id="gains"></nav></section>
+<script>
+// Classify the same initial-condition rectangle as scripts/route_choice.py.
+(()=>{
+  const canvas=document.getElementById('goldMap'), g=canvas.getContext('2d');
+  const menu=document.getElementById('gains'), cache=new Map(), n=canvas.width;
+  let job, selected=31;
+  function higherPeriod(x,m,a){
+    let z=Math.log(x/(1-x));
+    for(let i=0;i<400;i++){
+      m=.5*(m+1/(1+Math.exp(-z))-.4);
+      z-=a*m;
+    }
+    const z0=z,m0=m;
+    // Require two returns and exclude periods one and two.
+    let period=0;
+    for(let i=1;i<=32;i++){
+      m=.5*(m+1/(1+Math.exp(-z))-.4);
+      z-=a*m;
+      const returns=Math.abs(z-z0)+Math.abs(m-m0)<1e-5;
+      if(i<=2 && returns)return false;
+      if(period && i===period*2)return returns;
+      if(!period && [4,8,16].includes(i) && returns)period=i;
+    }
+    return false;
+  }
+  function paint(a){
+    selected=a;
+    cancelAnimationFrame(job);
+    for(const b of menu.children)b.classList.toggle('active',+b.textContent===a);
+    if(cache.has(a))return g.putImageData(cache.get(a),0,0);
+    const image=g.createImageData(n,n);
+    let row=0;
+    g.clearRect(0,0,n,n);
+    function strip(){
+      const start=performance.now(), first=row;
+      do{
+        for(let i=0;i<n;i++){
+          const on=higherPeriod((i+.5)/n,.6-(row+.5)/n,a);
+          image.data.set(on?[255,250,176,255]:[2,2,6,255],4*(row*n+i));
+        }
+        row++;
+      }while(row<n && performance.now()-start<12);
+      g.putImageData(image,0,0,0,first,n,row-first);
+      if(row<n)job=requestAnimationFrame(strip);
+      else cache.set(a,image);
+    }
+    strip();
+  }
+  for(const a of [28,29.5,30.8,31,32,32.4]){
+    const button=document.createElement('button');
+    button.textContent=a;button.onclick=()=>paint(a);menu.append(button);
+  }
+  window.showBasin=()=>paint(selected);
+})();
+</script>
 <script>
 // Adapted from the original route-sequence classroom widget.
 
@@ -460,7 +524,7 @@ function backdrop(){
   bg.fillStyle=grad;bg.fillRect(0,0,w,h);
   bg.fillStyle='#6089ae44';
   for(let i=cx%32;i<w;i+=32)for(let j=cy%32;j<h;j+=32)bg.fillRect(i,j,1,1);
-  if(!a)return;
+  if(a<=0)return;
   const points=a===66?orbit:Portal.path(data.s,a,0,3);
   const layer=document.createElement('canvas');
   layer.width=bg.canvas.width;layer.height=bg.canvas.height;
@@ -484,7 +548,7 @@ function dot(g,x,y,r,color){
 function tween(p,q,f){return {z:p.z+(q.z-p.z)*f,m:p.m+(q.m-p.m)*f}}
 function draw(){
   ctx.clearRect(0,0,w,h);
-  if(!a)return;
+  if(a<=0)return;
   const k=Math.floor(frame),f=frame-k,n=Math.min(14,k+1);
   const row=data.rows[k],after=data.rows[n];
   const at=path=>tween(path[k],path[n],f);
@@ -549,12 +613,14 @@ function clearGoal(){
 }
 function change(){
   clearGoal();
-  for(const id of ['view','dock','line','eta'])$(id).hidden=!a;
+  for(const id of ['view','dock','line','eta'])$(id).hidden=a<=0;
   $('route-sequence').hidden=!!a;
-  document.querySelector('footer').hidden=!a;
-  document.querySelector('aside').hidden=!a;
-  if(!a)window.showTriangle();
-  if(a)data=Portal.cloud(a,budget/1000);
+  document.querySelector('footer').hidden=a<=0;
+  document.querySelector('aside').hidden=a<=0;
+  $('basins').hidden=a!==-1;
+  if(a===0)window.showTriangle();
+  if(a===-1)window.showBasin();
+  if(a>0)data=Portal.cloud(a,budget/1000);
   for(const [id,value] of Object.entries({mode:a,view,budget}))
     for(const btn of $(id).children)btn.classList.toggle('active',+btn.dataset.v===value);
   if(w)reset();else resize();
@@ -568,7 +634,7 @@ $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():docum
 $('play').onclick=play;
 $('clear').onclick=()=>{clearGoal();draw()};
 $('time').oninput=e=>{playing=false;frame=+e.target.value;draw()};
-window.onkeydown=e=>{if(a&&e.code==='Space'&&e.target.tagName!=='SUMMARY'){e.preventDefault();play()}};
+window.onkeydown=e=>{if(a>0&&e.code==='Space'&&e.target.tagName!=='SUMMARY'){e.preventDefault();play()}};
 $('live').onwheel=e=>{
   e.preventDefault();
   const next=Math.min(32,Math.max(.6,zoom*Math.exp(-e.deltaY*.0015)));
@@ -588,7 +654,7 @@ $('live').onpointermove=e=>{
 $('live').onpointercancel=()=>drag=null;
 $('live').onpointerup=e=>{
   const moved=!drag||drag.moved;drag=null;
-  if(!a||moved)return;
+  if(a<=0||moved)return;
   const x=e.clientX,y=e.clientY,z=(x-cx-dx)/sx,v=(cy+dy-y)/sy;
   goal={z,m:view?v:2*(z-v)/a-TwoRoute.share(z)+.4};
   hit=Portal.target(data,p=>Math.hypot(xOf(p)-x,yOf(p)-y));

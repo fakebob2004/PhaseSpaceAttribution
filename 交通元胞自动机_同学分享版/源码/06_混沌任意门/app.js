@@ -22,7 +22,7 @@ function backdrop(){
   bg.fillStyle=grad;bg.fillRect(0,0,w,h);
   bg.fillStyle='#6089ae44';
   for(let i=cx%32;i<w;i+=32)for(let j=cy%32;j<h;j+=32)bg.fillRect(i,j,1,1);
-  if(!a)return;
+  if(a<=0)return;
   const points=a===66?orbit:Portal.path(data.s,a,0,3);
   const layer=document.createElement('canvas');
   layer.width=bg.canvas.width;layer.height=bg.canvas.height;
@@ -46,7 +46,7 @@ function dot(g,x,y,r,color){
 function tween(p,q,f){return {z:p.z+(q.z-p.z)*f,m:p.m+(q.m-p.m)*f}}
 function draw(){
   ctx.clearRect(0,0,w,h);
-  if(!a)return;
+  if(a<=0)return;
   const k=Math.floor(frame),f=frame-k,n=Math.min(14,k+1);
   const row=data.rows[k],after=data.rows[n];
   const at=path=>tween(path[k],path[n],f);
@@ -111,12 +111,14 @@ function clearGoal(){
 }
 function change(){
   clearGoal();
-  for(const id of ['view','dock','line','eta'])$(id).hidden=!a;
+  for(const id of ['view','dock','line','eta'])$(id).hidden=a<=0;
   $('route-sequence').hidden=!!a;
-  document.querySelector('footer').hidden=!a;
-  document.querySelector('aside').hidden=!a;
-  if(!a)window.showTriangle();
-  if(a)data=Portal.cloud(a,budget/1000);
+  document.querySelector('footer').hidden=a<=0;
+  document.querySelector('aside').hidden=a<=0;
+  $('basins').hidden=a!==-1;
+  if(a===0)window.showTriangle();
+  if(a===-1)window.showBasin();
+  if(a>0)data=Portal.cloud(a,budget/1000);
   for(const [id,value] of Object.entries({mode:a,view,budget}))
     for(const btn of $(id).children)btn.classList.toggle('active',+btn.dataset.v===value);
   if(w)reset();else resize();
@@ -130,7 +132,7 @@ $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():docum
 $('play').onclick=play;
 $('clear').onclick=()=>{clearGoal();draw()};
 $('time').oninput=e=>{playing=false;frame=+e.target.value;draw()};
-window.onkeydown=e=>{if(a&&e.code==='Space'&&e.target.tagName!=='SUMMARY'){e.preventDefault();play()}};
+window.onkeydown=e=>{if(a>0&&e.code==='Space'&&e.target.tagName!=='SUMMARY'){e.preventDefault();play()}};
 $('live').onwheel=e=>{
   e.preventDefault();
   const next=Math.min(32,Math.max(.6,zoom*Math.exp(-e.deltaY*.0015)));
@@ -150,7 +152,7 @@ $('live').onpointermove=e=>{
 $('live').onpointercancel=()=>drag=null;
 $('live').onpointerup=e=>{
   const moved=!drag||drag.moved;drag=null;
-  if(!a||moved)return;
+  if(a<=0||moved)return;
   const x=e.clientX,y=e.clientY,z=(x-cx-dx)/sx,v=(cy+dy-y)/sy;
   goal={z,m:view?v:2*(z-v)/a-TwoRoute.share(z)+.4};
   hit=Portal.target(data,p=>Math.hypot(xOf(p)-x,yOf(p)-y));

@@ -70,7 +70,7 @@ const Flow=(()=>{
     }
     car(x,v){
       const id=++this.serial;
-      return {id,x,v,brake:false,next:null,remaining:500+id*373%1300};
+      return {id,x,v,brake:false,next:null,remaining:[600,1000,1600][id%3]};
     }
     speeds(row){
       // Within one forecast minute the model reuses its immutable load row.
@@ -90,8 +90,8 @@ const Flow=(()=>{
       // Stable driver preferences, with faster, less crowded exits preferred.
       let best=-1;
       for(const next of lane.exits){
-        const preference=((Math.imul(c.id,2654435761)^Math.imul(next.edge.id*2+next.index+1,1597334677))>>>0)/4294967296;
-        const score=(.25+preference)*next.free/(1+8*next.cars.length/next.length);
+        const continuity=next.index===lane.index?1.1:1;
+        const score=continuity*next.free/(1+8*next.cars.length/next.length);
         if(score>best){best=score;c.next=next}
       }
     }

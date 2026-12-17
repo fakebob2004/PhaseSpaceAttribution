@@ -36,25 +36,26 @@ function load(config,orders,checked){
     const cache=config===preset?recordedTrip.traces:[];
     base=Commute.resolve(path,evaluate(cfg),cache[0]);
     alt=orders.length?Commute.resolve(path,evaluate(cfg,orders),cache[1]):{...base,orders:[]};
-    if(config===preset)savedDemo=[base,alt];
+    if(config===preset){alt.target=recordedTrip.target;savedDemo=[base,alt]}
   }
   flowRun=null;
   playing=movie=false;select(alt,0);
 }
 function sense(){
-  $('plot').height=local?158:328;
+  $('plot').height=local?158:392;
   $('sense').textContent=local?'家门口路口':'导航报时';
-  $('phase').querySelector('small').textContent=local?'起点路口 · '+label(cfg.from):'双轨 · 进入绿色高速区';
+  $('phase').querySelector('small').textContent=local?'起点路口 · '+label(cfg.from):'全城负载 × 前方车速';
   select(active,t);
 }
 $('sense').onclick=()=>{local=!local;sense()};
 $('movie').onclick=()=>{
-  $('pace').value='auto';switchView(true);resize();load(preset,demo);local=false;sense();select(base,0);movie=playing=true;
+  switchView(true);resize();load(preset,demo);local=false;sense();select(base,0);movie=playing=true;
 };
 $('play').onclick=()=>{
   if(t>=active.duration)t=active===base?0:Math.max(-active.lead,Math.min(0,...alt.orders.map(o=>o.t))-1);
   playing=!playing;
 };
+$('skip').onclick=()=>{t=0;flowRun=null;switchView(true)};
 $('progress').oninput=e=>{movie=playing=false;flowRun=null;t=+e.target.value};
 for(const id of ['base','alter'])$(id).onclick=()=>{
   movie=false;select(id==='base'?base:alt,t);
@@ -86,6 +87,10 @@ $('setup').onclick=()=>{
   $('horizon').value=cfg.horizon||45;
   $('budget').value=Math.max(1,alt.orders.length);$('orders').replaceChildren();editOrders();
   $('info').textContent=local?'路口模式按出发时首段车速搜索。':'导航模式按全程用时搜索。';
+  if(alt.target){
+    const {line,order,logGain}=alt.target;
+    $('info').textContent+=' 上次靶向选中提前 '+(-order.t)+' 分钟，主要贡献来自走廊 '+(line+1)+'，整条订单的负载方向导数为 −'+Math.exp(logGain).toExponential(2)+'。';
+  }
   $('panel').showModal();
 };
 $('start').oninput=()=>{
@@ -97,7 +102,7 @@ $('budget').onchange=editOrders;
 $('settings').onsubmit=async e=>{
   e.preventDefault();
   const start=$('start').valueAsNumber/60000;
-  const config={start,horizon:$('horizon').valueAsNumber,seed:preset.seed+start-preset.start,gain:+$('gain').value,from:+$('from').value,to:+$('to').value};
+  const config={start,horizon:$('horizon').valueAsNumber,gain:+$('gain').value,from:+$('from').value,to:+$('to').value};
   if(config.from===config.to){$('info').textContent='请选两个不同的通勤节点。';return}
   let orders=[],checked;
   if(!Number.isSafeInteger(config.horizon)||config.horizon<1)return;
@@ -111,9 +116,9 @@ $('settings').onsubmit=async e=>{
     const controls=$('settings').querySelectorAll('button:not(#close),input,select');
     controls.forEach(c=>c.disabled=true);
     try{
-      await pause('正在向前搜索 '+config.horizon+' 分钟内的订单…');
+      await pause('正在反传出发负载，筛选提前  '+config.horizon+' 分钟内的订单…');
       if(!$('panel').open)return;
-      City.search(config,budget,320,local,candidates);
+      City.search(config,budget,local,candidates);
       await pause('复算原始通勤…');
       if(!$('panel').open)return;
       const unchanged=Commute.resolve(itinerary,evaluate(config));
@@ -140,7 +145,7 @@ $('settings').onsubmit=async e=>{
     }
   }
   load(config,orders,checked);
-  select(alt,0);switchView(false);sense();$('panel').close();
+  select(alt,0);switchView(true);sense();$('panel').close();
   t=Math.max(-active.lead,Math.min(0,...alt.orders.map(o=>o.t))-.7);playing=true;
 };
 let zoom=1,pan;
@@ -266,24 +271,56 @@ function projection(seg,f){
   bands(seg,f);
   plot.save();
   plot.translate(0,158);
-  plot.clearRect(0,0,300,170);
-  // The two traces use the same clock and the same 3D delay coordinates.
-  function project(x,y,z){return [28+3.35*x+.85*z,146-1.53*y-.48*z]}
-  const [gx,gy]=project(55,55,55);
-  plot.fillStyle='#dcf7e7';plot.beginPath();plot.arc(gx,gy,37,0,Math.PI*2);plot.fill();
+  plot.clearRect(0,0,300,234);
+  const project=(x,y,v)=>[22+158*x+94*y,204-42*y-2.14*v];
+  plot.fillStyle='#dbf7eb';plot.beginPath();
+  for(const corner of [[0,0,55],[1,0,55],[1,1,55],[1,1,70],[0,1,70],[0,0,70]]){
+    plot.lineTo(...project(...corner));
+  }
+  plot.fill();
+  plot.font='bold 15px system-ui';plot.fillStyle='#087456';
+  plot.fillText('畅通 ≥ 55 km/h',10,19);
+  plot.strokeStyle='#aec4cc';plot.lineWidth=1;
+  for(const v of [0,55,70]){
+    plot.beginPath();
+    for(const [x,y] of [[0,0],[1,0],[1,1],[0,1],[0,0]])plot.lineTo(...project(x,y,v));
+    plot.stroke();
+  }
+  for(const x of [0,1])for(const y of [0,1]){
+    plot.beginPath();plot.moveTo(...project(x,y,0));plot.lineTo(...project(x,y,70));plot.stroke();
+  }
+  plot.fillStyle='#465e70';plot.fillText('横向负载 →',22,225);plot.fillText('纵向 ↗',224,198);
+  const split=Math.min(Infinity,...alt.orders.map(o=>o.t));
   for(const r of [base,alt]){
-    if(!r.trace){
-      const v=sec=>r.segments.find(s=>s.end*60>sec)?.v??r.segments.at(-1).v;
-      r.trace=Array.from({length:Math.ceil(r.duration*60)+1},(_,i)=>project(v(i-16),v(i-8),v(i)));
+    if(r===alt&&t<split)continue;
+    const ink=r===base?'#ce4259':'#009d9c';
+    function point(time){
+      const row=City.loadAt(r,time*60);
+      const rms=(a,b)=>Math.sqrt(row.slice(a,b).reduce((s,x)=>s+x*x,0)/(b-a));
+      const scale=x=>.5+.5*Math.tanh(1.65*(x-1.65));
+      const v=time<0?speed(path[0],row):time>=r.duration?speed(path.at(-1),row):
+        r.segments.find(s=>s.end>time).v;
+      return {xy:project(scale(rms(0,5)),scale(rms(5,12)),v),v};
     }
-    const ink=r===base?'#c34651':'#008c88';
-    plot.strokeStyle=ink;plot.lineWidth=2;plot.globalAlpha=.27;
-    plot.beginPath();for(const p of r.trace)plot.lineTo(...p);plot.stroke();
-    const k=Math.min(r.trace.length-1,Math.max(0,Math.floor(t*60)));
-    plot.globalAlpha=1;plot.lineWidth=4;plot.beginPath();
-    for(let i=Math.max(0,k-12);i<=k;i++)plot.lineTo(...r.trace[i]);
-    plot.stroke();plot.fillStyle=ink;
-    plot.beginPath();plot.arc(...r.trace[k],8,0,Math.PI*2);plot.fill();
+    const history=Math.max(-r.lead,t-6,r===alt?split:-Infinity);
+    plot.strokeStyle=ink;plot.lineJoin='round';
+    let prev=point(history).xy;
+    for(let i=1;i<=72;i++){
+      const next=point(history+(t-history)*i/72).xy;
+      plot.globalAlpha=.08+.86*(i/72)**3;plot.lineWidth=1+3*i/72;
+      plot.beginPath();plot.moveTo(...prev);plot.lineTo(...next);plot.stroke();
+      prev=next;
+    }
+    const {xy,v}=point(t);
+    plot.globalAlpha=1;plot.fillStyle=ink;plot.strokeStyle='white';plot.lineWidth=2;
+    if(v>=55){
+      plot.fillStyle='#43e59e';plot.beginPath();plot.arc(...xy,11,0,Math.PI*2);plot.fill();
+      plot.fillStyle=ink;
+    }
+    plot.shadowColor=v>=55?'#00c57e':ink;plot.shadowBlur=10;
+    plot.beginPath();plot.arc(...xy,r===base?8:6,0,Math.PI*2);plot.fill();plot.stroke();
+    plot.shadowBlur=0;
+    plot.fillText((r===base?'原 ':'投 ')+Math.round(v),r===base?160:231,19);
   }
   plot.restore();
 }
@@ -373,25 +410,21 @@ function render(now,elapsed){
   const orders=active.orders.map(o=>clock(cfg.start+o.t)+'（提前 '+(-o.t)+' 分） '+label(o.from)+' → '+label(o.to)).join('　');
   const diff=base.duration-alt.duration;
   $('note').textContent=local?'起点首段 '+Math.round(speed(path[0],row))+' km/h · 路口观测':active===base?'原始通勤　·　无额外订单':orders?orders+'　 ·　'+(diff>=0?'节省 ':'增加 ')+duration(Math.abs(diff)):'未投放额外订单';
+  $('skip').hidden=t>=0;
   $('progress').value=t;
   $('play').textContent=playing?'暂停':t===active.duration?'重播':'播放';
 }
 function animate(ms){
   const elapsed=Math.min(.1,(ms-previous)/1000);previous=ms;
   if(playing){
-    const pace=$('pace').value;
-    const rate=pace==='1'?1:pace==='fast'?81:
-      movie?(active===base?active.duration*60/7:t<0?240:active.duration*60/12):Drive.rate(t,follow);
-    const opening=movie&&active===base&&t<base.duration*.3;
-    const crossing=t<0&&t+elapsed*rate/60>=0;
-    t=crossing?0:Math.min(active.duration,t+elapsed*rate/60);
-    if(opening&&t>=base.duration*.3)switchView(false);
-    if(crossing&&pace==='auto')switchView(true);
+    const next=Drive.advance(t,elapsed,+$('pace').value,active.duration);
+    if(t<0&&next>=0&&movie)switchView(true);
+    t=next;
     if(t>=active.duration){
-      if(movie&&active===base){switchView(false);select(alt,-16)}
+      if(movie&&active===base){switchView(false);select(alt,demo[0].t-2)}
       else playing=movie=false;
     }
   }
   render(ms/1000,elapsed);requestAnimationFrame(animate);
 }
-window.onresize=resize;resize();load(preset,demo);requestAnimationFrame(animate);
+window.onresize=resize;resize();switchView(true);camera.mix=1;load(preset,demo);requestAnimationFrame(animate);

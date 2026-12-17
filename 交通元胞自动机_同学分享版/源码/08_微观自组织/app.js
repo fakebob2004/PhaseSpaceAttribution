@@ -24,13 +24,12 @@ function focusCar(on){
   $('overview').classList.toggle('active',!on);
 }
 function init(play=false){
-  if(config===preset)$('pace').value='0';
   worlds=[new Micro.World({...config,order:null}),new Micro.World(config)];
   path=worlds[0].ego.path;pathIds=new Set(path.map(e=>e.id));
   km=path.reduce((s,e)=>s+e.length,0);
-  running=movie=play;carry=0;choose(1);focusCar(false);resize();
+  running=movie=play;carry=0;choose(1);focusCar(true);camera.mix=1;resize();
 }
-$('movie').onclick=()=>{$('pace').value='0';init(true)};
+$('movie').onclick=()=>{init(true)};
 $('play').onclick=()=>{
   if(worlds.every(w=>w.ego.arrival!==null))init(true);
   else running=!running;
@@ -81,7 +80,7 @@ $('settings').onsubmit=e=>{
 };
 for(const [id,seed] of [['better',19],['worse',17]]){
   $(id).onclick=()=>{
-    config={...preset,seed};$('pace').value='0';$('panel').close();init(true);
+    config={...preset,seed};$('panel').close();init(true);
   };
 }
 let scanId=0;
@@ -188,12 +187,12 @@ function draw(dt){
 function animate(ms){
   const dt=Math.min(.1,(ms-previous)/1000);previous=ms;
   if(running){
-    const rate=+$('pace').value||(worlds[0].time<0?12:worlds[0].time<5?1:8);
+    const rate=+$('pace').value;
     carry+=dt*rate;
     while(carry>=Micro.dt){
       for(const w of worlds)w.step();
       carry-=Micro.dt;
-      if(movie&&worlds[0].tick===0){focusCar(true);carry=0;break}
+      if(movie&&worlds[0].tick===0){focusCar(true)}
       if(worlds.every(w=>w.ego.arrival!==null)){running=false;break}
     }
   }

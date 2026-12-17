@@ -36,3 +36,17 @@ aside button{padding:9px 12px}
 #map{touch-action:none}
 @media(max-width:760px){aside{top:94px;left:3%;right:auto}aside button{padding:8px 6px}#phase{top:144px}.deck>*{padding:6px}.following header>div{padding:2px}}
 #horizon{width:100px}#orders input{padding:8px 3px}
+@media(min-width:761px){
+  #phase:has(#plot){right:3%;top:13%;padding:12px}
+  #phase #plot{width:min(23vw,39vh,300px)}
+  #phase:has(#plot) small{font-size:13px}
+}
+@media(max-width:760px){#phase #plot{width:min(34vw,24vh)}}
+@media(max-width:760px){
+  header{top:8px;display:grid;grid-template-columns:1fr auto;gap:3px}
+  header nav{grid-column:1/-1;justify-self:start;padding:3px}
+  header h1,.following header h1{font-size:16px}
+  header .right{grid-area:1/2}
+  body aside{top:112px}
+  #phase{top:162px}
+}

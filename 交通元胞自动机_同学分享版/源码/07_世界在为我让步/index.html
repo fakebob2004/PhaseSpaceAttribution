@@ -9,10 +9,10 @@
 <nav><button id="base">原始通勤</button><button id="alter">幽灵车</button></nav>
 <div class="right"><small id="status"></small><b id="clock"></b></div></header>
 <aside><div><button id="overview" class="active">全城</button><button id="follow">车载跟随</button></div><button id="setup">投放方案　↗</button><button id="sense">导航报时</button></aside>
-<section id="phase"><small>双轨 · 进入绿色高速区</small><canvas width="300" height="328" id="plot"></canvas></section>
+<section id="phase"><small>全城负载 × 前方车速</small><canvas width="300" height="392" id="plot"></canvas></section>
 <a id="credit" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a><footer>
-<div class="summary"><span id="note"></span><span id="speed"></span></div>
-<div class="deck"><button id="movie">▶　完整演出</button><button id="play">播放</button><select id="pace" aria-label="演出速度"><option value="auto">自动变速</option><option value="fast">快放</option><option value="1">实时</option></select>
+<div class="summary"><button id="skip" hidden>跳到出发</button><span id="note"></span><span id="speed"></span></div>
+<div class="deck"><button id="movie">▶　完整演出</button><button id="play">播放</button><select id="pace" aria-label="演出速度"><option value="30">30×</option><option value="60">60×</option><option value="10">10×</option><option value="1">1×</option></select>
 <div class="track"><input aria-label="进度" type="range" id="progress" step=".01"><div><span id="begin"></span><span id="depart"></span><span id="end"></span></div></div>
 <div class="right"><small id="caption">通勤用时</small><b id="time"></b></div></div>
 </footer>
@@ -27,11 +27,11 @@
 <p>打车起点　　终点　　　打车时刻　　提前分钟</p>
 <div id="orders"></div>
 <p>时刻默认取最近一次，跨日可直接填提前分钟。空白起点表示不投放。</p>
-<div class="row"><button type="submit">应用手动方案</button><button id="auto" type="submit">自动寻优</button></div>
+<div class="row"><button type="submit">应用手动方案</button><button id="auto" type="submit">伴随靶向寻优</button></div>
 <p id="info"></p>
-<details><summary>教学模型与限制</summary>滚轮缩放，拖动平移，双击复位。摩纳哥历史路网，24 个可选路口。按 OSM 道路几何与单行标记寻路，未计入转弯禁令。主次干道按每方向两车道模拟，支路和匝道每方向一条，车道数为教学假设。背景车辆逐车跟驰，跨路口分流，积分步长不超过 0.05 秒。路色按约 15 米内的车速与密度估计。跳转进度时按该时刻负载重新生成背景车辆。行车探针按 70% 干道期望速度、30% 前车约束速度行进，每秒更新，最低爬行速度 4.32 km/h。相邻平行干道的司机按记忆负载差每分钟重新选路。按位置和朝向划分 12 个负载区，双向共用干道负载，订单按路径长度增加一次预约需求。通勤沿固定自由流最短时间路线，沿途微观跟驰复算。更改出发时刻或扩展仿真预热窗口会切换初始车流样本，两个方案使用相同初态。导航搜索比较全程耗时，路口搜索只比较出发瞬间首段车速。先在设定时域逐单采样，再按沿途车辆复算前三个候选，不保证全局最优。色带比较前方 300 米。双轨取行车速度及其 8 秒、16 秒延迟值，红为原始，青为投放。预设取自筛选，未验证拓扑可迁性。</details>
+<details><summary>教学模型与限制</summary>滚轮缩放，拖动平移，双击复位。摩纳哥历史路网，24 个可选路口。按 OSM 道路几何与单行标记寻路，未计入转弯禁令。主次干道按每方向两车道模拟，支路和匝道每方向一条，车道数为教学假设。背景车辆逐车跟驰，跨路口分流，积分步长不超过 0.05 秒。路色按约 15 米内的车速与密度估计。跳转进度时按该时刻负载重新生成背景车辆。行车探针按 70% 干道期望速度、30% 前车约束速度行进，每秒更新，最低爬行速度 4.32 km/h。相邻平行干道的司机按记忆负载差每分钟重新选路。按位置和朝向划分 12 个负载区，双向共用干道负载，订单按路径长度增加一次预约需求。通勤沿固定自由流最短时间路线，沿途微观跟驰复算。从前一天零点的固定分流出发。窗口更早时从窗口前 15 分钟初始化。导航搜索比较全程耗时，路口搜索只比较出发瞬间首段车速。沿雅可比矩阵反传出发时的路径平均负载或首段负载。每分钟保留预计降幅最大的四条订单和最佳立交候选，整单前向试算后逐车复核前三名。多单按预算逐次重算，结果不保证全局最优。色带比较前方 300 米。双轨底面取全城横向、纵向走廊的负载均方根，高度取同一时钟下各自所在路段的行车速度，出发前取首段预期速度，抵达后取终点道路预期速度。红为原始，青为投放。预设取自筛选，未验证拓扑可迁性。</details>
 </form></dialog>
-<script src="../04_双路混沌控制/model.js"></script>
+
 <script type="application/json" id="network"><!-- network.json --></script>
 <script src="graph.js"></script><script src="model.js"></script><script src="flow.js"></script>
 <script src="commute.js"></script><script src="camera.js"></script><script src="streets.js"></script><script src="preset.js"></script><script src="app.js"></script>

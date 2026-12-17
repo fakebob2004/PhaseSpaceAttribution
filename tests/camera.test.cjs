@@ -18,9 +18,11 @@ test('camera looks ahead into the next directed edge and keeps the car anchored'
   assert.ok(Math.abs(end.angle)<.01);
   assert.deepEqual(cam.update({...cfg,follow:false}),{x:50,y:80,angle:0,scale:.25});
 });
-test('follow playback eases into real time at departure',()=>{
-  assert.ok(Drive.rate(-16,false)>Drive.rate(-.2,false));
-  assert.equal(Drive.rate(0,true),1);
-  assert.equal(Drive.rate(.05,true),1);
-  assert.ok(Drive.rate(1,true)>Drive.rate(.2,true));
+test('same playback scale before and after departure, independent of duration',()=>{
+  for(const duration of [3,8]){
+    assert.equal(Drive.advance(-1,1,30,duration),-.5);
+    assert.equal(Drive.advance(0,1,30,duration),.5);
+    assert.equal(Drive.advance(0,6,30,duration),3);
+    assert.equal(Drive.advance(0,16,30,duration),duration);
+  }
 });

@@ -5,10 +5,9 @@ const Drive=(()=>{
     const v=Math.min(1,Math.max(0,u));
     return v*v*(3-2*v);
   }
-  // t is in minutes, output is simulated seconds per wall-clock second.
-  function rate(t,follow){
-    if(t<0)return 1+179*smooth(-t/.55);
-    return follow?1+15*smooth((60*t-4)/30):81;
+  // Simulation minutes advance at the selected multiple of wall time.
+  function advance(t,elapsed,rate,duration){
+    return Math.min(duration,t+elapsed*rate/60);
   }
 
   // Walk along the directed route so short ramps do not reset the bearing.
@@ -59,6 +58,6 @@ const Drive=(()=>{
       return {x,y,angle,scale:s};
     }
   }
-  return {Camera,rate};
+  return {Camera,advance};
 })();
 if(typeof module!=='undefined')module.exports=Drive;

@@ -5,19 +5,18 @@
 <title>混沌任意门 · 06</title>
 <link rel="stylesheet" href="style.css">
 <body>
-<canvas id="sky"></canvas><canvas id="live" aria-label="相空间，点击选择目标，滚轮缩放，拖动平移"></canvas>
+<canvas id="sky"></canvas><canvas id="live" aria-label="相空间，点击选择目标，滚轮缩放，拖动旋转"></canvas>
 <header><div><small>06　/　CHAOS TARGETING</small><h1>混沌任意门</h1></div>
-<nav id="mode"><button data-v="66">混沌任意门　66</button><button data-v="31">有序牢笼　31</button><button data-v="0">三路分流</button><button data-v="-1">黑金吸引域</button></nav>
-<section id="eta"><small>双路预计耗时　/　分钟</small>
-<div>A <i></i><b></b></div><div>B <i></i><b></b></div></section></header>
-<aside><nav id="view"><button data-v="0">zₙ × zₙ₊₁</button><button data-v="1">zₙ × mₙ</button></nav>
-<button id="reset">复位视野</button><button id="full">全屏</button></aside>
+<nav id="mode"><button data-v="66">混沌　66</button><button data-v="31">有序　31</button><button data-v="0">三路分流</button><button data-v="-1">黑金吸引域</button></nav>
+<section id="eta"><small>双路逐车仿真 · 360 m · 近期行程</small><canvas id="lanes" width="600" height="174"></canvas></section></header>
+<aside><nav id="view"><button data-v="2">3D</button><button data-v="0">zₙ × zₙ₊₁</button><button data-v="1">zₙ × mₙ</button></nav>
+<button id="spin">暂停环绕</button><button id="theme">浅色</button><button id="reset">复位视野</button><button id="full">全屏</button></aside>
 <footer>
 <div id="line"><span id="msg"></span><span id="key">● 原轨迹　 <em>● 微扰轨迹</em>　 <strong>◎ 目标</strong></span></div>
 <div id="dock"><div><small>单次微扰预算</small><nav id="budget"><button data-v="1">±0.1%</button><button data-v="5">±0.5%</button><button data-v="10">±1%</button></nav></div>
 <label><small id="round"></small><input id="time" type="range" min="0" max="14" value="14"></label>
 <button id="play">▶　播放拉伸</button><button id="clear">清除靶点</button></div>
-<details><summary>实验说明</summary>在发光曲线上点选目标，搜索第 1–14 轮的 4,000 条单次微扰轨迹，再局部细化。金环半径 12 像素，误差按当前视野计算。拖动平移，滚轮缩放，空格播放。亮点是离散迭代，连线和过渡仅引导视线。预算按连续份额计算。背景为长期轨迹采样，有限次命中不能证明拓扑可迁性或全覆盖。</details>
+<details><summary>实验说明</summary>在发光曲线上点选目标，搜索第 1–14 轮的 4,000 条单次微扰轨迹，再局部细化。金环半径 12 像素，误差按当前视野计算。拖动旋转，滚轮缩放，空格播放。亮点是离散迭代，连线和过渡仅引导视线。预算按连续份额计算。背景为长期轨迹采样，有限次命中不能证明拓扑可迁性或全覆盖。</details>
 </footer>
 <section hidden id="route-sequence">
 <h3 class="rs-head">三条等价路线 · 初始分流与轮换方向</h3>
@@ -49,12 +48,12 @@
 </div>
 <p>这张图使用独立的三路线模型。50% 记忆下，千分之一的转移可反转轮换方向。边界是否具有分形性质仍待验证。</p></section>
 <section id="basins" hidden>
-<div>双路初态　/　横轴为 A 路份额，纵轴为历史记忆　 ·　 <strong>金色为 4、8 或 16 周期</strong>，黑色为其他或未判定</div>
-<canvas width="400" height="400" id="goldMap"></canvas>
-<nav id="gains"></nav></section>
-<script src="basin.js"></script>
+<div>双路初态　/　横轴为 A 路份额，纵轴为历史记忆　 ·　 <strong>金色为三周期</strong>，黑色为其他或未判定</div>
+<canvas width="192" height="192" id="goldMap"></canvas>
+<nav id="gains"><button id="sweep">▶ 扫描</button><input id="scan" aria-label="反馈增益" type="range" min="0" max="110"><b id="value"></b></nav></section>
+<script src="frames.js"></script><script src="basin.js"></script>
 <script src="triangle.js"></script>
 <script src="../04_双路混沌控制/model.js"></script>
 <script src="model.js"></script>
-<script src="app.js"></script>
+<script src="../01_双路径基础版/model.js"></script><script src="traffic.js"></script><script src="app.js"></script>
 </body></html>

@@ -1,12 +1,37 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const bg=$('sky').getContext('2d'), ctx=$('live').getContext('2d');
-let a=66,view=0,budget=5,data,hit,goal,playing=false,frame=14,stop=14,stamp;
+let a=66,view=2,budget=5,data,hit,goal,playing=false,frame=14,stop=14,stamp;
 let w,h,dpr,cx,cy,sx,sy,zoom=1,dx=0,dy=0,drag;
 const cyan='#54ffe7',gold='#ffd37a',white='#ecf5ff';
-const xOf=p=>cx+dx+sx*p.z;
-const yOf=p=>cy+dy-sy*(view?p.m:Portal.next(p,a).z);
-const orbit=Portal.path(Portal.start(66),66,0,180000);
+const xOf=p=>view===2?project(p).x:cx+dx+sx*p.z;
+const yOf=p=>view===2?project(p).y:cy+dy-sy*(view?p.m:Portal.next(p,a).z);
+const orbit=Portal.path(Portal.start(66),66,0,24000);
+let yaw=.6,pitch=.38,spin=true,prevTime=0;
+function delay(p){
+  if(!p.xyz)p.xyz=[p.z+a*p.m,p.z,Portal.next(p,a).z];
+  return p.xyz;
+}
+function project(p){
+  const [x,y,z]=delay(p);
+  const u=x*Math.cos(yaw)+z*Math.sin(yaw),v=z*Math.cos(yaw)-x*Math.sin(yaw);
+  const depth=y*Math.sin(pitch)+v*Math.cos(pitch);
+  const size=zoom*Math.min(w/48,h/49)*72/(72-depth);
+  return {x:cx+dx+u*size,y:cy+dy-(y*Math.cos(pitch)-v*Math.sin(pitch))*size,depth};
+}
+function spinning(on){spin=on;$('spin').textContent=on?'暂停环绕':'自动环绕'}
+$('spin').onclick=()=>spinning(!spin);
+$('theme').onclick=()=>{
+  $('theme').textContent=document.body.classList.toggle('light')?'深色':'浅色';
+};
+function update(ms){
+  const dt=Math.min(ms-prevTime,75);prevTime=ms;
+  if(a>0&&view===2&&spin&&!drag){
+    yaw+=dt*.00011;backdrop();draw();
+  }
+  trafficView.animate(dt);
+  requestAnimationFrame(update);
+}
 function resize(){
   w=innerWidth;h=innerHeight;dpr=Math.min(devicePixelRatio,2);
   for(const g of [bg,ctx]){
@@ -24,6 +49,26 @@ function backdrop(){
   for(let i=cx%32;i<w;i+=32)for(let j=cy%32;j<h;j+=32)bg.fillRect(i,j,1,1);
   if(a<=0)return;
   const points=a===66?orbit:Portal.path(data.s,a,0,3);
+  if(view===2){
+    if(a===31){
+      for(const p of points)dot(bg,xOf(p),yOf(p),8,'#cbafff');
+      return;
+    }
+    bg.save();
+    const buckets=[[],[],[],[],[],[]];
+    for(const p of points){
+      const q=project(p);
+      buckets[Math.max(0,Math.min(5,Math.floor(3+q.depth/6)))].push(q);
+    }
+    buckets.forEach((group,i)=>{
+      bg.fillStyle=['#534c91','#7064be','#8582ff','#a993ff','#7cdfff','#bbffff'][i];
+      bg.globalAlpha=.38+.11*i;
+      bg.beginPath();
+      for(const q of group)bg.rect(q.x,q.y,1+i*.19,1+i*.19);
+      bg.fill();
+    });
+    bg.restore();return;
+  }
   const layer=document.createElement('canvas');
   layer.width=bg.canvas.width;layer.height=bg.canvas.height;
   const g=layer.getContext('2d');g.scale(dpr,dpr);
@@ -85,11 +130,7 @@ function draw(){
     $('msg').textContent='u₀ = '+(hit.u>0?'+':'')+(100*hit.u).toFixed(9)+'%　·　第 '+hit.k+' 轮'+(err<=12?'命中':'最近点未命中')+'　'+err.toFixed(2)+' px';
   }
   const share=TwoRoute.share((hit?hit.points:data.base)[k].z)+(hit&&k===0?hit.u:0);
-  $('eta').querySelectorAll('div').forEach((el,i)=>{
-    const min=TwoRoute.trip(i?'B':'A',share,1).seconds/60;
-    el.querySelector('b').textContent=min.toFixed(1);
-    el.querySelector('i').style.width=min/28*100+'%';
-  });
+  trafficView.set(share);
   $('time').value=Math.round(frame);
   $('round').textContent='演化轮数　'+k+' / '+stop;
   $('play').textContent=playing?'Ⅱ　暂停':frame<stop&&frame>0?'▶　继续':hit?'▶　回放靶向':'▶　播放拉伸';
@@ -111,6 +152,7 @@ function clearGoal(){
 }
 function change(){
   clearGoal();
+  spinning(true);
   for(const id of ['view','dock','line','eta'])$(id).hidden=a<=0;
   $('route-sequence').hidden=!!a;
   document.querySelector('footer').hidden=a<=0;
@@ -123,9 +165,9 @@ function change(){
     for(const btn of $(id).children)btn.classList.toggle('active',+btn.dataset.v===value);
   if(w)reset();else resize();
 }
-function reset(){zoom=1;dx=dy=0;backdrop();draw()}
+function reset(){yaw=.6;pitch=.38;zoom=1;dx=dy=0;backdrop();draw()}
 $('mode').onclick=e=>{if(e.target.dataset.v){a=+e.target.dataset.v;change()}};
-$('view').onclick=e=>{if(e.target.dataset.v){view=+e.target.dataset.v;reset()}};
+$('view').onclick=e=>{if(e.target.dataset.v){view=+e.target.dataset.v;clearGoal();reset()}};
 $('budget').onclick=e=>{if(e.target.dataset.v){budget=+e.target.dataset.v;change()}};
 $('reset').onclick=reset;
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
@@ -141,23 +183,42 @@ $('live').onwheel=e=>{
 };
 $('live').onpointerdown=e=>{
   e.target.setPointerCapture(e.pointerId);
-  drag={x:e.clientX,y:e.clientY,dx,dy};
+  drag={yaw,pitch,x:e.clientX,y:e.clientY,dx,dy};
 };
 $('live').onpointermove=e=>{
   if(!drag)return;
   const x=e.clientX-drag.x,y=e.clientY-drag.y;
   if(Math.hypot(x,y)>4)drag.moved=true;
-  if(drag.moved){dx=drag.dx+x;dy=drag.dy+y;backdrop();draw()}
+  if(drag.moved){
+    if(view===2){spinning(false);yaw=drag.yaw+x*.008;pitch=drag.pitch+y*.008}
+    else{dx=drag.dx+x;dy=drag.dy+y}
+    backdrop();draw();
+  }
 };
 $('live').onpointercancel=()=>drag=null;
 $('live').onpointerup=e=>{
   const moved=!drag||drag.moved;drag=null;
   if(a<=0||moved)return;
   const x=e.clientX,y=e.clientY,z=(x-cx-dx)/sx,v=(cy+dy-y)/sy;
+  if(view===2){
+    spinning(false);
+    const samples=a===66?orbit:data.base;
+    const dist=p=>Math.hypot(xOf(p)-x,yOf(p)-y);
+    const candidate=samples.reduce((best,p)=>dist(p)<dist(best)?p:best);
+    if(dist(candidate)>24){$('msg').textContent='请点在发光轨道上。';return}
+    goal=candidate;
+    const q=delay(goal);
+    hit=Portal.target(data,p=>{
+      const r=delay(p);
+      return Math.hypot(r[0]-q[0],r[1]-q[1],r[2]-q[2]);
+    });
+  }else{
   goal={z,m:view?v:2*(z-v)/a-TwoRoute.share(z)+.4};
   hit=Portal.target(data,p=>Math.hypot(xOf(p)-x,yOf(p)-y));
+  }
   frame=stop=hit.k;$('time').max=stop;playing=false;
   $('clear').hidden=$('key').hidden=false;draw();
 };
 window.onresize=resize;
 change();
+requestAnimationFrame(update);

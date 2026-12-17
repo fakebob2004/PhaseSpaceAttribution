@@ -19,3 +19,13 @@ h2{margin:0}p,details{color:#9cb7ce;font-size:13px;line-height:1.7}summary{curso
 @media(max-width:760px){body,small,.track div{font-size:10px}button,.deck{padding:8px}header{flex-wrap:wrap;gap:2px}nav{order:3}aside{top:84px;left:auto}#phase{top:19%}#plot{width:84px}.right{min-width:72px}b,#speed{font-size:15px}.deck{flex-wrap:wrap}.track{order:4;flex-basis:100%}#note{max-width:72%}h1{letter-spacing:0}}
 @media(min-width:761px){#phase{top:2%;right:20%;padding:5px 10px}#plot{width:min(12vw,16vh)}#phase small{font-size:10px}aside{top:12%;padding:2px}}
 @media(min-width:761px) and (max-width:1040px){#phase{right:21%}nav button{padding:9px}}
+body{background:#f5f7f6;color:#16314c}
+nav,.deck,dialog,#phase,aside{background:#fffffff2;border-color:#d6e0e8;box-shadow:0 3px 18px #25466a0c}
+small,.track div,p,details,#info{color:#45627c}
+nav button,aside button,button,select,input{background:#f0f5fa;color:#234663}
+.active,#auto,#movie{background:#124ac2;color:white}
+input[type=range]{accent-color:#124ac2}
+button:hover{filter:brightness(.94)}
+.summary{background:#ffffffd9;border-radius:10px;padding:6px;text-shadow:none}
+#speed{color:#0b6e60}#credit{position:fixed;right:2%;bottom:19%;font-size:10px;color:#526b80;background:white}
+@media(max-width:760px){#credit{bottom:24%}}

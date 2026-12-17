@@ -52,3 +52,12 @@ body,button,#msg,small{font-size:11px}button,#play,#dock nav button{padding:7px}
 #gains{width:fit-content;margin:auto}
 #gains .active{color:#fff6aa;background:#564426}
 @media(max-width:820px){#mode button,#gains button{padding:6px 4px}#basins{top:115px}}
+#eta{width:min(25vw,300px)}#lanes{display:block;width:100%;margin-top:4px}
+#gains{align-items:center;gap:12px}#scan{width:min(45vw,340px);margin:0}#value{min-width:88px}
+.light #sky,.light #live{filter:invert(1) hue-rotate(180deg)}
+.light{background:white;color:#102638}.light nav,.light #dock,.light details[open]{background:#f1f6ffed;border-color:#c6d7e3}
+.light button,.light small,.light #msg,.light #key,.light details,.light em{color:#124560}
+.light button.active,.light button:hover{background:#bfe9e6}.light strong{color:#895700}
+.light #route-sequence{--foreground:#0e273c;--muted-foreground:#324756;--background:#fff;--viz-series-1:#009990;--viz-series-2:#7961c4}
+.light .rs-side{background:#fff}.light #goldMap{border:1px solid #222}
+@media(max-width:820px){#eta{width:42vw}#mode{flex-basis:100%}aside{top:143px;flex-wrap:wrap}#route-sequence,#basins{top:135px}}

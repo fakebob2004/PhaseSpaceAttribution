@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>09 · 让路窗口</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5f0;color:#172638;font:15px system-ui;font-variant-numeric:tabular-nums}main{max-width:1210px;margin:auto;padding:3vh 4vw}header,nav,section,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}small{letter-spacing:2px;color:#54716c}h1{font-size:clamp(25px,3vw,40px);margin:7px 0}p{margin:6px 0 14px;color:#536371;line-height:1.6}button{border:none;background:#e3e8e6;color:inherit;font:inherit;padding:10px 15px;border-radius:24px;cursor:pointer}button.active,#play{background:#192e40;color:white}article{background:white;border-radius:18px;overflow:hidden;margin:13px 0}section{padding:12px 20px}canvas{display:block;width:100%;height:clamp(115px,18vh,195px)}strong{font-size:21px}#result{font-size:25px;font-weight:bold}input{flex:1;accent-color:#167e73;min-width:100px}footer{margin:17px 0}details{color:#536371;line-height:1.8}summary{cursor:pointer}b{color:#126d65}
+</style>
+<main><small>09　/　双路微观实验　　1.6 KM</small>
+<header><h1>让路窗口，差五秒会怎样？</h1><div id="result">正在推演两座平行路网…</div></header>
+<p>08:10:00 在 A 路多发一辆车。蓝色的我稍后走 B 路，两次都从同一入口出发。</p>
+<nav><div><button id="early" class="active">08:16:25 出发</button> <button id="late">晚 5 秒</button></div><span>车载跟随　·　前方 →　　<span style="color:#cb4132">● 慢车</span>　<b>● 畅行</b></span></nav>
+<article><section><strong>原车流</strong><span></span></section><canvas></canvas></article>
+<article><section><strong>提前加一辆车</strong><span></span></section><canvas></canvas></article>
+<footer><button id="play">播放</button><button id="reset">回到出发</button><input type="range" min="0" value="0" step=".05" aria-label="行程时间"><strong id="clock"></strong><button id="rate">8×</button></footer>
+<details><summary>为什么 A 路会影响 B 路？</summary>两路共享导航。额外车辆离开后，路况记忆与选路习惯仍影响后续出发的司机。背景为 240 辆往返车，增益 66，实测延误权重 1，滞后 20 秒。B 路在 960 米处由两车道汇入一车道。两幅图共用时钟，独立跟车，抵达后画面冻结。下方细线标记全程进度。红色表示低于 18 km/h，橙色表示 18 至 32.4 km/h。两个出发时刻从仿真实验中选取，只展示个例，尚未证明混沌控制。</details>
+</main>
+<script>
+'use strict';
+const modules={'graph.js':{}};
+const require=path=>modules[path.split('/').at(-1)];
+modules['flow.js']=(()=>{const module={};
+// Continuous position along a polyline. Distances in metres, time in seconds.
+const Flow=(()=>{
+  function point(edge,fraction){
+    const {points,offsets}=edge;
+    const d=(edge.from!==undefined&&edge.from!==edge.u?1-fraction:fraction)*offsets.at(-1);
+    let i=1;
+    while(i<points.length-1&&offsets[i]<d)i++;
+    const [x,y]=points[i-1],[u,v]=points[i];
+    const t=(d-offsets[i-1])/(offsets[i]-offsets[i-1]||1);
+    return {x:x+(u-x)*t,y:y+(v-y)*t};
+  }
+  class Lane {
+    constructor(edge){
+      this.edge=edge;
+      this.length=edge.length*1000;
+      this.cars=[];
+    }
+    reset(row){
+      const v=City.speed(this.edge,row)/3.6;
+      this.cars=[];
+      for(let x=this.length*.92;x>=0;x-=12+2.1*v)this.cars.push({x,v});
+    }
+    step(row,dt){
+      const free=City.speed(this.edge,row)/3.6;
+      let leader=null;
+      for(const c of this.cars){
+        const gap=leader?Math.max(.01,leader.x-c.x-4):Infinity;
+        const safe=2+Math.max(0,c.v*1.25+c.v*(c.v-(leader?.v??c.v))/4);
+        const accel=1.8*(1-(c.v/free)**4-(safe/gap)**2);
+        c.v=Math.min(Math.max(0,gap-1)/dt,Math.max(0,c.v+dt*Math.max(-5,accel)));
+        c.x+=dt*c.v;
+        leader=c;
+      }
+      if(this.cars[0]?.x>=this.length)this.cars.shift();
+      if((this.cars.at(-1)?.x??Infinity)>12+2*free)this.cars.push({x:0,v:free*.65});
+    }
+  }
+  // Each directed lane keeps vehicles in downstream-first order. The aggregate
+  // navigation model supplies desired speeds, not positions or queue lengths.
+  class Network {
+    constructor(city){
+      this.city=city;
+      this.lanes=city.edges.map(e=>new Lane(e));
+      this.reverse=city.edges.map(e=>e.one?null:new Lane(e));
+      this.all=this.lanes.concat(this.reverse.filter(Boolean));
+      // The historical extract rarely includes lane counts. Model two lanes
+      // per direction on arterials, one on ramps and neighbourhood streets.
+      for(const lane of [...this.all]){
+        lane.back=lane===this.reverse[lane.edge.id];
+        lane.index=0;
+        lane.group=[lane];
+        if(['primary','secondary','tertiary'].includes(lane.edge.kind)){
+          const extra=new Lane(lane.edge);
+          extra.index=1;extra.back=lane.back;
+          extra.group=lane.group;lane.group.push(extra);
+          this.all.push(extra);
+        }
+      }
+      const outgoing=new Map();
+      for(const lane of this.all){
+        const e=lane.edge,reverse=lane.back;
+        lane.from=reverse?e.v:e.u;
+        lane.to=reverse?e.u:e.v;
+        if(!outgoing.has(lane.from))outgoing.set(lane.from,[]);
+        outgoing.get(lane.from).push(lane);
+      }
+      for(const lane of this.all){
+        lane.exits=(outgoing.get(lane.to)||[]).filter(next=>next.to!==lane.from);
+      }
+    }
+    car(x,v){
+      const id=++this.serial;
+      return {id,x,v,brake:false,next:null,remaining:[600,1000,1600][id%3]};
+    }
+    speeds(row){
+      // Within one forecast minute the model reuses its immutable load row.
+      for(const lane of this.all)lane.free=this.city.speed(lane.edge,row)/3.6;
+      this.row=row;
+    }
+    reset(row){
+      this.serial=0;
+      this.speeds(row);
+      for(const lane of this.all){
+        lane.cars.length=0;
+        const spacing=9+2*lane.free;
+        for(let x=lane.length-3-lane.index*spacing*.48;x>=3;x-=spacing)lane.cars.push(this.car(x,lane.free));
+      }
+    }
+    choose(lane,c){
+      // Stable driver preferences, with faster, less crowded exits preferred.
+      let best=-1;
+      for(const next of lane.exits){
+        const continuity=next.index===lane.index?1.1:1;
+        const score=continuity*next.free/(1+8*next.cars.length/next.length);
+        if(score>best){best=score;c.next=next}
+      }
+    }
+    step(row,dt){
+      if(!(dt>0&&dt<=.05))throw new RangeError('逐车步长须在 (0, 0.05] 秒内');
+      if(row!==this.row)this.speeds(row);
+      for(const lane of this.all){
+        let front=Infinity,frontSpeed=0;
+        const first=lane.cars[0];
+        if(first&&first.remaining>lane.length-first.x&&lane.exits.length){
+          if(!first.next)this.choose(lane,first);
+          const target=first.next.cars;
+          const tail=target[target.length-1];
+          if(tail){front=lane.length+tail.x;frontSpeed=tail.v}
+        }
+        for(const c of lane.cars){
+          const gap=Math.max(.01,front-c.x-4);
+          const safe=2+Math.max(0,c.v*(1.25+(c.v-frontSpeed)/4));
+          const ratio=c.v/lane.free;
+          const accel=1.8*(1-ratio*ratio*ratio*ratio-(safe/gap)**2);
+          const old=c.v;
+          c.v=Math.min(Math.max(0,gap-1)/dt,Math.max(0,old+dt*Math.max(-5,accel)));
+          c.brake=c.v<old-.35*dt||c.v<.3;
+          c.x+=c.v*dt;c.remaining-=c.v*dt;
+          front=c.x;frontSpeed=c.v;
+        }
+      }
+      // Transfer after all updates so one vehicle cannot advance twice. The
+      // second merge check prevents simultaneous arrivals sharing a position.
+      for(const lane of this.all){
+        const c=lane.cars[0];
+        if(c&&c.x>=lane.length){
+          const next=c.next,overshoot=c.x-lane.length;
+          const tail=next&&next.cars[next.cars.length-1];
+          if(tail&&tail.x-overshoot<5){
+            c.x=lane.length-.001;c.v=0;c.brake=true;
+          }else{
+            lane.cars.shift();
+            if(next){
+              c.x=overshoot;c.next=null;
+              next.cars.push(c);
+            }
+          }
+        }
+        // Local origins replenish demand at sufficiently large openings.
+        const last=lane.cars[lane.cars.length-1];
+        if(lane.length>18&&(last?last.x:lane.length)>20+3.2*lane.free){
+          lane.cars.push(this.car(0,lane.free*.65));
+        }
+      }
+    }
+  }
+  return {point,Lane,Network};
+})();
+if(typeof module!=='undefined')module.exports=Flow;
+
+return module.exports})();
+modules['feedback.js']=(()=>{const module={};
+'use strict';
+// Two competing exits at a junction. z is the log odds for A and m the
+// remembered excess demand. Observations come exclusively from actual lanes.
+const Feedback=(()=>{
+  function share(z){
+    // Fixed operation order across browsers, as in the two-road experiment.
+    const n=Math.round(-z/Math.LN2),r=-z-n*Math.LN2;
+    let value=1;
+    for(let k=14;k>=1;k--)value=1+r*value/k;
+    return 1/(1+2**n*value);
+  }
+  function pressure(group){
+    let sum=0;
+    for(const lane of group){
+      sum+=1-lane.memory/lane.free+6*(lane.cars.length+lane.queue.length)/lane.length;
+    }
+    return sum/group.length;
+  }
+  function advance(state,input,gain){
+    const x=share(state.z);
+    state.m=.5*state.m+.5*(x-.4+input);
+    state.z-=gain*state.m;
+    return x*(1-x);
+  }
+  // Reverse the conditional map with measured traffic held fixed. The
+  // derivative is for the terminal route share, not a discontinuous arrival.
+  function reverse(fork,gain){
+    const x=share(fork.z);
+    let dz=x*(1-x),dm=0,scale=0;
+    const result=[];
+    for(let i=fork.tape.length-1;i>=0;i--){
+      const {time,slope}=fork.tape[i];
+      const v=.5*(dm-gain*dz);
+      result.push({time,value:v,scale});
+      dz+=v*slope;dm=v;
+      const norm=Math.max(Math.abs(dz),Math.abs(dm));
+      if(norm>1e100){dz/=norm;dm/=norm;scale+=Math.log(norm)}
+    }
+    return result;
+  }
+  class Fork{
+    constructor(a,b){
+      this.a=a;this.b=b;this.z=0;this.m=0;this.tape=[];
+      this.x=.5;this.logGrowth=0;this.u=1;this.v=0;this.steps=0;
+    }
+    update(time,gain){
+      const input=.12*(pressure(this.a)-pressure(this.b));
+      const slope=advance(this,input,gain);
+      this.x=share(this.z);
+      if(time<0&&this.record)this.tape.push({time,slope,input});
+      if(!this.record)return;
+      // Normalized tangent along this specific observed trajectory.
+      const v=.5*(this.v+slope*this.u),u=this.u-gain*v;
+      const norm=Math.hypot(u,v);
+      this.logGrowth+=Math.log(norm);this.steps++;
+      this.u=u/norm;this.v=v/norm;
+    }
+  }
+  return {share,pressure,advance,reverse,Fork};
+})();
+if(typeof module!=='undefined')module.exports=Feedback;
+
+return module.exports})();
+modules['micro.js']=(()=>{const module={};
+'use strict';
+// Vehicle-only experiment. The graph and lane topology are shared with 07.
+// No time series of target speeds, prescribed congestion or preferred ego motion.
+const Micro=(()=>{
+  const graph=typeof module==='undefined'?RoadGraph:require('../07_世界在为我让步/graph.js');
+  const topology=typeof module==='undefined'?Flow:require('../07_世界在为我让步/flow.js');
+  const dt=.05;
+  const feedback=typeof module==='undefined'?Feedback:require('./feedback.js');
+  function room(lane){
+    return lane.cars.at(-1)?.x??Infinity;
+  }
+  function vehicle(id,x,v,path=null){
+    return {id,x,v,desired:1,headway:1.4,brake:false,
+      left:440,path,index:0,lane:null,exit:null,arrival:null};
+  }
+  const preset={from:364,to:138,start:480,gain:66,demand:1,lead:60,order:{from:216,to:138,lead:41},horizon:55,budget:1};
+  class World{
+    constructor({network=graph,city=false,start=480,gain=66,demand=1,from=364,to=138,lead=60,order=null,orders=order?[order]:[]}={}){
+      this.demand=demand;this.gain=gain;
+      this.net=new topology.Network(network);
+      this.tick=-Math.round(Math.max(lead,...orders.map(o=>o.lead))/dt);
+      this.begin=this.tick;
+      this.ego=city?null:vehicle(-1,0,0,graph.route(from,to));
+      this.ghosts=orders.map((o,i)=>({tick:-Math.round(o.lead/dt),car:vehicle(-2-i,0,0,graph.route(o.from,o.to))}));
+      this.release=new Int32Array(network.nodes.length).fill(this.tick);
+      this.created=0;this.exited=0;this.queued=0;
+      let serial=1;
+      this.forks=[];
+      const outgoing=network.nodes.map(()=>[]);
+      for(const [i,l] of this.net.all.entries()){
+        l.key=i;l.free=l.edge.limit/3.6;l.memory=l.free;
+        l.queue=[];l.source=!city&&l.length>75;
+        if(!l.index)outgoing[l.from].push(l.group);
+        // Periodic inflow at a fixed wall clock, phased by free traversal time.
+        l.period=Math.round((l.group.length===2?16:21)/demand/dt);
+        const offset=Math.round((l.length/l.free+4*l.index)/dt);
+        const clock=start*1200+this.tick;
+        l.due=this.tick+(offset-clock%l.period+l.period)%l.period;
+        if(city)continue;
+        const gap=(10+1.1*l.free)/demand;
+        for(let x=l.length-5-l.index*gap/2;x>=3;x-=gap){
+          const c=vehicle(serial++,x,Math.min(l.free,gap/2));
+          c.lane=l;l.cars.push(c);this.created++;
+        }
+      }
+      if(city)return;
+      // Each approach excludes U-turns. Only genuine two-way decisions
+      // receive a binary recommendation. Other junctions retain local routing.
+      for(const l of this.net.all){
+        if(l.index)continue;
+        const options=outgoing[l.to].filter(group=>group[0].to!==l.from);
+        if(options.length!==2)continue;
+        const fork=new feedback.Fork(...options);
+        fork.node=l.to;
+        for(const track of l.group)track.fork=fork;
+        this.forks.push(fork);
+      }
+      this.targets=[];
+      for(const [i,e] of this.ego.path.entries()){
+        const fork=this.group(e)[0].fork,next=this.ego.path[i+1];
+        if(!fork||!next)continue;
+        fork.record=true;
+        fork.sign=fork.a===this.group(next)?1:-1;
+        fork.target=this.group(next);
+        this.targets.push(fork);
+      }
+    }
+    get time(){return this.tick*dt}
+    group(e){return (e.from===e.u?this.net.lanes:this.net.reverse)[e.id].group}
+    pick(c,l){
+      const choices=c.path?this.group(c.path[c.index+1]):l.exits;
+      let best=-Infinity,exit=null;
+      for(const q of choices){
+        const utility=q.memory/(1+6*q.cars.length/q.length);
+        const advice=!c.path&&l.fork?(q.group===l.fork.a?l.fork.x:1-l.fork.x):.5;
+        const score=(.45+1.1*advice)*utility+Math.min(room(q),24)*.13;
+        if(score>best){best=score;exit=q}
+      }
+      return exit;
+    }
+    enqueue(c){
+      const group=this.group(c.path[0]);
+      const l=group.reduce((a,b)=>room(a)>room(b)?a:b);
+      l.queue.push(c);this.created++;this.queued++;
+    }
+    step(){
+      if(this.ego&&this.tick===0)this.enqueue(this.ego);
+      for(const ghost of this.ghosts)if(this.tick===ghost.tick)this.enqueue(ghost.car);
+      if(this.tick%20===0)for(const fork of this.forks)fork.update(this.time,this.gain);
+      for(const l of this.net.all){
+        if(l.source&&this.tick===l.due){
+          const key=100000+this.net.all.length*(this.tick-this.begin)+l.key;
+          l.queue.push(vehicle(key,0,0));
+          this.created++;this.queued++;
+          l.due+=l.period;
+        }
+        if(l.queue.length&&room(l)>6){
+          const c=l.queue.shift();this.queued--;c.lane=l;l.cars.push(c);
+        }
+        let front=Infinity,velocity=0;
+        const first=l.cars[0];
+        if(first){
+          const remaining=l.length-first.x;
+          const through=first.destination!==undefined?first.destination!==l.to:first.path?first.index+1<first.path.length:first.left>remaining;
+          if(through&&remaining<65){
+            if(!first.exit||this.tick%40===0)first.exit=this.pick(first,l);
+            if(first.exit){
+              const tail=first.exit.cars.at(-1);
+              if(tail){front=l.length+tail.x;velocity=tail.v}
+              if(this.release[l.to]>this.tick||l.red){front=l.length+4.5;velocity=0}
+            }
+          }
+        }
+        let sum=0;
+        for(const c of l.cars){
+          const gap=Math.max(.01,front-c.x-4);
+          const safe=1.6+Math.max(0,c.v*(c.headway+(c.v-velocity)/4));
+          const ratio=c.v/(l.free*c.desired);
+          const accel=1.8*(1-ratio*ratio*ratio*ratio-(safe/gap)**2);
+          const old=c.v;
+          c.v=Math.min(Math.max(0,gap-.8)/dt,Math.max(0,old+dt*Math.max(-5,accel)));
+          c.brake=c.v<old-.35*dt||c.v<.3;
+          c.x+=c.v*dt;c.left-=c.v*dt;
+          front=c.x;velocity=c.v;sum+=c.v;
+        }
+        const observed=l.cars.length?sum/l.cars.length:l.free;
+        l.memory+=(observed-l.memory)*dt/8;
+      }
+      // Resolve contested junctions once after every lane has moved.
+      for(const l of this.net.all){
+        const c=l.cars[0];
+        if(!c||c.x<l.length)continue;
+        const q=c.exit;
+        if(q&&(l.red||this.release[l.to]>this.tick||room(q)<5+c.x-l.length)){
+          c.v=0;c.brake=true;c.x=l.length-.001;continue;
+        }
+        l.cars.shift();
+        if(c.destination!==undefined)c.metres+=l.length;
+        if(q){
+          c.x-=l.length;c.lane=q;c.exit=null;c.index++;q.cars.push(c);
+          this.release[l.to]=this.tick+(l.clearance??(l.phase!==undefined?12:this.net.city.adj[l.to].length>=3?23:6));
+        }else{
+          c.arrival=(this.tick+1)*dt;c.lane=null;c.v=0;this.exited++;
+          if(c.destination!==undefined)this.park(c);
+        }
+      }
+      this.tick++;
+    }
+  }
+  function firstOccupancyDifference(a,b){
+    for(const lane of a.net.all){
+      if(lane.cars.length!==b.net.all[lane.key].cars.length){
+        return {time:a.time,from:lane.from,to:lane.to};
+      }
+    }
+    return null;
+  }
+  return {World,vehicle,dt,graph,preset,firstOccupancyDifference};
+})();
+if(typeof module!=='undefined')module.exports=Micro;
+
+return module.exports})();
+modules['fleet.js']=(()=>{const module={};
+'use strict';
+// Closed fleet. Every trip connects two real junctions. Its next
+// departure depends on its own arrival, so no external demand wave is needed.
+const Fleet=(()=>{
+  const model=typeof module==='undefined'?Micro:require('./micro.js');
+  const {graph,dt}=model;
+  // Directed shortest paths. A report is shared by all cars, but only
+  // destinations actually requested need a live travel-time tree.
+  function tree(incoming,id,metric){
+    const d=new Float64Array(incoming.length).fill(Infinity);
+    const pending=new Uint8Array(d.length),todo=[id];
+    d[id]=0;d.next=new Int32Array(d.length);d.edge=[];
+    for(let i=0;i<todo.length;i++){
+      const node=todo[i];pending[node]=0;
+      for(const l of incoming[node]){
+        const cost=d[node]+l[metric];
+        if(cost>=d[l.from])continue;
+        d[l.from]=cost;d.next[l.from]=node;d.edge[l.from]=l;
+        if(!pending[l.from]){pending[l.from]=1;todo.push(l.from)}
+      }
+    }
+    return d;
+  }
+  function stride(n){
+    const gcd=(a,b)=>b?gcd(b,a%b):a;
+    let step=Math.ceil(n*.618);
+    while(gcd(n,step)!==1)step++;
+    return step;
+  }
+  function pairs(incoming,terminals){
+    const direct=incoming.map((_,id)=>tree(incoming,id,'length'));
+    const options=incoming.map((_,from)=>terminals.filter(to=>
+      from!==to&&Number.isFinite(direct[to][from])));
+    // Remove dead ends transitively. A legal one-way trip need not have a
+    // reverse trip, only a feasible onward destination.
+    let changed;
+    do{
+      changed=false;
+      for(const [i,list] of options.entries()){
+        const viable=list.filter(id=>options[id].length);
+        if(viable.length!==list.length){options[i]=viable;changed=true}
+      }
+    }while(changed);
+    const origins=terminals.filter(id=>options[id].length);
+    const steps=options.map(list=>stride(list.length));
+    return {direct,options,origins,steps};
+  }
+  return class Fleet extends model.World{
+    constructor({network=graph,cars=550,gain=66,delay=40,shift=0}={}){
+      super({network,city:true,lead:0,gain});
+      if(!Number.isInteger(cars)||cars<1||!Number.isInteger(delay)||delay<0||
+         !Number.isFinite(gain)||gain<0||!Number.isFinite(shift)||shift<0)throw RangeError('无效的单城参数');
+      this.incoming=network.nodes.map(()=>[]);
+      this.outgoing=network.nodes.map(()=>[]);
+      this.parking=new Map();
+      this.parked=0;
+      this.distances=new Map();
+      for(const l of this.net.all){
+        if(l.index)continue;
+        this.incoming[l.to].push(l);
+        this.outgoing[l.from].push(l);
+      }
+      this.delay=delay;
+      this.shiftTicks=Math.round(shift/dt);
+
+      this.history=[];
+      this.signals=[];
+      for(const [node,incoming] of this.incoming.entries()){
+        // Polyline breakpoints carry two independent directions. Only
+        // approaches with competing movements share a junction release.
+        const neighbours=new Set(incoming.map(l=>l.from));
+        for(const road of this.outgoing[node])neighbours.add(road.to);
+        if(neighbours.size<3){
+          for(const l of incoming)for(const q of l.group)q.clearance=0;
+          continue;
+        }
+        if(incoming.length<2)continue;
+        // Separate east-west and north-south approaches at busy junctions.
+        for(const l of incoming){
+          const a=network.nodes[l.from],b=network.nodes[l.to];
+          const phase=Math.abs(a.x-b.x)>Math.abs(a.y-b.y)?0:1;
+          for(const q of l.group)q.phase=phase;
+        }
+        if(incoming.every(l=>l.phase===incoming[0].phase)){
+          for(const q of incoming[0].group)q.phase=1-incoming[1].phase;
+        }
+        this.signals.push({incoming,phase:0,since:0});
+      }
+      this.od=pairs(this.incoming,network.terminals??network.nodes.map(p=>p.id));
+      this.cursor=Int32Array.from(this.od.options,(list,id)=>list.length?id*this.od.steps[id]%list.length:0);
+      const {origins}=this.od,n=origins.length,spacing=stride(n);
+      for(let i=0;i<cars;i++){
+        const c=model.vehicle(++this.created,0,0);
+        const origin=i%n,round=Math.floor(i/n);
+        c.origin=origins[origin*spacing%n];
+        c.destination=this.destination(c.origin);
+        // Fixed driver quantiles implement logit choice without drawing lots.
+        c.quantile=((round+origin)%20+.5)/20;
+        // Stable driver headways and cruising speeds, independent of route choice.
+        c.headway=1.05+.65*(i%7)/6;
+        c.desired=.85+.15*(i%5)/4;
+        c.metres=0;
+        c.visited=new Set();
+        this.schedule(c,Math.floor(i*60/dt/cars));
+      }
+    }
+    destination(origin){
+      // Arrival order at this junction selects the next pair. A coprime
+      // stride covers every destination once before reusing any of them.
+      const list=this.od.options[origin],index=this.cursor[origin];
+      this.cursor[origin]=(index+this.od.steps[origin])%list.length;
+      return list[index];
+    }
+    schedule(c,tick){
+      if(!this.parking.has(tick))this.parking.set(tick,[]);
+      this.parking.get(tick).push(c);this.parked++;
+    }
+    park(c){
+      c.origin=c.destination;
+      c.destination=this.destination(c.origin);
+      c.visited.clear();c.metres=0;
+      c.x=0;c.index=0;c.brake=false;c.exit=null;
+      this.schedule(c,this.tick+1+Math.round(30/dt));
+    }
+    // The centre publishes only old measurements. At startup the last
+    // available report is the vacant network at time zero.
+    broadcast(){
+      const observed=this.net.all.map(l=>{
+        // A tail queue need not cover the full length of a long arterial.
+        // Charge the measured slow traversal only on occupied road space.
+        const occupied=Math.min(l.length,10*l.cars.length);
+        return (l.length-occupied)/l.free+occupied/Math.max(1,l.memory)+1.8*l.queue.length;
+      });
+      this.history.push(observed);
+      if(this.history.length>this.delay+1)this.history.shift();
+      if(this.tick%100)return;
+      const report=this.history[0];
+      for(const roads of this.incoming)for(const l of roads){
+        l.costBest=Math.min(...l.group.map(q=>report[q.key]));
+      }
+      this.distances.clear();
+    }
+    next(c,node){
+      if(!this.distances.has(c.destination)){
+        this.distances.set(c.destination,tree(this.incoming,c.destination,'costBest'));
+      }
+      const d=this.distances.get(c.destination);
+      // Use the delayed shortest-path tree, rejecting any detour that
+      // would re-enter a junction already passed during this trip.
+      c.visited.add(node);
+      const choices=this.outgoing[node].filter(l=>{
+        if(d[l.to]>=d[node])return false;
+        let next=l.to;
+        while(next!==c.destination){
+          if(c.visited.has(next))return false;
+          next=d.next[next];
+        }
+        return true;
+      });
+      if(!choices.length){
+        // Retain the previous valid suffix if the new bulletin forces a loop.
+        if(node===c.origin){
+          const direct=this.od.direct[c.destination];
+          c.route=new Map();
+          for(let u=node;u!==c.destination;u=direct.next[u])c.route.set(u,direct.edge[u]);
+        }
+        return c.route.get(node);
+      }
+      const minimum=Math.min(...choices.map(l=>l.costBest+d[l.to]));
+      // Logit weights use the same delayed bulletin for everyone. No coordinated
+      // quota, no estimate of trips that the recommendation itself will add.
+      const weights=choices.map(l=>Math.exp(-this.gain/600*(l.costBest+d[l.to]-minimum)));
+      let threshold=c.quantile*weights.reduce((s,v)=>s+v,0);
+      let road=choices.at(-1);
+      for(let i=0;i<choices.length;i++){
+        threshold-=weights[i];
+        if(threshold<=0){road=choices[i];break}
+      }
+      c.route=new Map();
+      for(let u=road.to;u!==c.destination;u=d.next[u]){
+        c.route.set(u,d.edge[u]);
+      }
+      const space=q=>(q.cars.at(-1)?.x??q.length)-6*q.queue.length;
+      const lane=road.group.reduce((a,b)=>space(a)>=space(b)?a:b);
+      c.route.set(node,lane);
+      return lane;
+    }
+    pick(c,l){return this.next(c,l.to)}
+    step(){
+      if(this.tick%20===0)this.broadcast();
+      this.updateSignals();
+      this.departures();
+      super.step();
+    }
+    updateSignals(){
+      // Demand-responsive green phases are driven by the detectors at the
+      // integration step, not snapped to a shared one-second clock.
+      for(const signal of this.signals){
+        const demand=[0,0];
+        for(const l of signal.incoming)for(const q of l.group){
+          for(const c of q.cars){
+            if(q.length-c.x>55)break;
+            const tail=c.exit?.cars.at(-1);
+            if(tail&&tail.x<6)continue;
+            demand[q.phase]+=1+(55-q.length+c.x)/55;
+          }
+        }
+        const elapsed=this.time-signal.since;
+        const green=signal.phase,red=1-green;
+        if(elapsed>=7&&demand[red]&&(elapsed>=25||demand[red]>=demand[green])){
+          signal.phase=red;signal.since=this.time;
+        }
+        for(const l of signal.incoming)for(const q of l.group)q.red=q.phase!==signal.phase;
+      }
+    }
+    departures(){
+      const due=this.parking.get(this.tick);
+      if(due){
+        for(const c of due){
+          const lane=this.next(c,c.origin);
+          // Predeclared probe: the first ordinary departure into moving
+          // traffic after warmup with room to enter immediately.
+          const tail=lane.cars.at(-1);
+          if(this.tick>=600/dt&&!this.probe&&!lane.queue.length&&tail&&tail.x>6&&tail.x<25){
+            this.probe={id:c.id,time:this.time,origin:c.origin,headwayMetres:tail.x};
+            if(this.shiftTicks){this.parked--;this.schedule(c,this.tick+this.shiftTicks);continue}
+          }
+          lane.queue.push(c);this.parked--;this.queued++;
+        }
+        this.parking.delete(this.tick);
+      }
+    }
+  };
+})();
+if(typeof module!=='undefined')module.exports=Fleet;
+
+return module.exports})();
+modules['two_roads.cjs']=(()=>{const module={};
+'use strict';
+// Same fleet, car-following, parking, navigation and trip scheduler as 08.
+// Interior nodes only resolve spatial speed and queues. Trips begin and end
+// at the two terminals. Both roads carry independent traffic in each direction.
+const Fleet=require('../交通元胞自动机_同学分享版/源码/08_微观自组织/fleet.js');
+function parallelNetwork(merge){
+  const terminals=[0,1],nodes=[{id:0,x:0,y:0},{id:1,x:1400,y:0}],edges=[];
+  for(const [line,km] of [1.4,1.6].entries()){
+    let u=0;
+    for(let i=1;i<=10;i++){
+      const v=i===10?1:nodes.length;
+      if(v!==1)nodes.push({id:v,x:140*i,y:line?Math.sqrt(800**2-700**2)*Math.min(i,10-i)/5:0});
+      // A short lower-speed urban section in each corridor, fixed all day.
+      const limit=i===(line?7:4)?30:60;
+      edges.push({id:edges.length,u,v,length:km/10,kind:merge&&limit>30?'primary':'residential',one:false,line,limit});
+      u=v;
+    }
+  }
+  const adj=nodes.map(()=>[]);
+  for(const e of edges){adj[e.u].push(e);adj[e.v].push(e)}
+  return {nodes,edges,adj,terminals};
+}
+const feedback=require('../交通元胞自动机_同学分享版/源码/08_微观自组织/feedback.js');
+
+// One persistent recommendation per direction. Through traffic already on
+// a road cannot switch corridors until it reaches the other terminal.
+class HabitFleet extends Fleet{
+  constructor({z0=-.85,m0=0,coupling=1,...options}){
+    super(options);
+    if(![z0,m0,coupling].every(Number.isFinite)||coupling<0)throw Error('无效的习惯导航参数');
+    this.coupling=coupling;
+    this.guides=[0,1].map(origin=>({
+      z:z0,m:m0,x:feedback.share(z0),input:0,chosen:[0,0],
+      lanes:this.net.all.filter(l=>!l.index&&l.back===Boolean(origin))
+    }));
+  }
+  broadcast(){
+    super.broadcast();
+    if(this.tick%100)return;
+    for(const state of this.guides){
+      const seconds=[0,0];
+      for(const lane of state.lanes){
+        seconds[lane.edge.line]+=lane.costBest-lane.length/lane.free;
+      }
+      // x - 0.4 is the original expected cost gap. Add only excess
+      // travel time relative to each road's own free flow, in 600 s units.
+      state.input=this.coupling*(seconds[0]-seconds[1])/600;
+      if(this.tick>0)feedback.advance(state,state.input,this.gain);
+      state.x=feedback.share(state.z);
+      state.chosen=[0,0];
+    }
+  }
+  next(c,node){
+    const state=this.guides[node];
+    // Both branches reach the other terminal. The generic shortest-path
+    // pruning would remove the slower one before the habit could act.
+    if(state){
+      c.line=c.quantile<state.x?0:1;
+    }
+    const road=this.outgoing[node].find(l=>l.edge.line===c.line&&l.to!==c.lane?.from);
+    const space=q=>(q.cars.at(-1)?.x??q.length)-6*q.queue.length;
+    return road.group.reduce((a,b)=>space(a)>=space(b)?a:b);
+  }
+  departures(){
+    const due=this.parking.get(this.tick);
+    super.departures();
+    // Count bookings only after any single-car perturbation has been applied.
+    if(due)for(const c of due){
+      if(this.shiftTicks&&this.probe?.id===c.id&&this.probe.time===this.time)continue;
+      this.guides[c.origin].chosen[c.line]++;
+    }
+  }
+}
+function twoRoads({habit=false,...options}={},merge=false){
+  const World=habit?HabitFleet:Fleet;
+  return new World({cars:160,...options,network:parallelNetwork(merge)});
+}
+module.exports={twoRoads};
+
+return module.exports})();
+modules['yield_trip.cjs']=(()=>{const module={};
+'use strict';
+const {twoRoads}=require('./two_roads.cjs');
+const {vehicle}=require('../交通元胞自动机_同学分享版/源码/08_微观自组织/micro.js');
+
+function create(cars,gain,coupling=1){
+  return twoRoads({habit:true,z0:-2,cars,gain,coupling,delay:20},true);
+}
+function inject(w,id,line){
+  const lane=w.outgoing[0].find(l=>l.edge.line===line);
+  const car=vehicle(id,0,0,w.guides[0].lanes.filter(l=>l.edge.line===line));
+  car.line=line;
+  lane.queue.push(car);
+  w.queued++;w.created++;
+  return car;
+}
+
+
+// The extra vehicle and the commuter make one trip each. Like ordinary
+// drivers, they wait for entry space and compete at the lane drop.
+function run(depart,extra){
+  const w=create(240,66);
+  const lanes=w.net.all.filter(l=>!l.back&&l.edge.line===1);
+  const frames=[];
+  function record(ego){
+    const cars=[];
+    for(const l of lanes)for(const c of l.cars){
+      if(c!==ego)cars.push([c.index*160+c.x,l.index,c.v]);
+    }
+    const x=ego.arrival?1600:ego.index*160+ego.x;
+    frames.push({cars,x,lane:ego.lane?.index??0,v:ego.v,waiting:!ego.lane&&!ego.arrival});
+  }
+  let ego,ghost,slow=0;
+  while(!ego?.arrival){
+    if(w.time===600&&extra)ghost=inject(w,-2,0);
+    if(w.time===depart)ego=inject(w,-1,1);
+    if(ego){
+      if(ego.v<5)slow++;
+      record(ego);
+    }
+    w.step();
+    if(w.time>depart+900)throw Error('未在演示时段抵达');
+  }
+  record(ego);
+  return {frames,seconds:w.time-depart,slow:slow/20,ghostArrival:ghost?.arrival};
+}
+module.exports={run};
+
+return module.exports})();
+const $=id=>document.getElementById(id),cache=new Map();
+let pair,depart,time=0,rate=8,playing=false,last=0;
+const views=[...document.querySelectorAll('canvas')];
+function draw(canvas,trip){
+  const w=canvas.clientWidth,h=canvas.clientHeight,d=devicePixelRatio;
+  if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){
+    canvas.width=w*d;canvas.height=h*d;
+  }
+  const g=canvas.getContext('2d');
+  g.setTransform(d,0,0,d,0,0);
+  const done=time>=trip.seconds;
+  const f=trip.frames[done?trip.frames.length-1:Math.floor(time*20)];
+  const scale=Math.min(5,w/150),px=x=>w*.26+(x-f.x)*scale;
+  const y=h*.48;
+  g.fillStyle='#edf1ee';g.fillRect(0,0,w,h);
+  for(let i=0;i<=1600;i+=20){
+    g.fillStyle='#dfe6e2';
+    g.fillRect(px(i),-4,16*scale,y-36);
+    g.fillRect(px(i),y+41,13*scale,h);
+  }
+  g.fillStyle='#d2dce0';g.fillRect(px(0),y-32,1600*scale,64);
+  g.fillStyle='#f9faf8';g.fillRect(px(960),y,160*scale,32);
+  g.setLineDash([12,10]);g.strokeStyle='white';g.lineWidth=2;g.beginPath();g.moveTo(px(0),y);g.lineTo(px(1600),y);g.stroke();
+  g.fillStyle='#506478';g.font='bold 13px system-ui';
+  for(let i=0;i<=1600;i+=40)g.fillText(i===960?'汇入 ↓':i===1600?'终点':i+' m',px(i),y-39);
+  function car(x,lane,v,me){
+    const a=px(x),b=y+(lane?15:-15),length=4*scale;
+    if(a<-25||a>w+25)return;
+    g.fillStyle=me?'#1553ea':v<5?'#dc483a':v<9?'#ed9e36':'#13968a';
+    g.beginPath();g.roundRect(a-length/2,b-6,length,12,3);g.fill();
+    g.fillStyle='white';
+    if(me){g.beginPath();g.moveTo(a-3,b-4);g.lineTo(a+4,b);g.lineTo(a-3,b+4);g.fill()}
+    else g.fillRect(a+length*.18,b-4,2,8);
+  }
+  g.fillStyle='#e9503926';
+  for(const [x,lane,v] of f.cars)if(v<5)g.fillRect(px(x-5),y+(lane?0:-30),10*scale,30);
+  for(const c of f.cars)car(...c,false);
+  car(f.waiting?-6:f.x,f.lane,f.v,true);
+  g.fillStyle='#1553ea';g.fillRect(0,h-5,w*f.x/1600,5);
+  canvas.previousElementSibling.lastElementChild.textContent=(done?'已抵达':f.waiting?'入口等候':Math.round(f.v*3.6)+' km/h')+'　'+Math.floor(f.x)+' m　·　全程 '+trip.seconds.toFixed(2)+' 秒';
+}
+function paint(){
+  views.forEach((v,i)=>draw(v,pair[i]));
+  $('clock').textContent=new Date((28800+depart+time)*1000).toISOString().slice(11,19);
+  document.querySelector('input').value=time;
+  $('play').textContent=playing?'暂停':time>=duration()?'重播':'播放';
+}
+const duration=()=>Math.max(...pair.map(t=>t.seconds));
+function start(t){
+  depart=t;time=0;
+  if(!cache.has(t))cache.set(t,[false,true].map(on=>modules['yield_trip.cjs'].run(t,on)));
+  pair=cache.get(t);
+  const diff=pair[0].seconds-pair[1].seconds;
+  $('result').textContent=(diff>0?'提前抵达 ':'反而晚到 ')+Math.abs(diff).toFixed(2)+' 秒';
+  $('result').style.color=diff>0?'#08776a':'#c13e32';
+  $('early').classList.toggle('active',t===985);$('late').classList.toggle('active',t===990);
+  document.querySelector('input').max=duration();
+  playing=true;last=performance.now();paint();
+}
+function loop(now){
+  if(playing){
+    time=Math.min(duration(),time+Math.max(0,now-last)*rate/1000);
+    if(time>=duration())playing=false;
+    paint();
+  }
+  last=now;requestAnimationFrame(loop);
+}
+$('early').onclick=()=>start(985);$('late').onclick=()=>start(990);
+$('play').onclick=()=>{if(time>=duration())time=0;playing=!playing;paint()};
+$('reset').onclick=()=>{playing=false;time=0;paint()};
+$('rate').onclick=()=>{rate=rate===16?1:rate*2;$('rate').textContent=rate+'×'};
+document.querySelector('input').oninput=e=>{playing=false;time=+e.target.value;paint()};
+window.onresize=()=>{if(pair)paint()};
+setTimeout(()=>{start(985);requestAnimationFrame(loop)},0);
+</script></html>

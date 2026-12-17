@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>09 · 让路窗口</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5f0;color:#172638;font:15px system-ui;font-variant-numeric:tabular-nums}main{max-width:1210px;margin:auto;padding:3vh 4vw}header,nav,section,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}small{letter-spacing:2px;color:#54716c}h1{font-size:clamp(25px,3vw,40px);margin:7px 0}p{margin:6px 0 14px;color:#536371;line-height:1.6}button{border:none;background:#e3e8e6;color:inherit;font:inherit;padding:10px 15px;border-radius:24px;cursor:pointer}button.active,#play{background:#192e40;color:white}article{background:white;border-radius:18px;overflow:hidden;margin:13px 0}section{padding:12px 20px}canvas{display:block;width:100%;height:clamp(115px,18vh,195px)}strong{font-size:21px}#result{font-size:25px;font-weight:bold}input{flex:1;accent-color:#167e73;min-width:100px}footer{margin:17px 0}details{color:#536371;line-height:1.8}summary{cursor:pointer}b{color:#126d65}
+</style>
+<main><small>09　/　双路微观实验　　1.6 KM</small>
+<header><h1>让路窗口，差五秒会怎样？</h1><div id="result">正在推演两座平行路网…</div></header>
+<p>08:10:00 在 A 路多发一辆车。蓝色的我稍后走 B 路，两次都从同一入口出发。</p>
+<nav><div><button id="early" class="active">08:16:25 出发</button> <button id="late">晚 5 秒</button></div><span>车载跟随　·　前方 →　　<span style="color:#cb4132">● 慢车</span>　<b>● 畅行</b></span></nav>
+<article><section><strong>原车流</strong><span></span></section><canvas></canvas></article>
+<article><section><strong>提前加一辆车</strong><span></span></section><canvas></canvas></article>
+<footer><button id="play">播放</button><button id="reset">回到出发</button><input type="range" min="0" value="0" step=".05" aria-label="行程时间"><strong id="clock"></strong><button id="rate">8×</button></footer>
+<details><summary>为什么 A 路会影响 B 路？</summary>两路共享导航。额外车辆离开后，路况记忆与选路习惯仍影响后续出发的司机。背景为 240 辆往返车，增益 66，实测延误权重 1，滞后 20 秒。B 路在 960 米处由两车道汇入一车道。两幅图共用时钟，独立跟车，抵达后画面冻结。下方细线标记全程进度。红色表示低于 18 km/h，橙色表示 18 至 32.4 km/h。两个出发时刻从仿真实验中选取，只展示个例，尚未证明混沌控制。</details>
+</main>
+<script>
+'use strict';
+const modules={'graph.js':{}};
+const require=path=>modules[path.split('/').at(-1)];
+/* modules */
+const $=id=>document.getElementById(id),cache=new Map();
+let pair,depart,time=0,rate=8,playing=false,last=0;
+const views=[...document.querySelectorAll('canvas')];
+function draw(canvas,trip){
+  const w=canvas.clientWidth,h=canvas.clientHeight,d=devicePixelRatio;
+  if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){
+    canvas.width=w*d;canvas.height=h*d;
+  }
+  const g=canvas.getContext('2d');
+  g.setTransform(d,0,0,d,0,0);
+  const done=time>=trip.seconds;
+  const f=trip.frames[done?trip.frames.length-1:Math.floor(time*20)];
+  const scale=Math.min(5,w/150),px=x=>w*.26+(x-f.x)*scale;
+  const y=h*.48;
+  g.fillStyle='#edf1ee';g.fillRect(0,0,w,h);
+  for(let i=0;i<=1600;i+=20){
+    g.fillStyle='#dfe6e2';
+    g.fillRect(px(i),-4,16*scale,y-36);
+    g.fillRect(px(i),y+41,13*scale,h);
+  }
+  g.fillStyle='#d2dce0';g.fillRect(px(0),y-32,1600*scale,64);
+  g.fillStyle='#f9faf8';g.fillRect(px(960),y,160*scale,32);
+  g.setLineDash([12,10]);g.strokeStyle='white';g.lineWidth=2;g.beginPath();g.moveTo(px(0),y);g.lineTo(px(1600),y);g.stroke();
+  g.fillStyle='#506478';g.font='bold 13px system-ui';
+  for(let i=0;i<=1600;i+=40)g.fillText(i===960?'汇入 ↓':i===1600?'终点':i+' m',px(i),y-39);
+  function car(x,lane,v,me){
+    const a=px(x),b=y+(lane?15:-15),length=4*scale;
+    if(a<-25||a>w+25)return;
+    g.fillStyle=me?'#1553ea':v<5?'#dc483a':v<9?'#ed9e36':'#13968a';
+    g.beginPath();g.roundRect(a-length/2,b-6,length,12,3);g.fill();
+    g.fillStyle='white';
+    if(me){g.beginPath();g.moveTo(a-3,b-4);g.lineTo(a+4,b);g.lineTo(a-3,b+4);g.fill()}
+    else g.fillRect(a+length*.18,b-4,2,8);
+  }
+  g.fillStyle='#e9503926';
+  for(const [x,lane,v] of f.cars)if(v<5)g.fillRect(px(x-5),y+(lane?0:-30),10*scale,30);
+  for(const c of f.cars)car(...c,false);
+  car(f.waiting?-6:f.x,f.lane,f.v,true);
+  g.fillStyle='#1553ea';g.fillRect(0,h-5,w*f.x/1600,5);
+  canvas.previousElementSibling.lastElementChild.textContent=(done?'已抵达':f.waiting?'入口等候':Math.round(f.v*3.6)+' km/h')+'　'+Math.floor(f.x)+' m　·　全程 '+trip.seconds.toFixed(2)+' 秒';
+}
+function paint(){
+  views.forEach((v,i)=>draw(v,pair[i]));
+  $('clock').textContent=new Date((28800+depart+time)*1000).toISOString().slice(11,19);
+  document.querySelector('input').value=time;
+  $('play').textContent=playing?'暂停':time>=duration()?'重播':'播放';
+}
+const duration=()=>Math.max(...pair.map(t=>t.seconds));
+function start(t){
+  depart=t;time=0;
+  if(!cache.has(t))cache.set(t,[false,true].map(on=>modules['yield_trip.cjs'].run(t,on)));
+  pair=cache.get(t);
+  const diff=pair[0].seconds-pair[1].seconds;
+  $('result').textContent=(diff>0?'提前抵达 ':'反而晚到 ')+Math.abs(diff).toFixed(2)+' 秒';
+  $('result').style.color=diff>0?'#08776a':'#c13e32';
+  $('early').classList.toggle('active',t===985);$('late').classList.toggle('active',t===990);
+  document.querySelector('input').max=duration();
+  playing=true;last=performance.now();paint();
+}
+function loop(now){
+  if(playing){
+    time=Math.min(duration(),time+Math.max(0,now-last)*rate/1000);
+    if(time>=duration())playing=false;
+    paint();
+  }
+  last=now;requestAnimationFrame(loop);
+}
+$('early').onclick=()=>start(985);$('late').onclick=()=>start(990);
+$('play').onclick=()=>{if(time>=duration())time=0;playing=!playing;paint()};
+$('reset').onclick=()=>{playing=false;time=0;paint()};
+$('rate').onclick=()=>{rate=rate===16?1:rate*2;$('rate').textContent=rate+'×'};
+document.querySelector('input').oninput=e=>{playing=false;time=+e.target.value;paint()};
+window.onresize=()=>{if(pair)paint()};
+setTimeout(()=>{start(985);requestAnimationFrame(loop)},0);
+</script></html>

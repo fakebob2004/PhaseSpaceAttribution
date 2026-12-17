@@ -374,12 +374,8 @@ if (typeof module !== 'undefined') module.exports = TwoRoute;
 </script>
 <script>
 'use strict';
-(() => {
-  const T = TwoRoute, $ = id => document.getElementById(id), form = $('settings');
-  const fields = form.elements, end = T.ROUNDS;
-  const percent = x => x > 0 && x < .0005 ? '<0.05%' : x < 1 && x > .9995 ? '>99.95%' : (100 * x).toFixed(1) + '%';
-  let cfg, rows, turn, playing = false, progress = 0, first = null, background = null;
-  const fixed = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const RouteCharts = (() => {
+  const T = TwoRoute;
   const colors = {mint: '#64f6d6', gold: '#ffc275', grid: '#223548', sub: '#96acc0'};
 
   function surface(canvas) {
@@ -438,6 +434,19 @@ if (typeof module !== 'undefined') module.exports = TwoRoute;
     }
     return canvas;
   }
+
+  return {colors, surface, segment, point, write, natural};
+})();
+</script>
+<script>
+'use strict';
+(() => {
+  const T = TwoRoute, $ = id => document.getElementById(id), form = $('settings');
+  const fields = form.elements, end = T.ROUNDS;
+  const percent = x => x > 0 && x < .0005 ? '<0.05%' : x < 1 && x > .9995 ? '>99.95%' : (100 * x).toFixed(1) + '%';
+  let cfg, rows, turn, playing = false, progress = 0, first = null, background = null;
+  const fixed = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const {colors, surface, segment, point, write, natural} = RouteCharts;
 
   function drawPhase() {
     const {ctx, w, h, d} = surface($('phase'));

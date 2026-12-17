@@ -11,7 +11,7 @@ h1,h2,p{margin:0}h1{font-size:clamp(24px,4vw,34px);line-height:1.4}h2{font-size:
 p{margin:8px 0}a{color:#0c579c;text-underline-offset:4px}a:focus-visible{outline:3px solid #ed8a36}
 nav{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:22px 0}
 nav a{padding:16px;color:white;background:#114374;text-decoration:none;border-radius:7px;font-size:19px;font-weight:bold}
-nav a:nth-child(2){background:#11685e}nav a:nth-child(3){background:#934719}nav a:nth-child(4){background:#4f4389}nav a:hover{filter:brightness(1.12)}
+nav a:nth-child(2){background:#11685e}nav a:nth-child(3){background:#934719}nav a:nth-child(4){background:#4f4389}nav a:nth-child(5){background:#15515b;grid-column:1/-1}nav a:hover{filter:brightness(1.12)}
 nav span{display:block;font-size:14px;font-weight:400;margin-top:5px}
 ol{padding-left:1.5em;margin:8px 0}li{padding-left:5px;margin:5px 0}
 kbd,code{background:#eaf1f7;padding:2px 5px;border-radius:4px;font:15px/1.5 Consolas,"Microsoft YaHei",monospace;overflow-wrap:anywhere}
@@ -25,12 +25,13 @@ details{margin-top:16px}summary{color:#144e86;cursor:pointer;font-weight:600}
 <main>
 <h1>交通非线性系统实验</h1>
 <p>为什么导航说前面畅通，等大家赶到却堵了？先打开基础版，看看一条过时的路况信息，如何让两条路轮流排起长队。</p>
-<p><strong>运行方法</strong>　把整个压缩包解压到电脑，用 Chrome 或 Edge 打开本页，点击下方任一入口。四版都能离线运行，无需安装 MATLAB、Python 或 Node.js。若聊天软件只能预览，请先保存并解压，再用浏览器打开。</p>
+<p><strong>运行方法</strong>　把整个压缩包解压到电脑，用 Chrome 或 Edge 打开本页，点击下方任一入口。五版都能离线运行，无需安装 MATLAB、Python 或 Node.js。若聊天软件只能预览，请先保存并解压，再用浏览器打开。</p>
 <nav>
 <a href="01_双路径基础版.html">01　双路径基础版 ↗<span>先看两路交替拥堵，试着调节延迟。</span></a>
 <a href="02_双路径多车道版.html">02　多车道版 ↗<span>慢放一次换道，观察前后车间距。</span></a>
 <a href="03_玉古路晚高峰/玉古路南向_课堂仿真.html">03　玉古路晚高峰 ↗<span>对照七组实验，比较主路与支路。</span></a>
 <a href="04_双路混沌控制.html">04　双路混沌控制 ↗<span>看导航推荐与个人行程，试着控制四周期。</span></a>
+<a href="05_通勤窗口.html">05　通勤窗口 ↗<span>指定我什么时候出发，比较提前加一趟车、只等空档和误判三种结果。</span></a>
 </nav>
 <h2>两分钟演示导航振荡</h2>
 <ol>
@@ -53,13 +54,14 @@ details{margin-top:16px}summary{color:#144e86;cursor:pointer;font-weight:600}
 <tr><td>协同分流</td><td>29.1</td><td>4.7</td></tr>
 </tbody></table>
 <p>对比窗口从空路开始，统计口径与主画面不同。多车道版的默认需求、车辆规则和闸口设置也不同，请分版本记录结果。</p>
-<h2>另外三版看什么</h2>
+<h2>另外四版看什么</h2>
 <p><b>02　多车道版</b>　两条路线各有两条同向车道。点击“换道慢放”查看真实发生的仿真动作。黄灯和白色轮廓标记换道，青绿、白、金分别代表谨慎、常规、积极型驾驶员。更改构成后按 R，整批新车就按新比例生成。</p>
 <p><b>03　玉古路晚高峰</b>　用左右方向键切组，按空格播放。建议先比较第 4 组“主路增绿”和第 5 组“信号协调”。打开“数据分析”，同时看南向全程和支路等候。这里 A、B 是两种实验条件。第 6 组的导航改变出发时刻，与双路径的选路实验不同。</p>
 <p><b>04　双路混沌控制</b>　这一页按轮次更新分流。按“首次干预”，反转本轮推荐，看看同一段个人行程之后，改变公共建议会让车流往哪里去。还原推荐再按“跳到出发”，对比同一条路的用时。按“撤控前后”播放，看看四周期能保持多久。</p>
-<p class="note"><b>使用边界</b>　四版均为教学仿真。玉古路案例借用了实际道路名称与部分几何信息，流量、信号和路侧干扰是假设工况。玉古路动画展示种子 1，表格汇总 20 个配对种子。请将结果标为仿真值，不能作为当地交通实测数据。</p>
+<p><b>05　通勤窗口</b>　只关心自己这一趟。点“比较预测”查看出发前能选的方案，再按“看行程对比”对齐两趟车各自的出发时刻。试试“只等空档”和“看反例”。画面里的 +1 表示增加一趟模拟需求。没有真实叫车。</p>
+<p class="note"><b>使用边界</b>　五版均为教学仿真。玉古路案例借用了实际道路名称与部分几何信息，流量、信号和路侧干扰是假设工况。玉古路动画展示种子 1，表格汇总 20 个配对种子。请将结果标为仿真值，不能作为当地交通实测数据。</p>
 <h2>看代码与复算</h2>
-<p>上方四个入口都是完整的单文件 HTML，单独复制也能运行。需要改代码时，进入“源码”下对应目录，编辑后直接打开该目录的 <code>index.html</code>，刷新查看效果。四个文件要放在一起。分文件版与单文件版相互独立，修改一份不会同步到另一份。04 可在仓库根目录运行 <code>node scripts/build_route_control.cjs</code> 更新单文件版。</p>
+<p>上方五个入口都是完整的单文件 HTML，单独复制也能运行。需要改代码时，进入“源码”下对应目录，编辑后直接打开该目录的 <code>index.html</code>，刷新查看效果。请保留源码目录结构，05 复用了 04 的选路模型和绘图。分文件版与单文件版相互独立，修改一份不会同步到另一份。04 和 05 可在仓库根目录运行 <code>node scripts/build_route_control.cjs</code> 更新单文件版。</p>
 <ul>
 <li><code>model.js</code>　车辆运动、选路或信号逻辑、参数与统计。双路径从 <code>Traffic.guidance()</code> 和 <code>step()</code> 看起，玉古路从 <code>Corridor</code> 和 <code>signals()</code> 看起。</li>
 <li><code>app.js</code>　地图绘制、曲线、按钮与播放控制。</li>

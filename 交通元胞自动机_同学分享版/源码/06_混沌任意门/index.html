@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>混沌任意门 · 06</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<canvas id="sky"></canvas><canvas id="live" aria-label="相空间，点击选择目标，滚轮缩放，拖动平移"></canvas>
+<header><div><small>06　/　CHAOS TARGETING</small><h1>混沌任意门</h1></div>
+<nav id="mode"><button data-v="66">混沌任意门　66</button><button data-v="31">有序牢笼　31</button><button data-v="0">三路分流</button></nav>
+<section id="eta"><small>双路预计耗时　/　分钟</small>
+<div>A <i></i><b></b></div><div>B <i></i><b></b></div></section></header>
+<aside><nav id="view"><button data-v="0">zₙ × zₙ₊₁</button><button data-v="1">zₙ × mₙ</button></nav>
+<button id="reset">复位视野</button><button id="full">全屏</button></aside>
+<footer>
+<div id="line"><span id="msg"></span><span id="key">● 原轨迹　 <em>● 微扰轨迹</em>　 <strong>◎ 目标</strong></span></div>
+<div id="dock"><div><small>单次微扰预算</small><nav id="budget"><button data-v="1">±0.1%</button><button data-v="5">±0.5%</button><button data-v="10">±1%</button></nav></div>
+<label><small id="round"></small><input id="time" type="range" min="0" max="14" value="14"></label>
+<button id="play">▶　播放拉伸</button><button id="clear">清除靶点</button></div>
+<details><summary>实验说明</summary>在发光曲线上点选目标，搜索第 1–14 轮的 4,000 条单次微扰轨迹，再局部细化。金环半径 12 像素，误差按当前视野计算。拖动平移，滚轮缩放，空格播放。亮点是离散迭代，连线和过渡仅引导视线。预算按连续份额计算。背景为长期轨迹采样，有限次命中不能证明拓扑可迁性或全覆盖。</details>
+</footer>
+<section hidden id="route-sequence">
+<h3 class="rs-head">三条等价路线 · 初始分流与轮换方向</h3>
+<div class="rs-legend"><span><i class="rs-key" style="--tone:var(--p)"></i>↻ A → B → C</span><span><i class="rs-key" style="--tone:var(--q)"></i>↺ A → C → B</span><span><i class="rs-key" style="--tone:var(--other)"></i>未持续轮换</span></div>
+<div class="rs-main">
+<div class="rs-map">
+<canvas class="cursor-interaction" width="520" height="450" role="img" aria-label="三角形的一个点对应一组起始分流比例。颜色表示末18轮最热门路线的轮换方向。"></canvas>
+<span class="rs-label" style="left:50%;top:-20px;transform:translateX(-50%)">A</span>
+<span class="rs-label" style="right:0;bottom:-20px">B</span>
+<span class="rs-label" style="left:0;bottom:-20px">C</span>
+<span class="rs-pin"></span>
+</div>
+<div class="rs-side">
+<div class="rs-tag">初始分流</div>
+<div class="rs-split tabular-nums" id="rs-ratio"></div>
+<div class="rs-tag">第 235–240 轮 · 各路线份额</div>
+<canvas class="rs-wave" aria-label="每轮三条路线的分流比例，各列总和为百分之百。" role="img"></canvas>
+<div class="rs-seq" aria-live="polite"></div>
+<div class="rs-tag" style="text-align:center">每轮最多人选的路线</div>
+<div class="viz-row" role="group" aria-label="对照初态">
+<button class="btn" type="button" data-split="400">原始分流</button>
+<button class="btn" type="button" data-split="401">千分之一从 B 转 A</button>
+</div>
+</div>
+</div>
+<div class="rs-foot">
+<div class="viz-row" role="group" aria-label="记忆保留比例"><span class="text-small">记忆保留</span><button type="button" class="btn" data-r="45">45%</button><button type="button" class="btn" data-r="50">50%</button><button type="button" class="btn" data-r="65">65%</button></div>
+<span class="text-small text-muted">反应强度 48 · 末 18 轮判色</span>
+</div>
+<p>这张图使用独立的三路线模型。50% 记忆下，千分之一的转移可反转轮换方向。边界是否具有分形性质仍待验证。</p></section>
+<script src="triangle.js"></script>
+<script src="../04_双路混沌控制/model.js"></script>
+<script src="model.js"></script>
+<script src="app.js"></script>
+</body></html>

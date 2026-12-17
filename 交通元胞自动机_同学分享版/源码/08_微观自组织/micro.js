@@ -5,42 +5,62 @@ const Micro=(()=>{
   const graph=typeof module==='undefined'?RoadGraph:require('../07_世界在为我让步/graph.js');
   const topology=typeof module==='undefined'?Flow:require('../07_世界在为我让步/flow.js');
   const dt=.05;
-  function random(key,seed){
-    let n=Math.imul(key,0x9e3779b1)^Math.imul(seed,0x85ebca6b);
-    n=Math.imul(n^(n>>>16),0x7feb352d);
-    n=Math.imul(n^(n>>>15),0x846ca68b);
-    return ((n^(n>>>16))>>>0)/4294967296;
-  }
+  const feedback=typeof module==='undefined'?Feedback:require('./feedback.js');
   function room(lane){
     return lane.cars.at(-1)?.x??Infinity;
   }
-  function vehicle(id,x,v,seed,path=null){
-    const style=random(id,seed);
-    return {id,x,v,desired:.84+.25*style,headway:1.8-.8*style,brake:false,
-      left:180+500*random(id,seed+1),path,index:0,lane:null,exit:null,arrival:null};
+  function vehicle(id,x,v,path=null){
+    return {id,x,v,desired:1,headway:1.4,brake:false,
+      left:440,path,index:0,lane:null,exit:null,arrival:null};
   }
+  const preset={from:364,to:138,start:480,gain:66,demand:1,lead:60,order:{from:216,to:138,lead:41},horizon:55,budget:1};
   class World{
-    constructor({seed=17,demand=1,from=364,to=138,lead=45,order=null}={}){
-      this.seed=seed;this.demand=demand;
+    constructor({start=480,gain=66,demand=1,from=364,to=138,lead=60,order=null,orders=order?[order]:[]}={}){
+      this.demand=demand;this.gain=gain;
       this.net=new topology.Network(graph);
-      this.tick=-Math.round(lead/dt);
-      this.ego=vehicle(-1,0,0,seed,graph.route(from,to));
-      this.ghost=order?vehicle(-2,0,0,seed,graph.route(order.from,order.to)):null;
-      this.orderTick=order?-Math.round(order.lead/dt):null;
+      this.tick=-Math.round(Math.max(lead,...orders.map(o=>o.lead))/dt);
+      this.begin=this.tick;
+      this.ego=vehicle(-1,0,0,graph.route(from,to));
+      this.ghosts=orders.map((o,i)=>({tick:-Math.round(o.lead/dt),car:vehicle(-2-i,0,0,graph.route(o.from,o.to))}));
       this.release=new Int32Array(graph.nodes.length).fill(this.tick);
       this.created=0;this.exited=0;this.queued=0;
       let serial=1;
+      this.forks=[];
+      const outgoing=graph.nodes.map(()=>[]);
       for(const [i,l] of this.net.all.entries()){
         l.key=i;l.free=l.edge.limit/3.6;l.memory=l.free;
-        l.queue=[];l.due=0;
-        // Independent phases prevent simultaneous injections at all entrances.
-        l.source=l.length>75;
-        l.due=this.tick+1+Math.floor(160*random(i,seed));
-        const gap=(22+12*random(i,seed+2))/demand;
-        for(let x=l.length-4-random(i,seed+3)*gap;x>=3;x-=gap){
-          const c=vehicle(serial++,x,Math.min(l.free,gap/2),seed);
+        l.queue=[];l.source=l.length>75;
+        if(!l.index)outgoing[l.from].push(l.group);
+        // Periodic inflow at a fixed wall clock, phased by free traversal time.
+        l.period=Math.round((l.group.length===2?16:21)/demand/dt);
+        const offset=Math.round((l.length/l.free+4*l.index)/dt);
+        const clock=start*1200+this.tick;
+        l.due=this.tick+(offset-clock%l.period+l.period)%l.period;
+        const gap=(10+1.1*l.free)/demand;
+        for(let x=l.length-5-l.index*gap/2;x>=3;x-=gap){
+          const c=vehicle(serial++,x,Math.min(l.free,gap/2));
           c.lane=l;l.cars.push(c);this.created++;
         }
+      }
+      // Each approach excludes U-turns. Only genuine two-way decisions
+      // receive a binary recommendation. Other junctions retain local routing.
+      for(const l of this.net.all){
+        if(l.index)continue;
+        const options=outgoing[l.to].filter(group=>group[0].to!==l.from);
+        if(options.length!==2)continue;
+        const fork=new feedback.Fork(...options);
+        fork.node=l.to;
+        for(const track of l.group)track.fork=fork;
+        this.forks.push(fork);
+      }
+      this.targets=[];
+      for(const [i,e] of this.ego.path.entries()){
+        const fork=this.group(e)[0].fork,next=this.ego.path[i+1];
+        if(!fork||!next)continue;
+        fork.record=true;
+        fork.sign=fork.a===this.group(next)?1:-1;
+        fork.target=this.group(next);
+        this.targets.push(fork);
       }
     }
     get time(){return this.tick*dt}
@@ -50,7 +70,8 @@ const Micro=(()=>{
       let best=-Infinity,exit=null;
       for(const q of choices){
         const utility=q.memory/(1+6*q.cars.length/q.length);
-        const score=(.72+.56*random(c.id,q.key))*utility+Math.min(room(q),24)*.13;
+        const advice=!c.path&&l.fork?(q.group===l.fork.a?l.fork.x:1-l.fork.x):.5;
+        const score=(.45+1.1*advice)*utility+Math.min(room(q),24)*.13;
         if(score>best){best=score;exit=q}
       }
       return exit;
@@ -62,13 +83,14 @@ const Micro=(()=>{
     }
     step(){
       if(this.tick===0)this.enqueue(this.ego);
-      if(this.tick===this.orderTick)this.enqueue(this.ghost);
+      for(const ghost of this.ghosts)if(this.tick===ghost.tick)this.enqueue(ghost.car);
+      if(this.tick%20===0)for(const fork of this.forks)fork.update(this.time,this.gain);
       for(const l of this.net.all){
         if(l.source&&this.tick===l.due){
-          const key=100000+this.net.all.length*(this.tick+1000000)+l.key;
-          l.queue.push(vehicle(key,0,0,this.seed));
+          const key=100000+this.net.all.length*(this.tick-this.begin)+l.key;
+          l.queue.push(vehicle(key,0,0));
           this.created++;this.queued++;
-          l.due+=Math.max(1,Math.round((8+20*random(key,this.seed+5))/this.demand/dt));
+          l.due+=l.period;
         }
         if(l.queue.length&&room(l)>6){
           const c=l.queue.shift();this.queued--;c.lane=l;l.cars.push(c);
@@ -121,6 +143,14 @@ const Micro=(()=>{
       this.tick++;
     }
   }
-  return {World,dt,graph};
+  function firstOccupancyDifference(a,b){
+    for(const lane of a.net.all){
+      if(lane.cars.length!==b.net.all[lane.key].cars.length){
+        return {time:a.time,from:lane.from,to:lane.to};
+      }
+    }
+    return null;
+  }
+  return {World,dt,graph,preset,firstOccupancyDifference};
 })();
 if(typeof module!=='undefined')module.exports=Micro;

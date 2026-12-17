@@ -6,37 +6,44 @@
 <link rel="stylesheet" href="style.css">
 <body>
 <canvas id="map"></canvas>
-<header><div><small>08　/　MONACO　·　逐车实验</small><h1>一辆车，能改变什么？</h1></div>
+<header><div><small>08　/　主模型　·　MONACO</small><h1>一辆车，能改变什么？</h1></div>
 <nav><button id="original">原始车流</button><button id="extra">多一辆车</button></nav>
 <div class="right"><small id="status"></small><b id="clock"></b></div></header>
-<aside><button id="overview">全城</button><button id="follow">车载跟随</button><button id="setup">实验设置 ↗</button></aside>
-<section id="race"><small>同路、同时出发　/　实际进度</small>
+<aside><button id="overview">全城</button><button id="follow">车载跟随</button><button id="probe">微扰验证</button><button id="sense">路口监控</button><button id="setup">实验设置 ↗</button></aside>
+<section id="race"><small id="axis"></small>
+<canvas id="phase08" width="560" height="340"></canvas>
+<p id="stretch"></p><p id="event" hidden></p>
 <div>原始 <span id="time0"></span></div><progress id="bar0" max="1"></progress>
-<div>加车 <span id="time1"></span></div><progress id="bar1" max="1"></progress>
+<div><label id="variant">加车</label> <span id="time1"></span></div><progress id="bar1" max="1"></progress>
 <p id="result"></p></section>
 <a id="credit" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a>
 <footer><div class="summary"><span id="note"></span><span id="speed"></span></div>
 <div class="deck"><button id="movie">▶ 同步演出</button><button id="play">播放</button>
-<select id="pace" aria-label="播放速度"><option value="8">8×</option><option>1</option><option>4</option><option>16</option><option>32</option></select>
-<span id="counts"></span><button id="reset">复位</button></div></footer>
+<select id="pace" aria-label="播放速度"><option value="20">20×</option><option value="1">1×</option><option value="4">4×</option><option value="8">8×</option><option value="32">32×</option></select>
+<button id="prelude">回看投放</button><span id="counts"></span><button id="reset">复位</button></div></footer>
 <dialog id="panel"><form id="settings">
 <h2>同一批司机，两次通勤 <button type="button" id="close">×</button></h2>
-<div class="row"><button type="button" id="better">案例一 · 快了</button><button type="button" id="worse">案例二 · 慢了</button></div>
+<button type="button" id="demo">恢复主模型示例</button>
 <p>通勤起点　　终点　　　出发时刻</p>
 <div class="row"><select id="from" aria-label="起点"></select><select id="to" aria-label="终点"></select><input id="start" type="time" required></div>
-<p>额外车辆起点　　终点　　提前秒数</p>
-<div class="row"><select id="src" aria-label="额外车起点"></select><select id="dst" aria-label="额外车终点"></select><input id="lead" type="number" min="1" required aria-label="提前秒数"></div>
+<p>投放预算 <select id="budget"><option>1</option><option>2</option><option>3</option></select> 辆　反推窗口 <input type="number" id="horizon" min="1" required> 秒</p>
+<p>打车起点　　终点　　　打车时刻　　　提前秒数</p>
+<div id="orders"></div>
 <p>来车强度 <output id="volume"></output><input type="range" id="demand" min="50" max="160" step="5"></p>
-<div class="row">随机种子 <input type="number" required min="1" id="seed"><button id="auto" type="submit">同步重跑</button></div>
-<button type="button" id="scan">逐车试算 4 个提前时刻</button>
-<p id="error"></p>
-<details><summary>车辆如何决定速度？</summary>
-每 0.05 秒更新每辆车的间距、相对速度与制动。背景司机在路口根据下游车辆的近期速度与空隙选路。两条实验轨道共享同一批背景来车。蓝色通勤车和紫色额外车固定路线，遵守相同让行规则。拥堵颜色取自附近车辆，空路按道路限速着色。起点排队算入行程。未抵达时不会推算最终节省时间。摩纳哥历史地图，车道数、需求与路口放行间隔为教学设定。试算时保持同一预热长度和随机种子，比较所填提前秒数及其 1/4、1/2、3/4 时刻，只在原始通勤实测时间内寻找更快结果。两个方向独立跟驰，路口采用互斥通行，未模拟道路中途换道。</details>
+<p>导航反馈强度 <output id="strength"></output><input type="range" id="gain" min="0" max="80"></p>
+<div class="row"><button id="auto" type="submit">应用手动投放</button>
+<button type="button" id="scan">伴随靶向</button></div>
+<p id="error" role="status"></p>
+<details><summary>选路反馈与实验边界</summary>
+每 0.05 秒逐车跟驰，干道每方向双车道，路口分流并互斥放行，未模拟中途换道。入口按时钟周期来车。预热从出发前至少 60 秒开始，覆盖反推窗口与最早订单，提前留出 5 秒。延长窗口可能改变初态，两组始终共用同一初态。空路按限速着色。
+<p>双出口每秒更新一次。x = sigmoid(z)，m′ = 0.5m + 0.5(x − 0.4 + 0.12ΔP)，z′ = z − a m′。ΔP 来自两侧车道的速度损失与排队占用。推荐影响背景车选路，通勤车与订单按固定路线排队。</p>
+<p>固定观测序列，对出发时通勤方向的推荐份额反传雅可比。每个路口保留预计降幅最大的一单，再逐车复核实际抵达。局部模式只按沿途首个双出口的出发时通行速度复核。多单逐次重算，可能不投放。条件切向增长仅描述导航子系统，不证明全城混沌，也不保证全局最优。</p>
+微扰验证固定使用主示例，两边均不投放，只把 M216 的初始 z 增加 10⁻⁸。再次点击返回订单实验。相图底面为推荐对数几率与记忆差，高度为通勤方向出口的实测速度记忆。两条轨道使用同一时钟。摩纳哥历史路网，车道数和需求为教学假设。</details>
 </form></dialog>
 <script type="application/json" id="network"><!-- network.json --></script>
 <script src="../07_世界在为我让步/graph.js"></script>
 <script src="../07_世界在为我让步/flow.js"></script>
 <script src="../07_世界在为我让步/streets.js"></script>
 <script src="../07_世界在为我让步/camera.js"></script>
-<script src="micro.js"></script><script src="app.js"></script>
+<script src="feedback.js"></script><script src="micro.js"></script><script src="targeting.js"></script><script src="phase.js"></script><script src="app.js"></script>
 </body></html>

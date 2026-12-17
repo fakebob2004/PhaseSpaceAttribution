@@ -7,3 +7,17 @@
 header>div{background:#fffffff0;padding:6px 12px;border-radius:12px}
 aside{top:14%}
 @media(max-width:800px){#race{bottom:27%;width:166px;padding:8px}#race div,#race p,#counts{font-size:10px}#counts{order:5;flex-basis:100%}aside{top:110px}#race small{font-size:9px}}
+#race{top:14%;bottom:auto;width:clamp(230px,23vw,318px);padding:14px}
+#phase08{width:100%;display:block;margin-top:8px}
+#stretch{font:12px system-ui;color:#31536a;margin:4px 0}
+#race div{margin-top:6px}
+#horizon{width:95px}
+#orders input,#orders select{padding:8px 3px;min-width:0}
+#orders input[type=number]{width:68px}
+#scan{background:#007967;color:white}
+#note{overflow-wrap:anywhere;max-width:78%}
+@media(max-width:800px){#race{top:164px;width:36vw;min-width:144px;padding:8px}#race #stretch{font-size:9px}#counts{display:none}#race div{margin-top:3px}#orders .row{gap:4px}dialog{padding:12px}#note{font-size:10px}aside button,.deck button{padding:7px 5px}}
+@media(max-height:600px){#race{top:24%;width:170px;padding:6px}#phase08{max-height:110px}#stretch,#counts{display:none}}
+@media(max-width:480px){aside{gap:1px}aside button{padding:7px 4px;font-size:10px}#race small{letter-spacing:0}#note{max-width:72%}}
+
+#event{font-weight:600;color:#56349a;line-height:1.35;margin:5px 0}

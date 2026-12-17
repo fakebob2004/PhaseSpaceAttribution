@@ -4,14 +4,14 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f5f0;color:#172638;font:15px system-ui;font-variant-numeric:tabular-nums}main{max-width:1210px;margin:auto;padding:3vh 4vw}header,nav,section,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}small{letter-spacing:2px;color:#54716c}h1{font-size:clamp(25px,3vw,40px);margin:7px 0}p{margin:6px 0 14px;color:#536371;line-height:1.6}button{border:none;background:#e3e8e6;color:inherit;font:inherit;padding:10px 15px;border-radius:24px;cursor:pointer}button.active,#play{background:#192e40;color:white}article{background:white;border-radius:18px;overflow:hidden;margin:13px 0}section{padding:12px 20px}canvas{display:block;width:100%;height:clamp(115px,18vh,195px)}strong{font-size:21px}#result{font-size:25px;font-weight:bold}input{flex:1;accent-color:#167e73;min-width:100px}footer{margin:17px 0}details{color:#536371;line-height:1.8}summary{cursor:pointer}b{color:#126d65}
 </style>
-<main><small>09　/　双路微观实验　　1.6 KM</small>
+<main><small>09　/　双路微观实验 · 480 米汇入口　　1.6 KM</small>
 <header><h1>让路窗口 · 一辆车能省多久？</h1><div id="result">正在推演两座平行路网…</div></header>
 <p><b id="order">正在计算投放时刻。</b>蓝色的我稍后走 B 路，两次都从同一入口出发。</p>
-<nav><div><button id="early" class="active">08:16:25 出发</button> <button id="late">晚 5 秒</button> <input id="when" type="time" step="1" min="08:08:00" max="08:59:59" value="08:16:25" aria-label="出发时刻"> <button id="solve">反推投放</button></div><span>车载跟随　·　前方 →　　<span style="color:#cb4132">● 慢车</span>　<b>● 畅行</b></span></nav>
+<nav><div><button id="early" class="active">08:17:20 出发</button> <button id="late">晚 5 秒</button> <input id="when" type="time" step="1" min="08:08:00" max="08:59:59" value="08:17:20" aria-label="出发时刻"> <button id="solve">反推投放</button></div><span><b id="gap"></b>　前方 →　　<span style="color:#cb4132">● 慢车</span>　<b>● 畅行</b></span></nav>
 <article><section><strong>原车流</strong><span></span></section><canvas></canvas></article>
 <article><section><strong id="label">提前加一辆车</strong><span></span></section><canvas></canvas></article>
 <footer><button id="play">播放</button><button id="reset">回到出发</button><input type="range" min="0" value="0" step=".05" aria-label="行程时间"><strong id="clock"></strong><button id="rate">8×</button></footer>
-<details><summary>为什么 A 路会影响 B 路？</summary>两路共享导航。额外车辆离开后，路况记忆与选路习惯仍影响后续出发的司机。背景为 320 辆往返车，增益 66，实测延误权重 1，滞后 20 秒。B 路在 960 米处由两车道汇入一车道。两幅图共用时钟，独立跟车，抵达后画面冻结。下方细线标记全程进度。红色表示低于 18 km/h，橙色表示 18 至 32.4 km/h。控制器以出发前约一分钟提高 A 路份额为目标，沿导航映射反向计算延误灵敏度，假设投放 21 秒后影响广播。选取最多 10 个间隔至少 30 秒的时刻逐车复跑，只接受额外车辆已离场且通勤更快的方案。反推时固定路况输入，未对离散跟驰与选路求导。使用混沌靶向思路，尚未证明全系统混沌。</details>
+<details><summary>为什么 A 路会影响 B 路？</summary>两路共享导航。额外车辆离开后，路况记忆与选路习惯仍影响后续出发的司机。背景为 260 辆往返车，增益 66，实测延误权重 1，滞后 20 秒。B 路在 480 米处由两车道汇入一车道。两幅图共用时钟，独立跟车，抵达后画面冻结。下方全程图中黑线是汇入口，蓝点是我，红色标记慢车所在位置。红色表示低于 18 km/h，橙色表示 18 至 32.4 km/h。控制器以出发前约一分钟提高 A 路份额为目标，沿导航映射反向计算延误灵敏度，假设投放 21 秒后影响广播。选取最多 10 个间隔至少 30 秒的时刻逐车复跑，只接受额外车辆已离场且通勤更快的方案。反推时固定路况输入，未对离散跟驰与选路求导。使用混沌靶向思路，尚未证明全系统混沌。</details>
 </main>
 <script>
 'use strict';
@@ -39,10 +39,10 @@ function draw(canvas,trip){
     g.fillRect(px(i),y+41,13*scale,h);
   }
   g.fillStyle='#d2dce0';g.fillRect(px(0),y-32,1600*scale,64);
-  g.fillStyle='#f9faf8';g.fillRect(px(960),y,160*scale,32);
+  g.fillStyle='#f9faf8';g.fillRect(px(480),y,160*scale,32);
   g.setLineDash([12,10]);g.strokeStyle='white';g.lineWidth=2;g.beginPath();g.moveTo(px(0),y);g.lineTo(px(1600),y);g.stroke();
   g.fillStyle='#506478';g.font='bold 13px system-ui';
-  for(let i=0;i<=1600;i+=40)g.fillText(i===960?'汇入 ↓':i===1600?'终点':i+' m',px(i),y-39);
+  for(let i=0;i<=1600;i+=40)g.fillText(i===480?'汇入 ↓':i===1600?'终点':i+' m',px(i),y-39);
   function car(x,lane,v,me){
     const a=px(x),b=y+(lane?15:-15),length=4*scale;
     if(a<-25||a>w+25)return;
@@ -56,11 +56,20 @@ function draw(canvas,trip){
   for(const [x,lane,v] of f.cars)if(v<5)g.fillRect(px(x-5),y+(lane?0:-30),10*scale,30);
   for(const c of f.cars)car(...c,false);
   car(f.waiting?-6:f.x,f.lane,f.v,true);
-  g.fillStyle='#1553ea';g.fillRect(0,h-5,w*f.x/1600,5);
+  const pos=x=>8+(w-16)*x/1600;
+  g.fillStyle='#cddbdc';g.fillRect(8,h-15,w-16,8);
+  g.fillStyle='#db4737';
+  for(const [x,,v] of f.cars)if(v<5)g.fillRect(pos(x)-2,h-15,5,8);
+  g.fillStyle='#172638';g.fillRect(pos(480),h-21,2,20);
+  g.fillStyle='#1553ea';g.beginPath();g.arc(pos(f.x),h-11,7,0,2*Math.PI);g.fill();
+  g.strokeStyle='white';g.setLineDash([]);g.stroke();
   canvas.previousElementSibling.lastElementChild.textContent=(done?'已抵达':f.waiting?'入口等候':Math.round(f.v*3.6)+' km/h')+'　'+Math.floor(f.x)+' m　·　全程 '+trip.seconds.toFixed(2)+' 秒　·　低速 '+trip.slow.toFixed(1)+' 秒';
+  return f.x;
 }
 function paint(){
-  views.forEach((v,i)=>draw(v,pair[i]));
+  const [base,controlled]=views.map((v,i)=>draw(v,pair[i]));
+  const gap=Math.round(controlled-base);
+  $('gap').textContent=gap===0?'同一位置':(gap>0?'加车后领先 ':'加车后落后 ')+Math.abs(gap)+' 米';
   $('clock').textContent=new Date((28800+depart+time)*1000).toISOString().slice(11,19);
   document.querySelector('footer input').value=time;
   $('play').textContent=playing?'暂停':time>=duration()?'重播':'播放';
@@ -82,7 +91,7 @@ function start(t){
   const diff=pair[0].seconds-pair[1].seconds;
   $('result').textContent=diff===0?'耗时相同':(diff>0?'提前抵达 ':'反而晚到 ')+Math.abs(diff).toFixed(2)+' 秒';
   $('result').style.color=diff>0?'#08776a':'#c13e32';
-  $('early').classList.toggle('active',t===985);$('late').classList.toggle('active',t===990);
+  $('early').classList.toggle('active',t===1040);$('late').classList.toggle('active',t===1045);
   document.querySelector('footer input').max=duration();
   playing=true;last=performance.now();paint();
 }
@@ -113,11 +122,11 @@ $('solve').onclick=async()=>{
   }catch(error){$('result').textContent=error.message}
   finally{controls.forEach(e=>e.disabled=false)}
 };
-$('early').onclick=()=>start(985);$('late').onclick=()=>start(990);
+$('early').onclick=()=>start(1040);$('late').onclick=()=>start(1045);
 $('play').onclick=()=>{if(time>=duration())time=0;playing=!playing;paint()};
 $('reset').onclick=()=>{playing=false;time=0;paint()};
 $('rate').onclick=()=>{rate=rate===16?1:rate*2;$('rate').textContent=rate+'×'};
 document.querySelector('footer input').oninput=e=>{playing=false;time=+e.target.value;paint()};
 window.onresize=()=>{if(pair)paint()};
-setTimeout(()=>{start(985);requestAnimationFrame(loop)},0);
+setTimeout(()=>{start(1040);requestAnimationFrame(loop)},0);
 </script></html>

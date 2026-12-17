@@ -12,7 +12,7 @@ const js=sources.map(file=>{
   return `modules['${name}']=(()=>{const module={};\n${read(file)}\nreturn module.exports})();`;
 }).join('\n');
 const {target}=require('./yield_trip.cjs');
-const plans=[985,990].map(t=>target(t));
+const plans=[1040,1045].map(t=>target(t));
 const html=read(__dirname+'/yield_trip.html').replace('/* modules */',()=>js).replace('/* plans */',JSON.stringify(plans));
 const file=root+'09_让路窗口.html';
 if(process.argv.includes('--check')){

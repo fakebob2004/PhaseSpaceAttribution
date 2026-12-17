@@ -3,7 +3,7 @@
 // Interior nodes only resolve spatial speed and queues. Trips begin and end
 // at the two terminals. Both roads carry independent traffic in each direction.
 const Fleet=require('../交通元胞自动机_同学分享版/源码/08_微观自组织/fleet.js');
-function parallelNetwork(merge){
+function parallelNetwork(merge,bSection){
   const terminals=[0,1],nodes=[{id:0,x:0,y:0},{id:1,x:1400,y:0}],edges=[];
   for(const [line,km] of [1.4,1.6].entries()){
     let u=0;
@@ -11,7 +11,7 @@ function parallelNetwork(merge){
       const v=i===10?1:nodes.length;
       if(v!==1)nodes.push({id:v,x:140*i,y:line?Math.sqrt(800**2-700**2)*Math.min(i,10-i)/5:0});
       // A short lower-speed urban section in each corridor, fixed all day.
-      const limit=i===(line?7:4)?30:60;
+      const limit=i===(line?bSection:4)?30:60;
       edges.push({id:edges.length,u,v,length:km/10,kind:merge&&limit>30?'primary':'residential',one:false,line,limit});
       u=v;
     }
@@ -71,8 +71,8 @@ class HabitFleet extends Fleet{
     }
   }
 }
-function twoRoads({habit=false,...options}={},merge=false){
+function twoRoads({habit=false,bSection=7,...options}={},merge=false){
   const World=habit?HabitFleet:Fleet;
-  return new World({cars:160,...options,network:parallelNetwork(merge)});
+  return new World({cars:160,...options,network:parallelNetwork(merge,bSection)});
 }
 module.exports={twoRoads};

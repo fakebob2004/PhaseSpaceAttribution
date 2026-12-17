@@ -2,8 +2,8 @@
 const {twoRoads}=require('./two_roads.cjs');
 const {vehicle}=require('../交通元胞自动机_同学分享版/源码/08_微观自组织/micro.js');
 
-function create(cars,gain,coupling=1){
-  return twoRoads({habit:true,z0:-2,cars,gain,coupling,delay:20},true);
+function create(cars,gain,bSection){
+  return twoRoads({habit:true,z0:-2,cars,gain,bSection,delay:20},true);
 }
 function inject(w,id,line){
   const lane=w.outgoing[0].find(l=>l.edge.line===line);
@@ -18,8 +18,8 @@ function inject(w,id,line){
 // The extra vehicle and the commuter make one trip each. Like ordinary
 // drivers, they wait for entry space and compete at the lane drop.
 const feedback=require('../交通元胞自动机_同学分享版/源码/08_微观自组织/feedback.js');
-function run(depart,extra,{cars=240,release=600,recordFrames=true}={}){
-  const w=create(cars,66);
+function run(depart,extra,{cars=240,bSection=7,release=600,recordFrames=true}={}){
+  const w=create(cars,66,bSection);
   const tape=[];
   const targetTick=Math.floor((depart-60)/5)*100;
   let z;
@@ -57,9 +57,9 @@ function run(depart,extra,{cars=240,release=600,recordFrames=true}={}){
 // Conditional adjoint of the habit map. A car on A can increase the
 // reported A-B delay at the next delayed broadcast. Target a larger
 // share on A one minute before the commuter joins B.
-function* search(depart,cars=320){
+function* search(depart,cars=260,bSection=4){
   if(!Number.isInteger(depart)||depart<480)throw RangeError('出发需在 08:08:00 之后或当时');
-  const cfg={cars,recordFrames:false};
+  const cfg={cars,bSection,recordFrames:false};
   const base=run(depart,false,cfg);
   const candidates=feedback.reverse({tape:base.tape,z:base.z},66)
     .filter(r=>r.value>0&&r.time>=320&&r.time<=depart-160)
@@ -77,10 +77,10 @@ function* search(depart,cars=320){
     yield trials.length;
     if(trials.length===10)break;
   }
-  return {depart,cars,release,baseline:base.seconds,seconds:best.seconds,slow:best.slow,trials};
+  return {depart,cars,bSection,release,baseline:base.seconds,seconds:best.seconds,slow:best.slow,trials};
 }
-function target(depart,cars){
-  const steps=search(depart,cars);
+function target(depart,cars,bSection){
+  const steps=search(depart,cars,bSection);
   let step;
   do{step=steps.next()}while(!step.done);
   return step.value;

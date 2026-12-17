@@ -11,7 +11,9 @@ const js=sources.map(file=>{
   const name=file.split('/').at(-1);
   return `modules['${name}']=(()=>{const module={};\n${read(file)}\nreturn module.exports})();`;
 }).join('\n');
-const html=read(__dirname+'/yield_trip.html').replace('/* modules */',()=>js);
+const {target}=require('./yield_trip.cjs');
+const plans=[985,990].map(t=>target(t));
+const html=read(__dirname+'/yield_trip.html').replace('/* modules */',()=>js).replace('/* plans */',JSON.stringify(plans));
 const file=root+'09_让路窗口.html';
 if(process.argv.includes('--check')){
   if(read(file)!==html)throw Error('请刷新让路窗口');

@@ -17,3 +17,17 @@ test('same B commute, one earlier A departure, opposite effects five seconds apa
     }
   }
 });
+
+test('conditional targeting validates one early A trip in the heavier fleet',()=>{
+  const {target}=require('../scripts/yield_trip.cjs');
+  const plan=target(985);
+  assert.equal(plan.cars,320);
+  assert.equal(plan.trials.length,10);
+  assert.ok(plan.trials.every(t=>Number.isFinite(t.score)));
+  assert.ok(plan.baseline>214);
+  const trip=run(985,true,plan);
+  assert.ok(trip.ghostArrival<985);
+  assert.equal(trip.seconds,plan.seconds);
+  assert.ok(plan.baseline-trip.seconds>50);
+  assert.equal(plan.seconds,Math.min(...plan.trials.filter(t=>t.arrival<985).map(t=>t.seconds)));
+});

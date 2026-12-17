@@ -5,13 +5,13 @@
 *{box-sizing:border-box}body{margin:0;background:#f5f5f0;color:#172638;font:15px system-ui;font-variant-numeric:tabular-nums}main{max-width:1210px;margin:auto;padding:3vh 4vw}header,nav,section,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}small{letter-spacing:2px;color:#54716c}h1{font-size:clamp(25px,3vw,40px);margin:7px 0}p{margin:6px 0 14px;color:#536371;line-height:1.6}button{border:none;background:#e3e8e6;color:inherit;font:inherit;padding:10px 15px;border-radius:24px;cursor:pointer}button.active,#play{background:#192e40;color:white}article{background:white;border-radius:18px;overflow:hidden;margin:13px 0}section{padding:12px 20px}canvas{display:block;width:100%;height:clamp(115px,18vh,195px)}strong{font-size:21px}#result{font-size:25px;font-weight:bold}input{flex:1;accent-color:#167e73;min-width:100px}footer{margin:17px 0}details{color:#536371;line-height:1.8}summary{cursor:pointer}b{color:#126d65}
 </style>
 <main><small>09　/　双路微观实验　　1.6 KM</small>
-<header><h1>让路窗口，差五秒会怎样？</h1><div id="result">正在推演两座平行路网…</div></header>
-<p>08:10:00 在 A 路多发一辆车。蓝色的我稍后走 B 路，两次都从同一入口出发。</p>
-<nav><div><button id="early" class="active">08:16:25 出发</button> <button id="late">晚 5 秒</button></div><span>车载跟随　·　前方 →　　<span style="color:#cb4132">● 慢车</span>　<b>● 畅行</b></span></nav>
+<header><h1>让路窗口 · 一辆车能省多久？</h1><div id="result">正在推演两座平行路网…</div></header>
+<p><b id="order">正在计算投放时刻。</b>蓝色的我稍后走 B 路，两次都从同一入口出发。</p>
+<nav><div><button id="early" class="active">08:16:25 出发</button> <button id="late">晚 5 秒</button> <input id="when" type="time" step="1" min="08:08:00" max="08:59:59" value="08:16:25" aria-label="出发时刻"> <button id="solve">反推投放</button></div><span>车载跟随　·　前方 →　　<span style="color:#cb4132">● 慢车</span>　<b>● 畅行</b></span></nav>
 <article><section><strong>原车流</strong><span></span></section><canvas></canvas></article>
-<article><section><strong>提前加一辆车</strong><span></span></section><canvas></canvas></article>
+<article><section><strong id="label">提前加一辆车</strong><span></span></section><canvas></canvas></article>
 <footer><button id="play">播放</button><button id="reset">回到出发</button><input type="range" min="0" value="0" step=".05" aria-label="行程时间"><strong id="clock"></strong><button id="rate">8×</button></footer>
-<details><summary>为什么 A 路会影响 B 路？</summary>两路共享导航。额外车辆离开后，路况记忆与选路习惯仍影响后续出发的司机。背景为 240 辆往返车，增益 66，实测延误权重 1，滞后 20 秒。B 路在 960 米处由两车道汇入一车道。两幅图共用时钟，独立跟车，抵达后画面冻结。下方细线标记全程进度。红色表示低于 18 km/h，橙色表示 18 至 32.4 km/h。两个出发时刻从仿真实验中选取，只展示个例，尚未证明混沌控制。</details>
+<details><summary>为什么 A 路会影响 B 路？</summary>两路共享导航。额外车辆离开后，路况记忆与选路习惯仍影响后续出发的司机。背景为 320 辆往返车，增益 66，实测延误权重 1，滞后 20 秒。B 路在 960 米处由两车道汇入一车道。两幅图共用时钟，独立跟车，抵达后画面冻结。下方细线标记全程进度。红色表示低于 18 km/h，橙色表示 18 至 32.4 km/h。控制器以出发前约一分钟提高 A 路份额为目标，沿导航映射反向计算延误灵敏度，假设投放 21 秒后影响广播。选取最多 10 个间隔至少 30 秒的时刻逐车复跑，只接受额外车辆已离场且通勤更快的方案。反推时固定路况输入，未对离散跟驰与选路求导。使用混沌靶向思路，尚未证明全系统混沌。</details>
 </main>
 <script>
 'use strict';
@@ -735,8 +735,12 @@ function inject(w,id,line){
 
 // The extra vehicle and the commuter make one trip each. Like ordinary
 // drivers, they wait for entry space and compete at the lane drop.
-function run(depart,extra){
-  const w=create(240,66);
+const feedback=require('../交通元胞自动机_同学分享版/源码/08_微观自组织/feedback.js');
+function run(depart,extra,{cars=240,release=600,recordFrames=true}={}){
+  const w=create(cars,66);
+  const tape=[];
+  const targetTick=Math.floor((depart-60)/5)*100;
+  let z;
   const lanes=w.net.all.filter(l=>!l.back&&l.edge.line===1);
   const frames=[];
   function record(ego){
@@ -749,19 +753,57 @@ function run(depart,extra){
   }
   let ego,ghost,slow=0;
   while(!ego?.arrival){
-    if(w.time===600&&extra)ghost=inject(w,-2,0);
+    if(w.time===release&&extra)ghost=inject(w,-2,0);
     if(w.time===depart)ego=inject(w,-1,1);
     if(ego){
       if(ego.v<5)slow++;
-      record(ego);
+      if(recordFrames)record(ego);
+    }
+    if(w.tick%100===0&&w.time>0&&w.tick<=targetTick){
+      const {x}=w.guides[0];
+      tape.push({time:w.time,slope:x*(1-x)});
     }
     w.step();
+    if(w.tick===targetTick+1)z=w.guides[0].z;
     if(w.time>depart+900)throw Error('未在演示时段抵达');
   }
-  record(ego);
-  return {frames,seconds:w.time-depart,slow:slow/20,ghostArrival:ghost?.arrival};
+  if(recordFrames)record(ego);
+  return {frames,tape,z,seconds:w.time-depart,slow:slow/20,ghostArrival:ghost?.arrival};
 }
-module.exports={run};
+
+
+// Conditional adjoint of the habit map. A car on A can increase the
+// reported A-B delay at the next delayed broadcast. Target a larger
+// share on A one minute before the commuter joins B.
+function* search(depart,cars=320){
+  if(!Number.isInteger(depart)||depart<480)throw RangeError('出发需在 08:08:00 之后或当时');
+  const cfg={cars,recordFrames:false};
+  const base=run(depart,false,cfg);
+  const candidates=feedback.reverse({tape:base.tape,z:base.z},66)
+    .filter(r=>r.value>0&&r.time>=320&&r.time<=depart-160)
+    .map(r=>({release:r.time-21,score:Math.log(r.value)+r.scale}))
+    .sort((a,b)=>b.score-a.score);
+  const trials=[];
+  let best=base,release=null;
+  for(const c of candidates){
+    if(trials.some(t=>Math.abs(t.release-c.release)<30))continue;
+    const trip=run(depart,true,{...cfg,release:c.release});
+    trials.push({...c,seconds:trip.seconds,arrival:trip.ghostArrival});
+    if(trip.ghostArrival<depart&&trip.seconds<best.seconds){
+      release=c.release;best=trip;
+    }
+    yield trials.length;
+    if(trials.length===10)break;
+  }
+  return {depart,cars,release,baseline:base.seconds,seconds:best.seconds,slow:best.slow,trials};
+}
+function target(depart,cars){
+  const steps=search(depart,cars);
+  let step;
+  do{step=steps.next()}while(!step.done);
+  return step.value;
+}
+module.exports={run,target,search};
 
 return module.exports})();
 const $=id=>document.getElementById(id),cache=new Map();
@@ -803,24 +845,33 @@ function draw(canvas,trip){
   for(const c of f.cars)car(...c,false);
   car(f.waiting?-6:f.x,f.lane,f.v,true);
   g.fillStyle='#1553ea';g.fillRect(0,h-5,w*f.x/1600,5);
-  canvas.previousElementSibling.lastElementChild.textContent=(done?'已抵达':f.waiting?'入口等候':Math.round(f.v*3.6)+' km/h')+'　'+Math.floor(f.x)+' m　·　全程 '+trip.seconds.toFixed(2)+' 秒';
+  canvas.previousElementSibling.lastElementChild.textContent=(done?'已抵达':f.waiting?'入口等候':Math.round(f.v*3.6)+' km/h')+'　'+Math.floor(f.x)+' m　·　全程 '+trip.seconds.toFixed(2)+' 秒　·　低速 '+trip.slow.toFixed(1)+' 秒';
 }
 function paint(){
   views.forEach((v,i)=>draw(v,pair[i]));
   $('clock').textContent=new Date((28800+depart+time)*1000).toISOString().slice(11,19);
-  document.querySelector('input').value=time;
+  document.querySelector('footer input').value=time;
   $('play').textContent=playing?'暂停':time>=duration()?'重播':'播放';
 }
 const duration=()=>Math.max(...pair.map(t=>t.seconds));
+const plans=new Map([[{"depart":985,"cars":320,"release":349,"baseline":270.75,"seconds":216.5,"slow":100,"trials":[{"release":309,"score":23.640321834906295,"seconds":218.75,"arrival":436.75},{"release":349,"score":17.86284102981144,"seconds":216.5,"arrival":467.95000000000005},{"release":389,"score":14.67111761502581,"seconds":225.4000000000001,"arrival":523.8000000000001},{"release":549,"score":12.531179500332723,"seconds":216.54999999999995,"arrival":719.95},{"release":584,"score":11.624944389987746,"seconds":222.1500000000001,"arrival":769},{"release":419,"score":11.051784817578696,"seconds":225.75,"arrival":562.0500000000001},{"release":454,"score":10.23594662963555,"seconds":250.60000000000014,"arrival":610.9},{"release":509,"score":10.13489280657367,"seconds":218.45000000000005,"arrival":678.25},{"release":654,"score":8.344549024664648,"seconds":238.54999999999995,"arrival":846.9000000000001},{"release":614,"score":7.063989695804906,"seconds":227.79999999999995,"arrival":771.75}]},{"depart":990,"cars":320,"release":614,"baseline":264.25,"seconds":217.75,"slow":95.4,"trials":[{"release":309,"score":35.126223450607036,"seconds":237.04999999999995,"arrival":436.75},{"release":349,"score":29.348742645512186,"seconds":221.20000000000005,"arrival":467.95000000000005},{"release":389,"score":26.157019230726554,"seconds":233.10000000000014,"arrival":523.8000000000001},{"release":549,"score":24.017081116033456,"seconds":225.35000000000014,"arrival":719.95},{"release":584,"score":23.11084600568848,"seconds":223.70000000000005,"arrival":769},{"release":419,"score":22.53768643327944,"seconds":220.75,"arrival":562.0500000000001},{"release":454,"score":21.721848245336293,"seconds":245.60000000000014,"arrival":610.9},{"release":509,"score":21.620794422274404,"seconds":245.25,"arrival":678.25},{"release":654,"score":19.830450640365378,"seconds":237.79999999999995,"arrival":846.9000000000001},{"release":614,"score":18.54989131150564,"seconds":217.75,"arrival":771.75}]}]].flat().map(p=>[p.depart,p]));
+const stamp=t=>new Date((28800+t)*1000).toISOString().slice(11,19);
 function start(t){
+  const plan=plans.get(t);
+  $('when').value=stamp(t);
+  $('order').textContent=plan.release===null?'没有找到更快方案，保持原车流。':stamp(plan.release)+' 在 A 路多发一辆车。';
+  $('label').textContent=plan.release===null?'保持原车流':'提前加一辆车';
   depart=t;time=0;
-  if(!cache.has(t))cache.set(t,[false,true].map(on=>modules['yield_trip.cjs'].run(t,on)));
+  if(!cache.has(t)){
+    if(cache.size>=2)cache.delete(cache.keys().next().value);
+    cache.set(t,[false,true].map(on=>modules['yield_trip.cjs'].run(t,on&&plan.release!==null,plan)));
+  }
   pair=cache.get(t);
   const diff=pair[0].seconds-pair[1].seconds;
-  $('result').textContent=(diff>0?'提前抵达 ':'反而晚到 ')+Math.abs(diff).toFixed(2)+' 秒';
+  $('result').textContent=diff===0?'耗时相同':(diff>0?'提前抵达 ':'反而晚到 ')+Math.abs(diff).toFixed(2)+' 秒';
   $('result').style.color=diff>0?'#08776a':'#c13e32';
   $('early').classList.toggle('active',t===985);$('late').classList.toggle('active',t===990);
-  document.querySelector('input').max=duration();
+  document.querySelector('footer input').max=duration();
   playing=true;last=performance.now();paint();
 }
 function loop(now){
@@ -831,11 +882,30 @@ function loop(now){
   }
   last=now;requestAnimationFrame(loop);
 }
+$('solve').onclick=async()=>{
+  const input=$('when');
+  if(!input.value||!input.reportValidity())return;
+  const t=input.valueAsNumber/1000-28800;
+  playing=false;
+  const controls=document.querySelectorAll('button,input');
+  controls.forEach(e=>e.disabled=true);
+  try{
+    const steps=modules['yield_trip.cjs'].search(t);
+    let step;
+    do{
+      $('result').textContent='逐车验证 · '+(step?.value??0)+' 组';
+      await new Promise(resolve=>setTimeout(resolve,30));
+      step=steps.next();
+    }while(!step.done);
+    plans.set(t,step.value);cache.delete(t);start(t);
+  }catch(error){$('result').textContent=error.message}
+  finally{controls.forEach(e=>e.disabled=false)}
+};
 $('early').onclick=()=>start(985);$('late').onclick=()=>start(990);
 $('play').onclick=()=>{if(time>=duration())time=0;playing=!playing;paint()};
 $('reset').onclick=()=>{playing=false;time=0;paint()};
 $('rate').onclick=()=>{rate=rate===16?1:rate*2;$('rate').textContent=rate+'×'};
-document.querySelector('input').oninput=e=>{playing=false;time=+e.target.value;paint()};
+document.querySelector('footer input').oninput=e=>{playing=false;time=+e.target.value;paint()};
 window.onresize=()=>{if(pair)paint()};
 setTimeout(()=>{start(985);requestAnimationFrame(loop)},0);
 </script></html>

@@ -90,3 +90,61 @@ test('早期没有观测就不加车，末尾窗口不越界，平局不加车',
   for (const cfg of [{departure:0},{lead:13},{target:'X'},{demand:0},{mode:'control'}])
     assert.throws(()=>W.run(cfg),RangeError);
 });
+
+test('两个时刻独立锁定。即使打车更慢也按手动安排执行', () => {
+  const fixed = {mode:'manual', departure:360, taxi:356, target:'A', taxiRoute:'B'};
+  const early = W.run(fixed), late = W.run({...fixed,taxi:358}), wait = W.run({...fixed,departure:361});
+  for (const [e,when,t,saved] of [[early,356,360,23],[late,358,360,-2],[wait,356,361,0]]) {
+    assert.equal(e.at.t,t);
+    assert.equal(e.at.route,'A');
+    assert.deepEqual(e.rows.filter(r=>r.extra).map(r=>[r.t,r.extra]),[[when,'B']]);
+    assert.equal(e.saved,saved);
+  }
+  const optional = W.run({...fixed,taxi:358,mode:'once'});
+  assert.equal(optional.decision.chosen.extra,null);
+  assert.equal(optional.at.duration,late.at.baseline);
+});
+
+test('两个时间范围可以重叠，穷举时打车必须早于实际出发', () => {
+  const cfg = {mode:'manual',taxi:359,taxiFlex:4,departure:360,flex:2,target:'auto',taxiRoute:'auto'};
+  const {decision} = W.run(cfg);
+  const active = decision.candidates.filter(c=>c.when!==null);
+  assert.equal(active.length,(1+2+3)*2*2);
+  assert.deepEqual([...new Set(active.map(c=>[c.when,c.t].join('/')))],
+    ['359/360','359/361','359/362','360/361','360/362','361/362']);
+  assert.equal(decision.chosen.seconds,Math.min(...active.map(c=>c.seconds)));
+  const narrowed=W.run({...cfg,taxi:361,taxiFlex:0});
+  assert.equal(narrowed.at.t,362);
+  assert.equal(narrowed.decision.chosen.when,361);
+  assert.throws(()=>W.run({...cfg,taxi:362}),/打车必须/);
+  assert.equal(W.run({...cfg,mode:'once',taxi:362}).decision.chosen.extra,null);
+});
+
+test('打车早于原规划轮就提前锁定，之后的个人行程不参与决策', () => {
+  const {cfg,rows,decision}=W.run({mode:'manual',taxi:349,taxiFlex:3,departure:360,lead:1});
+  assert.equal(decision.start,349);
+  const observer=new T.Observer({source:cfg.source,precision:cfg.precision});
+  let estimate;
+  for (const row of rows.slice(0,349)) {
+    estimate=observer.estimate(row.advice);
+    if(row.t<349) observer.arrive({route:row.route,seconds:row.seconds},0);
+  }
+  const {seed,source,precision,personal,...planning}=cfg;
+  assert.deepEqual(W.plan(estimate,planning),decision);
+  assert.ok(rows.slice(349).every(row=>row.estimate===undefined));
+});
+
+test('手调边界、缺失观测和不打车模式', () => {
+  const early=W.run({mode:'manual',taxi:1,taxiRoute:'B',departure:2});
+  assert.equal(early.decision.chosen.seconds,null);
+  assert.equal(early.rows[0].extra,'B');
+  assert.equal(early.at.t,2);
+  const last=W.run({mode:'manual',taxi:479,taxiFlex:5,departure:480,flex:6});
+  assert.equal(last.at.t,480);
+  assert.equal(last.decision.chosen.when,479);
+  const passive=W.run({mode:'passive',taxi:10,departure:360});
+  assert.equal(passive.decision.start,354);
+  assert.ok(passive.rows.every(r=>!r.extra));
+  for (const invalid of [{taxi:null},{taxi:0},{taxi:481},{taxi:2.5},{taxiFlex:7},{taxiRoute:'C'}])
+    assert.throws(()=>W.run({mode:'manual',taxi:356,...invalid}),RangeError);
+});

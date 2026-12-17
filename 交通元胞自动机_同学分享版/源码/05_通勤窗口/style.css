@@ -1,6 +1,6 @@
 main{max-width:1500px;padding:12px 2.6%}
 header{margin-bottom:12px}
-#settings{grid-template-columns:1fr 1fr 1fr 1.45fr 1fr 1fr .85fr;gap:8px 14px;padding:10px 16px}
+#settings{grid-template-columns:1fr 1fr minmax(158px,.4fr);gap:8px 14px;padding:10px 16px}
 details{grid-column:1/-1;font-size:12px;color:var(--sub)}
 summary{cursor:pointer}
 .advanced{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:12px 0 3px}
@@ -38,7 +38,8 @@ summary{cursor:pointer}
 }
 @media(max-width:920px){
   header{flex-wrap:wrap}
-  #settings{grid-template-columns:repeat(4,1fr)}
+  #settings{grid-template-columns:1fr 1fr}
+  .strategy{grid-column:1/-1}
   #plan{grid-template-columns:1fr 1fr 1fr 1fr}
   #plan>div:first-child{grid-column:1/-1}
   .stage{grid-template-columns:1fr}
@@ -48,9 +49,8 @@ summary{cursor:pointer}
   main{padding:10px}
   nav{flex-wrap:wrap}
   nav button{padding:6px;font-size:13px}
-  #settings{grid-template-columns:repeat(2,1fr)}
-  #settings label:first-child{grid-column:auto}
-  #settings label:nth-child(7){grid-column:1/-1}
+  #settings{grid-template-columns:minmax(0,1fr)}
+  .advanced{grid-template-columns:repeat(2,minmax(0,1fr))}
   #plan{grid-template-columns:repeat(2,1fr);gap:8px;padding:12px}
   #plan>div:not(:first-child){padding-left:7px}
   .phase,.road,.timeline{padding:12px}
@@ -68,3 +68,42 @@ summary{cursor:pointer}
 .lane #myMarker{background:var(--mint)}
 #raceResult{font-size:18px;color:var(--mint)}
 @media(max-width:640px){.line{flex-wrap:wrap}}
+
+.moment{display:grid;grid-template-columns:1.35fr 1fr 1fr;align-items:end;gap:10px;min-width:0}
+#taxiBox{border-right:1px solid var(--edge);padding-right:14px;--accent:var(--gold)}
+#departureBox{--accent:var(--mint)}
+.timeInput label,.timeInput input{color:var(--accent)}
+.stepper{display:flex;align-items:stretch;margin-top:5px;min-height:36px}
+.stepper button{padding:0 11px;font-weight:600;font-size:16px;line-height:1}
+.stepper button:first-child{border-radius:7px 0 0 7px}
+.stepper button:last-child{border-radius:0 7px 7px 0}
+.stepper input{appearance:textfield;flex:1;width:50px;text-align:center;font-weight:650;font-size:17px;background:#0b1624;border-radius:0;border-inline:0;padding:4px 0}
+.stepper input::-webkit-inner-spin-button,.stepper input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#taxiBox:has(input:disabled){opacity:.55}
+#issue{grid-column:1/-1;color:var(--gold);padding:5px 0}
+#settings.invalid~:is(#plan,.stage,.timeline){visibility:hidden}
+#compare{width:min(94%,800px)}
+.matrixWrap{overflow:auto}
+#matrix td,#matrix th{white-space:nowrap}
+#matrix td:not(:first-child){font-variant-numeric:tabular-nums;border:2px solid #101d2c}
+#matrix td.picked{outline:2px solid var(--mint);outline-offset:-3px;font-weight:700}
+#matrixKey{font-size:13px}
+#ranking{margin-top:16px;font-size:14px}
+@media(max-width:1080px){
+  .moment{gap:6px}
+  #taxiBox{padding-right:8px}
+  .stepper button{padding:0 8px}
+}
+@media(max-width:640px){
+  #taxiBox{border:0;padding:0}
+  #settings .moment{grid-template-columns:1.22fr 1fr 1fr}
+  .stepper button{padding:0 7px}
+  .stepper input{min-width:30px}
+  .moment select,.moment label{font-size:12px}
+  .stepper{height:36px}
+  #matrix td:first-child,#matrix th:first-child{position:sticky;left:0;background:#182b3c}
+}
+@media(max-width:640px){
+  nav{display:grid;grid-template-columns:repeat(3,1fr)}
+  nav button{padding:8px 4px}
+}

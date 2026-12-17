@@ -7,7 +7,7 @@
   const set = (id, text) => { $(id).textContent = text; };
   const clock = s => Math.floor(s/60) + '分' + String(s%60).padStart(2,'0') + '秒';
   const delta = s => s === 0 ? '相同' : (s > 0 ? '省 ' : '多用 ') + (Math.abs(s) < 60 ? Math.abs(s)+'秒' : clock(Math.abs(s)));
-  const ride = c => c.extra ? '第 ' + c.when + ' 轮给 ' + c.extra + ' 加一趟' : '不加车';
+  const ride = c => c.extra ? '第 ' + c.when + ' 轮打车走 ' + c.extra : '不打车';
   const percent = x => (100*x).toFixed(1) + '%';
   let experiment, cfg, decision, chosen, rows, turn, background, offset;
   let playing = false, elapsed = 0, stopAt = T.ROUNDS, last = 0;
@@ -48,9 +48,11 @@
     ctx.fillStyle = '#8e81ff32';
     ctx.fillRect(X(cfg.departure)-dx*.45,0,dx*(decision.end-cfg.departure+.9),h-17);
     if (chosen.when) {
-      write(ctx,'+1',X(chosen.when),7,'center',colors.gold);
+      write(ctx,'打车',X(chosen.when),7,'center',colors.gold);
       segment(ctx,[X(chosen.when),15],[X(chosen.when),h-20],'#ffbc755a');
     }
+    segment(ctx,[X(chosen.t),11],[X(chosen.t),h-20],colors.mint);
+    write(ctx,'出发',X(chosen.t),7,'center',colors.mint);
     ctx.restore();
     for (const min of [10,19,28]) {
       segment(ctx,[36,Y(60*min)],[w-8,Y(60*min)],colors.grid);
@@ -108,6 +110,43 @@
     $('me').setAttribute('transform','translate('+p.x+' '+p.y+')');
   }
 
+  function drawMatrix() {
+    const table = $('matrix');
+    table.replaceChildren();
+    $('ranking').open = false;
+    $('ranking').hidden = !decision.candidates.length;
+    if (!decision.candidates.length) { set('matrixKey',''); return; }
+    const top = table.insertRow();
+    const headers = ['打车 ↓　出发 →'];
+    for (let t = cfg.departure; t <= decision.end; t++) headers.push('第 '+t+' 轮');
+    for (const name of headers) {
+      const cell = document.createElement('th');
+      cell.textContent=name;
+      top.append(cell);
+    }
+    const calls = [null];
+    if (decision.firstCall!==null) {
+      for (let t=decision.firstCall;t<=decision.lastCall;t++) calls.push(t);
+    }
+    for (const when of calls) {
+      const tr=table.insertRow();
+      tr.insertCell().textContent = when === null ? '不打车' : '第 '+when+' 轮';
+      for (let t=cfg.departure;t<=decision.end;t++) {
+        const cell=tr.insertCell();
+        const options=decision.candidates.filter(c=>c.t===t && c.when===when);
+        if (!options.length) { cell.textContent='—'; continue; }
+        const best=options.reduce((a,b)=>a.seconds<=b.seconds ? a : b);
+        const minutes=Math.floor(best.seconds/60);
+        cell.textContent=minutes+':'+String(best.seconds%60).padStart(2,'0');
+        cell.title=ride(best)+'，我走 '+best.route+' 路';
+        cell.style.backgroundColor='hsl('+Math.round(167-140*(best.seconds-600)/1080)+' 45% 22%)';
+        if (best===chosen) cell.className='picked';
+      }
+    }
+    set('matrixKey','青色较快，橙色较慢，亮框为当前方案。横线表示打车太晚。'+
+      (cfg.mode==='manual' ? '指定打车时，不打车一行只作对照。' : ''));
+  }
+
   function summary() {
     const {at, usual, saved, passiveTime} = experiment;
     const start = rows[decision.start-1];
@@ -115,22 +154,24 @@
     set('planTitle', '第 '+decision.start+' 轮决定 · '+ride(chosen));
     set('choice','第 '+chosen.t+' 轮出发，走 '+chosen.route+' 路');
     set('usual',clock(usual)); set('baseline',clock(at.baseline)); set('actual',clock(at.duration));
-    set('savingTitle',cfg.mode==='passive' ? '相比平时' : '只算加车的影响');
+    set('savingTitle',cfg.mode==='passive' ? '相比平时' : '只算打车的影响');
     set('saving',delta(improvement)); $('saving').classList.toggle('loss',improvement<0);
     set('period',decision.end===cfg.departure ? '固定第 '+cfg.departure+' 轮' : '第 '+cfg.departure+'–'+decision.end+' 轮可走');
     set('navTitle','第 '+start.t+' 轮导航');
     set('advice',cfg.source==='trip' ? '未接入' : '推荐 '+start.advice);
     set('lastTrip',cfg.source==='nav' ? '未接入' : !start.lastRoute ? '暂无记录' : start.lastRoute+' · '+clock(start.lastSeconds));
-    set('prediction',chosen.seconds===null ? '观测不足，按原定时间出发' : '决策时预计用时 '+clock(chosen.seconds));
+    set('prediction',chosen.seconds===null ? '观测不足，采用最早可行时刻' : '决策时预计用时 '+clock(chosen.seconds));
     set('timeTitle','走 '+chosen.route+' 路的耗时 · 事后回看');
-    set('observations',[fields.source,fields.personal,fields.precision].filter(f=>!f.disabled).map(f=>f.selectedOptions[0].textContent).join('　/　'));
+    const labels = [fields.source,fields.personal,fields.precision].filter(f=>!f.disabled).map(f=>f.selectedOptions[0].textContent);
+    set('observations',labels.join(' / ')+'　·　种子 '+cfg.seed+'　·　第 '+decision.start+' 轮规划');
     $('order').disabled = !chosen.extra;
     set('tripTitle',usual===at.duration ? '与平时用时相同' : '相比平时'+delta(usual-at.duration));
     const speed = 100*(at.baseline/at.duration-1);
     const speedText = saved ? '同路平均速度'+(speed>0?'提高':'降低')+Math.abs(speed).toFixed(1)+'%' : '同轮同路速度不变';
     set('result',speedText+'　·　只挑时机和路线需 '+clock(passiveTime));
-    set('explanation',chosen.seconds===null ? '无法从现有记录恢复偏好，跳过预测。' :
-      '只用第 '+start.t+' 轮做决定时可见的记录，按预计在途时间排序。绿色为选中方案。');
+    set('explanation',chosen.seconds===null ? '观测不足，没有可用的耗时预测。' :
+      '依据第 '+start.t+' 轮可见的信息预测。行是打车时刻，列是我的出发时刻。每格显示该组合下最短的预计用时（分、秒）。');
+    drawMatrix();
     const body=$('choices'); body.replaceChildren();
     for (const c of [...decision.candidates].sort((a,b)=>a.seconds-b.seconds)) {
       const tr=body.insertRow();
@@ -146,7 +187,7 @@
     set('splitA','A 路　'+percent(r.x));
     set('splitB','B 路　'+percent(1-r.x));
     set('action',turn===chosen.t ? '我走 '+chosen.route+' · '+clock(r.duration) : r.extra ?
-      r.extra+' 路多一趟' : turn===decision.start ? '确定出行计划' : '车流自然演化');
+      '打车走 '+r.extra+' 路' : turn===decision.start ? '确定出行计划' : '车流自然演化');
     set('pulseCount','第 '+turn+' 轮　·　导航推荐 '+r.advice);
     set('round',String(turn).padStart(3,'0')+' / '+T.ROUNDS);
     $('step').disabled=turn===T.ROUNDS;
@@ -164,19 +205,49 @@
     if (turn===T.ROUNDS) seek(1);
     stopAt=until; playing=true; set('play','暂停');
   }
+  function showIssue(message) {
+    set('issue',message);
+    $('issue').hidden=!message;
+    $('settings').classList.toggle('invalid',!!message);
+    $('export').disabled=!!message;
+  }
   function calculate() {
-    if (!form.reportValidity()) return;
+    pause();
+    const passive = fields.mode.value==='passive';
+    for (const control of $('taxiBox').querySelectorAll('input,select,button')) control.disabled=passive;
+    fields.precision.disabled=fields.source.value==='nav';
+    fields.demand.disabled=passive;
+    for (const button of form.querySelectorAll('[data-step]')) {
+      const field=fields[button.dataset.field], value=Number(field.value)+Number(button.dataset.step);
+      button.disabled=field.disabled || value<Number(field.min) || value>Number(field.max);
+    }
+    if (!form.checkValidity()) {
+      const field = form.querySelector(':invalid');
+      showIssue(field.validationMessage);
+      return;
+    }
     const options={};
     for (const f of fields) if (f.name)
-      options[f.name]=typeof W.defaults[f.name]==='number' ? Number(f.value) : f.value;
-    experiment=W.run(options);
+      options[f.name]=f.type==='number' || typeof W.defaults[f.name]==='number' ? Number(f.value) : f.value;
+    if (passive) options.taxi=null;
+    try {
+      experiment=W.run(options);
+    } catch (e) {
+      if (!(e instanceof RangeError)) throw e;
+      showIssue(e.message);
+      return;
+    }
+    showIssue('');
     ({cfg,decision,rows}=experiment); chosen=decision.chosen;
-    fields.precision.disabled=cfg.source==='nav';
-    fields.demand.disabled=cfg.mode==='passive';
+    if (cfg.mode==='once' && decision.firstCall===null) {
+      set('issue','这个范围内打车太晚，本次只比较不打车的方案。');
+      $('issue').hidden=false;
+    }
     summary(); seek(chosen.t);
   }
   function preset(options) {
-    for (const [key,value] of Object.entries({...W.defaults,...options})) fields[key].value=value;
+    const manual={mode:'manual',taxi:356,taxiRoute:'B'};
+    for (const [key,value] of Object.entries({...W.defaults,...manual,...options})) fields[key].value=value;
     calculate();
   }
   $('history').onclick = e => {
@@ -185,8 +256,9 @@
     seek(offset+i);
   };
   $('reset').onclick=()=>preset({});
+  $('joint').onclick=()=>preset({mode:'once',taxi:354,taxiFlex:6,taxiRoute:'auto',flex:3});
   $('wait').onclick=()=>preset({mode:'passive',flex:2});
-  $('miss').onclick=()=>preset({seed:114});
+  $('miss').onclick=()=>preset({mode:'once',taxi:354,taxiFlex:5,taxiRoute:'auto',seed:114});
   $('start').onclick=()=>seek(decision.start);
   $('order').onclick=()=>seek(chosen.when);
   $('toTrip').onclick=()=>seek(chosen.t);
@@ -196,10 +268,16 @@
   $('step').onclick=()=>seek(turn+1);
   $('help').onclick=()=>{pause();$('about').showModal();};
   $('alternatives').onclick=()=>{pause();$('compare').showModal();};
-  form.onchange=calculate;
+  form.oninput=calculate;
+  form.onclick=e=>{
+    const button=e.target.closest('button[data-step]');
+    if(!button) return;
+    const field=fields[button.dataset.field];
+    field.stepUp(Number(button.dataset.step)); calculate();
+  };
   form.onsubmit=e=>e.preventDefault();
   document.addEventListener('keydown',e=>{
-    if(e.target.closest('input,select,button,dialog,summary') || document.querySelector('dialog[open]'))return;
+    if(form.classList.contains('invalid') || e.target.closest('input,select,button,dialog,summary') || document.querySelector('dialog[open]'))return;
     if(e.code==='Space'){e.preventDefault();$('play').click();}
     if(e.code==='ArrowRight')seek(turn+1);
     if(e.code==='ArrowLeft')seek(turn-1);
@@ -222,8 +300,8 @@
     const a = passive ? experiment.usual : experiment.at.baseline;
     const b = experiment.at.duration;
     const usualRoad = cfg.personal==='alternate' ? (cfg.departure%2 ? 'A' : 'B') : cfg.personal;
-    set('raceDetail',passive ? '比较按习惯出发与自己挑选的时机和路线。' : '固定同一轮、同一路，比较提前加一趟车的影响。');
-    set('reference',passive ? '平时 · 第 '+cfg.departure+' 轮走 '+usualRoad : '不加车 · 第 '+chosen.t+' 轮走 '+chosen.route);
+    set('raceDetail',passive ? '比较按习惯出发与自己挑选的时机和路线。' : '固定同一轮、同一路，比较提前打车的影响。');
+    set('reference',passive ? '平时 · 第 '+cfg.departure+' 轮走 '+usualRoad : '不打车 · 第 '+chosen.t+' 轮走 '+chosen.route);
     set('selected','本次 · 第 '+chosen.t+' 轮走 '+chosen.route);
     set('raceResult','行程时间'+delta(a-b));
     const start = performance.now();

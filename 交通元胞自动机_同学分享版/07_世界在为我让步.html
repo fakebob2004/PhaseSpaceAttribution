@@ -759,7 +759,7 @@ $('movie').onclick=()=>{
   switchView(true);resize();load(preset,demo);local=false;sense();select(base,0);movie=playing=true;
 };
 $('play').onclick=()=>{
-  if(t>=active.duration)t=active===base?0:Math.max(-active.lead,Math.min(0,...alt.orders.map(o=>o.t))-1);
+  if(t>=active.duration)t=0;
   playing=!playing;
 };
 $('skip').onclick=()=>{t=0;flowRun=null;switchView(true)};
@@ -853,7 +853,7 @@ $('settings').onsubmit=async e=>{
   }
   load(config,orders,checked);
   select(alt,0);switchView(true);sense();$('panel').close();
-  t=Math.max(-active.lead,Math.min(0,...alt.orders.map(o=>o.t))-.7);playing=true;
+  playing=true;
 };
 let zoom=1,pan;
 $('map').onwheel=e=>{
@@ -1128,7 +1128,7 @@ function animate(ms){
     if(t<0&&next>=0&&movie)switchView(true);
     t=next;
     if(t>=active.duration){
-      if(movie&&active===base){switchView(false);select(alt,demo[0].t-2)}
+      if(movie&&active===base){switchView(true);select(alt,0)}
       else playing=movie=false;
     }
   }

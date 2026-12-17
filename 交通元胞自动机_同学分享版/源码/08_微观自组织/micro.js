@@ -15,18 +15,18 @@ const Micro=(()=>{
   }
   const preset={from:364,to:138,start:480,gain:66,demand:1,lead:60,order:{from:216,to:138,lead:41},horizon:55,budget:1};
   class World{
-    constructor({city=false,start=480,gain=66,demand=1,from=364,to=138,lead=60,order=null,orders=order?[order]:[]}={}){
+    constructor({network=graph,city=false,start=480,gain=66,demand=1,from=364,to=138,lead=60,order=null,orders=order?[order]:[]}={}){
       this.demand=demand;this.gain=gain;
-      this.net=new topology.Network(graph);
+      this.net=new topology.Network(network);
       this.tick=-Math.round(Math.max(lead,...orders.map(o=>o.lead))/dt);
       this.begin=this.tick;
       this.ego=city?null:vehicle(-1,0,0,graph.route(from,to));
       this.ghosts=orders.map((o,i)=>({tick:-Math.round(o.lead/dt),car:vehicle(-2-i,0,0,graph.route(o.from,o.to))}));
-      this.release=new Int32Array(graph.nodes.length).fill(this.tick);
+      this.release=new Int32Array(network.nodes.length).fill(this.tick);
       this.created=0;this.exited=0;this.queued=0;
       let serial=1;
       this.forks=[];
-      const outgoing=graph.nodes.map(()=>[]);
+      const outgoing=network.nodes.map(()=>[]);
       for(const [i,l] of this.net.all.entries()){
         l.key=i;l.free=l.edge.limit/3.6;l.memory=l.free;
         l.queue=[];l.source=!city&&l.length>75;
@@ -138,7 +138,7 @@ const Micro=(()=>{
         if(c.destination!==undefined)c.metres+=l.length;
         if(q){
           c.x-=l.length;c.lane=q;c.exit=null;c.index++;q.cars.push(c);
-          this.release[l.to]=this.tick+(l.clearance??(l.phase!==undefined?12:graph.adj[l.to].length>=3?23:6));
+          this.release[l.to]=this.tick+(l.clearance??(l.phase!==undefined?12:this.net.city.adj[l.to].length>=3?23:6));
         }else{
           c.arrival=(this.tick+1)*dt;c.lane=null;c.v=0;this.exited++;
           if(c.destination!==undefined)this.park(c);

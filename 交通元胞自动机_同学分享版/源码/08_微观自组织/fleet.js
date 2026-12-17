@@ -27,9 +27,9 @@ const Fleet=(()=>{
     while(gcd(n,step)!==1)step++;
     return step;
   }
-  function pairs(incoming){
+  function pairs(incoming,terminals){
     const direct=incoming.map((_,id)=>tree(incoming,id,'length'));
-    const options=incoming.map((_,from)=>graph.nodes.map(p=>p.id).filter(to=>
+    const options=incoming.map((_,from)=>terminals.filter(to=>
       from!==to&&Number.isFinite(direct[to][from])));
     // Remove dead ends transitively. A legal one-way trip need not have a
     // reverse trip, only a feasible onward destination.
@@ -41,17 +41,17 @@ const Fleet=(()=>{
         if(viable.length!==list.length){options[i]=viable;changed=true}
       }
     }while(changed);
-    const origins=graph.nodes.map(p=>p.id).filter(id=>options[id].length);
+    const origins=terminals.filter(id=>options[id].length);
     const steps=options.map(list=>stride(list.length));
     return {direct,options,origins,steps};
   }
   return class Fleet extends model.World{
-    constructor({cars=550,gain=66,delay=40,shift=0}={}){
-      super({city:true,lead:0,gain});
+    constructor({network=graph,cars=550,gain=66,delay=40,shift=0}={}){
+      super({network,city:true,lead:0,gain});
       if(!Number.isInteger(cars)||cars<1||!Number.isInteger(delay)||delay<0||
          !Number.isFinite(gain)||gain<0||!Number.isFinite(shift)||shift<0)throw RangeError('无效的单城参数');
-      this.incoming=graph.nodes.map(()=>[]);
-      this.outgoing=graph.nodes.map(()=>[]);
+      this.incoming=network.nodes.map(()=>[]);
+      this.outgoing=network.nodes.map(()=>[]);
       this.parking=new Map();
       this.parked=0;
       this.distances=new Map();
@@ -77,7 +77,7 @@ const Fleet=(()=>{
         if(incoming.length<2)continue;
         // Separate east-west and north-south approaches at busy junctions.
         for(const l of incoming){
-          const a=graph.nodes[l.from],b=graph.nodes[l.to];
+          const a=network.nodes[l.from],b=network.nodes[l.to];
           const phase=Math.abs(a.x-b.x)>Math.abs(a.y-b.y)?0:1;
           for(const q of l.group)q.phase=phase;
         }
@@ -86,7 +86,7 @@ const Fleet=(()=>{
         }
         this.signals.push({incoming,phase:0,since:0});
       }
-      this.od=pairs(this.incoming);
+      this.od=pairs(this.incoming,network.terminals??network.nodes.map(p=>p.id));
       this.cursor=Int32Array.from(this.od.options,(list,id)=>list.length?id*this.od.steps[id]%list.length:0);
       const {origins}=this.od,n=origins.length,spacing=stride(n);
       for(let i=0;i<cars;i++){

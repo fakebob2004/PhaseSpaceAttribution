@@ -1,9 +1,10 @@
 'use strict';
-// node scripts/audit_fleet.cjs [--minutes 30] [--cars N] [--delay S] [--gain A]
+// node scripts/audit_fleet.cjs [--model city|dual|merge] [--minutes 30] [--cars N] [--delay S] [--gain A]
 // Operational diagnostics for one run. No fitted parameter search or seed sweep.
 const Fleet=require('../交通元胞自动机_同学分享版/源码/08_微观自组织/fleet.js');
+const {twoRoads}=require('./two_roads.cjs');
 const {parseArgs}=require('node:util');
-const {values}=parseArgs({options:Object.fromEntries(['minutes','cars','delay','gain'].map(k=>[k,{type:'string'}]))});
+const {values}=parseArgs({options:Object.fromEntries(['minutes','cars','delay','gain','model'].map(k=>[k,{type:'string'}]))});
 const duration=Number(values.minutes??30)*60;
 if(!Number.isInteger(duration)||duration<1800||duration>3600)throw Error('minutes 必须在 30–60 之间');
 const cfg={};
@@ -88,11 +89,45 @@ function growth(d,from,plateau){
   if(rise<Math.log(4)||slope<=0||jump>.4*rise||r2<.85||d[from+60]>.8*plateau)return null;
   return {from,to:from+60,ratePerSecond:slope,r2,factor:Math.exp(rise),maxJumpFraction:jump/rise};
 }
-const a=new Fleet({...cfg,shift:0}),b=new Fleet({...cfg,shift:.1});
+const model=values.model??'city';
+if(!['city','dual','merge'].includes(model))throw Error('model: city | dual | merge');
+const create=options=>model==='city'?new Fleet(options):twoRoads(options,model==='merge');
+const a=create({...cfg,shift:0}),b=create({...cfg,shift:.1});
+const events={signal:null,route:null};
+let completed=0;
+function decisions(world){
+  const log=new Map(),next=world.next.bind(world);
+  world.next=(car,node)=>{
+    const lane=next(car,node);
+    if(world.time>=600&&world.outgoing[node].length>1){
+      log.set(car.id,{node,to:lane.to,origin:car.origin,destination:car.destination});
+    }
+    return lane;
+  };
+  return log;
+}
+const left=decisions(a),right=decisions(b);
+function compare(){
+  if(!events.signal){
+    const i=a.signals.findIndex((s,j)=>s.phase!==b.signals[j].phase);
+    if(i>=0)events.signal={time:a.time,node:a.signals[i].incoming[0].to};
+  }
+  if(!events.route)for(const [id,x] of left){
+    const y=right.get(id);
+    if(y&&x.node===y.node&&x.origin===y.origin&&x.destination===y.destination&&x.to!==y.to){
+      events.route={time:a.time,id,...x,other:y.to};break;
+    }
+  }
+  left.clear();right.clear();
+}
 const ra=roads(a),rb=roads(b),d=[],queue=[],jams=[],overlap=[],lines=Array.from({length:12},()=>[]);
 let persistent;
 for(let t=0;t<=duration;t++){
-  if(t)for(let i=0;i<20;i++){a.step();b.step()}
+  if(t)for(let i=0;i<20;i++){
+    a.step();b.step();
+    if(t>600)compare();
+  }
+  if(t===warmup)completed=a.exited;
   const p=observe(a,ra),q=observe(b,rb);
   if(t<=600&&p.speed.some((v,i)=>v!==q.speed[i]))throw Error('投放前轨迹不同');
   d.push(Math.sqrt(mean(p.speed.map((v,i)=>(v-q.speed[i])**2))));
@@ -104,7 +139,7 @@ for(let t=0;t<=duration;t++){
   for(const i of persistent)if(!p.jam.has(i))persistent.delete(i);
   if(t>warmup)p.lines.forEach((v,i)=>lines[i].push(v));
 }
-if(!a.probe||!b.probe||a.probe.id!==b.probe.id||a.probe.time!==b.probe.time){
+if(a.probe?.id!==b.probe?.id||a.probe?.time!==b.probe?.time){
   throw Error('未能对同一辆车施加出发微扰');
 }
 const begin=mean(queue.slice(warmup,warmup+300)),end=mean(queue.slice(-300));
@@ -125,11 +160,12 @@ for(let i=600;i+60<=duration-300;i+=10){
   if(fit)windows.push(fit);
 }
 const finalOverlap=mean(overlap.slice(-300));
-const sensitivity={windows,plateau,finalOverlap,final:overlap.at(-1),
+const sensitivity=!a.probe?{pass:false,reason:"未找到满足入口条件的微扰车辆",windows:[],plateau:null,finalOverlap:null,final:null,trace:[]}:{windows,plateau,finalOverlap,final:overlap.at(-1),
   trace:d.flatMap((v,t)=>t%(t<=1200?10:60)===0?[[t,v]]:[]),
   pass:windows.length>0&&finalOverlap<.35&&overlap.at(-1)<.35};
 console.log(JSON.stringify({
-  config:{cars:a.created,gain:a.gain,delay:a.delay,seconds:duration,warmup,shiftSeconds:.1,departure:a.probe},
+  events,completedLast20:a.exited-completed,
+  config:{model,cars:a.created,gain:a.gain,delay:a.delay,seconds:duration,warmup,shiftSeconds:.1,departure:a.probe??null},
   rules:[
     '每秒核对两城车辆守恒。末20分钟首尾各5分钟平均排队增幅不超过车队5%，末段排队低于半数。',
     '同方向至少3辆车低于15 km/h。末20分钟每秒都堵的路段除以末秒拥堵路段须低于10%。5至10分钟各整分钟时差所有配对 Jaccard 均低于0.35。两集合皆空按1计。',

@@ -15,12 +15,12 @@ const Micro=(()=>{
   }
   const preset={from:364,to:138,start:480,gain:66,demand:1,lead:60,order:{from:216,to:138,lead:41},horizon:55,budget:1};
   class World{
-    constructor({start=480,gain=66,demand=1,from=364,to=138,lead=60,order=null,orders=order?[order]:[]}={}){
+    constructor({city=false,start=480,gain=66,demand=1,from=364,to=138,lead=60,order=null,orders=order?[order]:[]}={}){
       this.demand=demand;this.gain=gain;
       this.net=new topology.Network(graph);
       this.tick=-Math.round(Math.max(lead,...orders.map(o=>o.lead))/dt);
       this.begin=this.tick;
-      this.ego=vehicle(-1,0,0,graph.route(from,to));
+      this.ego=city?null:vehicle(-1,0,0,graph.route(from,to));
       this.ghosts=orders.map((o,i)=>({tick:-Math.round(o.lead/dt),car:vehicle(-2-i,0,0,graph.route(o.from,o.to))}));
       this.release=new Int32Array(graph.nodes.length).fill(this.tick);
       this.created=0;this.exited=0;this.queued=0;
@@ -29,19 +29,21 @@ const Micro=(()=>{
       const outgoing=graph.nodes.map(()=>[]);
       for(const [i,l] of this.net.all.entries()){
         l.key=i;l.free=l.edge.limit/3.6;l.memory=l.free;
-        l.queue=[];l.source=l.length>75;
+        l.queue=[];l.source=!city&&l.length>75;
         if(!l.index)outgoing[l.from].push(l.group);
         // Periodic inflow at a fixed wall clock, phased by free traversal time.
         l.period=Math.round((l.group.length===2?16:21)/demand/dt);
         const offset=Math.round((l.length/l.free+4*l.index)/dt);
         const clock=start*1200+this.tick;
         l.due=this.tick+(offset-clock%l.period+l.period)%l.period;
+        if(city)continue;
         const gap=(10+1.1*l.free)/demand;
         for(let x=l.length-5-l.index*gap/2;x>=3;x-=gap){
           const c=vehicle(serial++,x,Math.min(l.free,gap/2));
           c.lane=l;l.cars.push(c);this.created++;
         }
       }
+      if(city)return;
       // Each approach excludes U-turns. Only genuine two-way decisions
       // receive a binary recommendation. Other junctions retain local routing.
       for(const l of this.net.all){
@@ -82,7 +84,7 @@ const Micro=(()=>{
       l.queue.push(c);this.created++;this.queued++;
     }
     step(){
-      if(this.tick===0)this.enqueue(this.ego);
+      if(this.ego&&this.tick===0)this.enqueue(this.ego);
       for(const ghost of this.ghosts)if(this.tick===ghost.tick)this.enqueue(ghost.car);
       if(this.tick%20===0)for(const fork of this.forks)fork.update(this.time,this.gain);
       for(const l of this.net.all){
@@ -99,13 +101,13 @@ const Micro=(()=>{
         const first=l.cars[0];
         if(first){
           const remaining=l.length-first.x;
-          const through=first.path?first.index+1<first.path.length:first.left>remaining;
+          const through=first.destination!==undefined?first.destination!==l.to:first.path?first.index+1<first.path.length:first.left>remaining;
           if(through&&remaining<65){
             if(!first.exit||this.tick%40===0)first.exit=this.pick(first,l);
             if(first.exit){
               const tail=first.exit.cars.at(-1);
               if(tail){front=l.length+tail.x;velocity=tail.v}
-              if(this.release[l.to]>this.tick){front=l.length+4.5;velocity=0}
+              if(this.release[l.to]>this.tick||l.red){front=l.length+4.5;velocity=0}
             }
           }
         }
@@ -129,15 +131,17 @@ const Micro=(()=>{
         const c=l.cars[0];
         if(!c||c.x<l.length)continue;
         const q=c.exit;
-        if(q&&(this.release[l.to]>this.tick||room(q)<5+c.x-l.length)){
+        if(q&&(l.red||this.release[l.to]>this.tick||room(q)<5+c.x-l.length)){
           c.v=0;c.brake=true;c.x=l.length-.001;continue;
         }
         l.cars.shift();
+        if(c.destination!==undefined)c.metres+=l.length;
         if(q){
           c.x-=l.length;c.lane=q;c.exit=null;c.index++;q.cars.push(c);
-          this.release[l.to]=this.tick+(graph.adj[l.to].length>=3?23:6);
+          this.release[l.to]=this.tick+(l.clearance??(l.phase!==undefined?12:graph.adj[l.to].length>=3?23:6));
         }else{
           c.arrival=(this.tick+1)*dt;c.lane=null;c.v=0;this.exited++;
+          if(c.destination!==undefined)this.park(c);
         }
       }
       this.tick++;
@@ -151,6 +155,6 @@ const Micro=(()=>{
     }
     return null;
   }
-  return {World,dt,graph,preset,firstOccupancyDifference};
+  return {World,vehicle,dt,graph,preset,firstOccupancyDifference};
 })();
 if(typeof module!=='undefined')module.exports=Micro;

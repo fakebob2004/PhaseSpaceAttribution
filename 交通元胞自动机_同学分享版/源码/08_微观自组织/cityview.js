@@ -23,7 +23,7 @@ const CityView=(()=>{
         <div><small>08　/　MONACO　·　单城演化</small><h1>拥堵往哪里走？</h1></div>
         <div class="city-clock"><small>演化时间</small><time></time></div>
       </div>
-      <div class="city-key"><i></i>畅通<i></i>缓行<i></i>拥堵 <button id="city-home">全城复位</button><button id="city-junction">放大 M279</button></div>
+      <div class="city-key"><i></i>畅通<i></i>缓行<i></i>拥堵 <button id="city-home">全城复位</button><button id="city-junction">放大 M141</button></div>
       <div class="city-tools">
         <button id="city-run">暂停</button>
         <select aria-label="播放倍速"><option value="1">1×</option><option value="5">5×</option><option selected value="20">20×</option><option value="40">40×</option></select>
@@ -64,7 +64,7 @@ const CityView=(()=>{
     canvas.onlostpointercapture=()=>drag=null;
     canvas.ondblclick=find('#city-home').onclick=resize;
     find('#city-junction').onclick=()=>{
-      const point=graph.nodes[279];
+      const point=graph.nodes[141];
       scale=Math.min(8,w/78,h/84);
       x=w*.4-point.x*scale;y=h*.52-point.y*scale;
     };
@@ -128,8 +128,8 @@ const CityView=(()=>{
         }
         ctx.font='bold '+13/scale+'px monospace';ctx.lineWidth=4/scale;
         ctx.strokeStyle='white';ctx.fillStyle='#142b4c';
-        for(const id of [64,279,321]){
-          const p=graph.nodes[id],dx=(id===64?8:-43)/scale;
+        for(const id of [143,141,142]){
+          const p=graph.nodes[id],dx=(id===143?8:-43)/scale;
           ctx.strokeText(p.name,p.x+dx,p.y-10/scale);
           ctx.fillText(p.name,p.x+dx,p.y-10/scale);
         }

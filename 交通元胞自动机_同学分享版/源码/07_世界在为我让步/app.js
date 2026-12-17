@@ -42,8 +42,9 @@ function load(config,orders,checked){
   playing=movie=false;select(alt,0);
 }
 function sense(){
+  $('plot').height=local?158:328;
   $('sense').textContent=local?'家门口路口':'导航报时';
-  $('phase').querySelector('small').textContent=local?'起点路口 · '+label(cfg.from):'同一路段 · 未来 300 米';
+  $('phase').querySelector('small').textContent=local?'起点路口 · '+label(cfg.from):'双轨 · 进入绿色高速区';
   select(active,t);
 }
 $('sense').onclick=()=>{local=!local;sense()};
@@ -262,7 +263,32 @@ function junction(row){
 }
 // Compare the same physical intervals, sampled at each driver's arrival there.
 function projection(seg,f){
-  plot.clearRect(0,0,300,158);
+  bands(seg,f);
+  plot.save();
+  plot.translate(0,158);
+  plot.clearRect(0,0,300,170);
+  // The two traces use the same clock and the same 3D delay coordinates.
+  function project(x,y,z){return [28+3.35*x+.85*z,146-1.53*y-.48*z]}
+  const [gx,gy]=project(55,55,55);
+  plot.fillStyle='#dcf7e7';plot.beginPath();plot.arc(gx,gy,37,0,Math.PI*2);plot.fill();
+  for(const r of [base,alt]){
+    if(!r.trace){
+      const v=sec=>r.segments.find(s=>s.end*60>sec)?.v??r.segments.at(-1).v;
+      r.trace=Array.from({length:Math.ceil(r.duration*60)+1},(_,i)=>project(v(i-16),v(i-8),v(i)));
+    }
+    const ink=r===base?'#c34651':'#008c88';
+    plot.strokeStyle=ink;plot.lineWidth=2;plot.globalAlpha=.27;
+    plot.beginPath();for(const p of r.trace)plot.lineTo(...p);plot.stroke();
+    const k=Math.min(r.trace.length-1,Math.max(0,Math.floor(t*60)));
+    plot.globalAlpha=1;plot.lineWidth=4;plot.beginPath();
+    for(let i=Math.max(0,k-12);i<=k;i++)plot.lineTo(...r.trace[i]);
+    plot.stroke();plot.fillStyle=ink;
+    plot.beginPath();plot.arc(...r.trace[k],8,0,Math.PI*2);plot.fill();
+  }
+  plot.restore();
+}
+function bands(seg,f){
+  plot.clearRect(0,0,300,328);
   const here=path.indexOf(seg.e);
   const distance=path.slice(0,here).reduce((sum,e)=>sum+e.length,0)+seg.e.length*f;
   plot.font='bold 19px system-ui';
@@ -354,11 +380,12 @@ function animate(ms){
   const elapsed=Math.min(.1,(ms-previous)/1000);previous=ms;
   if(playing){
     const pace=$('pace').value;
-    const rate=pace==='1'?1:pace==='fast'?81:Drive.rate(t,follow);
-    const opening=movie&&active===base&&t<.35;
+    const rate=pace==='1'?1:pace==='fast'?81:
+      movie?(active===base?active.duration*60/7:t<0?240:active.duration*60/12):Drive.rate(t,follow);
+    const opening=movie&&active===base&&t<base.duration*.3;
     const crossing=t<0&&t+elapsed*rate/60>=0;
     t=crossing?0:Math.min(active.duration,t+elapsed*rate/60);
-    if(opening&&t>=.35)switchView(false);
+    if(opening&&t>=base.duration*.3)switchView(false);
     if(crossing&&pace==='auto')switchView(true);
     if(t>=active.duration){
       if(movie&&active===base){switchView(false);select(alt,-16)}

@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 const bg=$('sky').getContext('2d'), ctx=$('live').getContext('2d');
 let a=40,view=2,budget=5,playing=true,frame=0;
-let orbit,basePath,twinPath,cloud,goal,request,hit,pending,hover,origin;
+let weaving=0,orbit,basePath,twinPath,cloud,goal,request,hit,pending,hover,origin;
 let w,h,dpr,cx,cy,sx,sy,zoom=1,dx=0,dy=0,drag;
 const cyan='#54ffe7',gold='#ffd37a',white='#ecf5ff';
 const xOf=p=>view===2?project(p).x:cx+dx+sx*p.z;
@@ -28,12 +28,16 @@ $('theme').onclick=()=>{
 function update(ms){
   const dt=Math.min(ms-prevTime,75);prevTime=ms;
   if(a>0){
-    if(view===2&&spin&&!drag&&!hover&&!request){yaw+=dt*.00011;backdrop()}
+    if(weaving){
+      weaving=Math.min(orbit.length, weaving+Math.ceil(dt*3));
+      if(weaving===orbit.length)weaving=0;
+      backdrop();
+    }else if(view===2&&spin&&!drag&&!hover&&!request){yaw+=dt*.00011;backdrop()}
     if(request){
       const result=request.next();
       if(result.done){request=null;hit=result.value;launch(hit.u)}
       else $('msg').textContent='逐轮检索中 · 第 '+result.value.k+' 轮　可按返回实时取消';
-    }else if(playing){
+    }else if(playing&&!weaving){
       const old=Math.floor(frame);
       frame+=dt/770;
       if(pending&&Math.floor(frame)>old){
@@ -53,18 +57,18 @@ function resize(){
   for(const g of [bg,ctx]){
     g.canvas.width=w*dpr;g.canvas.height=h*dpr;g.scale(dpr,dpr);
   }
-  cx=w*(w>900?.38:.31);cy=h*.48;backdrop();draw();
+  cx=w*.305;cy=h*.48;backdrop();draw();
 }
 function backdrop(){
 
-  sx=w*.0305*zoom;sy=h*(view?1.24:.023)*zoom;
+  sx=w*(a===40?.027:.018)*zoom;sy=h*(view===1?1.1:.02)*zoom;
   const grad=bg.createRadialGradient(cx,cy,0,cx,cy,w*.65);
   grad.addColorStop(0,'#0d1d37');grad.addColorStop(1,'#020611');
   bg.fillStyle=grad;bg.fillRect(0,0,w,h);
   bg.fillStyle='#6089ae44';
   for(let i=cx%32;i<w;i+=32)for(let j=cy%32;j<h;j+=32)bg.fillRect(i,j,1,1);
   if(a<=0)return;
-  const points=orbit;
+  const points=weaving?orbit.slice(0,weaving):orbit;
   if(view===2){
     if(a===31){
       for(const p of points)dot(bg,xOf(p),yOf(p),8,'#cbafff');
@@ -104,7 +108,7 @@ function dot(g,x,y,r,color){
   g.save();g.fillStyle=color;g.shadowColor=color;g.shadowBlur=16;
   g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();g.restore();
 }
-function tween(p,q,f){return {z:p.z+(q.z-p.z)*f,m:p.m+(q.m-p.m)*f}}
+
 let cloudPair;
 function extend(n){
   while(basePath.length<=n)basePath.push(Portal.next(basePath.at(-1),a));
@@ -128,6 +132,7 @@ function launch(u){
   playing=true;
 }
 function schedule(action){
+  if(weaving){weaving=0;backdrop()}
   trafficView.hover(null);hover=null;
   if(playing&&!request){pending=action;return}
   start(basePath[Math.floor(frame)],false);action();
@@ -135,26 +140,43 @@ function schedule(action){
 function draw(){
   ctx.clearRect(0,0,w,h);
   if(a<=0)return;
+  if(weaving){
+    const head=orbit[weaving-1];
+    dot(ctx,xOf(head),yOf(head),7,white);
+    $('msg').textContent='轨道留痕 · '+weaving.toLocaleString()+' 次迭代';
+    $('round').textContent='预热中';$('play').textContent='跳过预热';
+    trafficView.hover(Portal.share(head.z));
+    trafficView.animate(0,basePath,null,0);
+    trafficView.hover(null);
+    return;
+  }
   const k=Math.floor(frame),f=frame-k;
   extend(k+1);
   if(cloud){
-    if(cloudPair?.k!==k)cloudPair={k,row:cloud.at(k),after:cloud.at(k+1)};
-    const {row,after}=cloudPair;
+    if(cloudPair?.k!==k)cloudPair={k,row:cloud.at(k)};
+    const {row}=cloudPair;
     ctx.fillStyle='#18ffd996';
     for(let i=0;i<row.length;i++){
-      const p=tween(row[i],after[i],f);
+      const p=row[i];
       ctx.fillRect(xOf(p),yOf(p),2.4,2.4);
     }
   }
   for(const path of [basePath,twinPath])if(path){
     const color=path===basePath?white:cyan;
-    const p=tween(path[k],path[k+1],f);
-    for(let j=0;j<20;j++){
-      const t=frame-j*.04;if(t<0)break;
-      const i=Math.floor(t),q=tween(path[i],path[i+1],t-i);
-      ctx.globalAlpha=(1-j/20)*.72;
-      dot(ctx,xOf(q),yOf(q),3-j*.1,color);
+    const p=path[k];
+    ctx.save();
+    ctx.fillStyle=color;
+    for(let i=Math.max(0,k-4000);i<k;i++){
+      const q=path[i];
+      ctx.globalAlpha=.25+.6*Math.exp((i-k)/28);
+      ctx.fillRect(xOf(q)-1.5,yOf(q)-1.5,3,3);
     }
+    if(k&&f<.32){
+      const prev=path[k-1];
+      ctx.globalAlpha=.35*(1-f/.32);ctx.strokeStyle=color;
+      ctx.beginPath();ctx.moveTo(xOf(prev),yOf(prev));ctx.lineTo(xOf(p),yOf(p));ctx.stroke();
+    }
+    ctx.restore();
     ctx.globalAlpha=1;dot(ctx,xOf(p),yOf(p),path===basePath?8:5,color);
   }
   for(const p of [goal,hover])if(p){
@@ -168,6 +190,7 @@ function draw(){
   $('play').textContent=hit&&frame>=hit.k?'回放':playing?'暂停':'继续';
 }
 function play(){
+  if(weaving){weaving=0;backdrop();return}
   if(request)return;
   if(hit&&frame>=hit.k){
     frame=0;playing=true;return;
@@ -184,8 +207,9 @@ function change(){
   if(a===0)window.showTriangle();
   if(a===-1)window.showBasin();
   if(a>0){
-    start(Portal.start(a));
-    orbit=Portal.path(origin,a,0,a===31?2:12000);
+    orbit=Portal.path(Portal.start(a),a,0,a===31?2:12000);
+    start(orbit.at(-1));
+    weaving=a===31?0:1;
   }
   for(const [id,value] of Object.entries({mode:a,view,budget}))
     for(const btn of $(id).children)btn.classList.toggle('active',+btn.dataset.v===value);
@@ -210,7 +234,7 @@ $('play').onclick=play;
 $('clear').onclick=()=>start(basePath[Math.floor(frame)],false);
 $('time').oninput=e=>{
   if(request)return;
-  playing=false;pending=null;frame=+e.target.value;
+  weaving=0;playing=false;pending=null;frame=+e.target.value;
   if(hit)frame=Math.min(frame,hit.k);
   draw();
 };
@@ -237,6 +261,7 @@ $('live').onpointerleave=()=>{hover=null;trafficView.hover(null)};
 $('live').onpointermove=e=>{
   if(a<=0)return;
   if(!drag){
+    if(weaving&&pick(e.clientX,e.clientY)){weaving=0;backdrop()}
     hover=pick(e.clientX,e.clientY);
     trafficView.hover(hover?Portal.share(hover.z):null);return;
   }

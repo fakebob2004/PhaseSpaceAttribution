@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>08 · 微观自组织</title>
+<link rel="stylesheet" href="../07_世界在为我让步/style.css">
+<link rel="stylesheet" href="style.css">
+<body>
+<canvas id="map"></canvas>
+<header><div><small>08　/　MONACO　·　逐车实验</small><h1>一辆车，能改变什么？</h1></div>
+<nav><button id="original">原始车流</button><button id="extra">多一辆车</button></nav>
+<div class="right"><small id="status"></small><b id="clock"></b></div></header>
+<aside><button id="overview">全城</button><button id="follow">车载跟随</button><button id="setup">实验设置 ↗</button></aside>
+<section id="race"><small>同路、同时出发　/　实际进度</small>
+<div>原始 <span id="time0"></span></div><progress id="bar0" max="1"></progress>
+<div>加车 <span id="time1"></span></div><progress id="bar1" max="1"></progress>
+<p id="result"></p></section>
+<a id="credit" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a>
+<footer><div class="summary"><span id="note"></span><span id="speed"></span></div>
+<div class="deck"><button id="movie">▶ 同步演出</button><button id="play">播放</button>
+<select id="pace" aria-label="播放速度"><option value="0">自动变速</option><option>1</option><option>4</option><option>16</option><option>32</option></select>
+<span id="counts"></span><button id="reset">复位</button></div></footer>
+<dialog id="panel"><form id="settings">
+<h2>同一批司机，两次通勤 <button type="button" id="close">×</button></h2>
+<div class="row"><button type="button" id="better">案例一 · 快了</button><button type="button" id="worse">案例二 · 慢了</button></div>
+<p>通勤起点　　终点　　　出发时刻</p>
+<div class="row"><select id="from" aria-label="起点"></select><select id="to" aria-label="终点"></select><input id="start" type="time" required></div>
+<p>额外车辆起点　　终点　　提前秒数</p>
+<div class="row"><select id="src" aria-label="额外车起点"></select><select id="dst" aria-label="额外车终点"></select><input id="lead" type="number" min="1" required aria-label="提前秒数"></div>
+<p>来车强度 <output id="volume"></output><input type="range" id="demand" min="50" max="160" step="5"></p>
+<div class="row">随机种子 <input type="number" required min="1" id="seed"><button id="auto" type="submit">同步重跑</button></div>
+<button type="button" id="scan">逐车试算 4 个提前时刻</button>
+<p id="error"></p>
+<details><summary>车辆如何决定速度？</summary>
+每 0.05 秒更新每辆车的间距、相对速度与制动。背景司机在路口根据下游车辆的近期速度与空隙选路。两条实验轨道共享同一批背景来车。蓝色通勤车和紫色额外车固定路线，遵守相同让行规则。拥堵颜色取自附近车辆，空路按道路限速着色。起点排队算入行程。未抵达时不会推算最终节省时间。摩纳哥历史地图，车道数、需求与路口放行间隔为教学设定。试算时保持同一预热长度和随机种子，比较所填提前秒数及其 1/4、1/2、3/4 时刻，只在原始通勤实测时间内寻找更快结果。两个方向独立跟驰，路口采用互斥通行，未模拟道路中途换道。</details>
+</form></dialog>
+<script type="application/json" id="network"><!-- network.json --></script>
+<script src="../07_世界在为我让步/graph.js"></script>
+<script src="../07_世界在为我让步/flow.js"></script>
+<script src="../07_世界在为我让步/streets.js"></script>
+<script src="../07_世界在为我让步/camera.js"></script>
+<script src="micro.js"></script><script src="app.js"></script>
+</body></html>

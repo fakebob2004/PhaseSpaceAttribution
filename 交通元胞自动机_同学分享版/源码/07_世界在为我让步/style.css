@@ -29,3 +29,9 @@ button:hover{filter:brightness(.94)}
 .summary{background:#ffffffd9;border-radius:10px;padding:6px;text-shadow:none}
 #speed{color:#0b6e60}#credit{position:fixed;right:2%;bottom:19%;font-size:10px;color:#526b80;background:white}
 @media(max-width:760px){#credit{bottom:24%}}
+aside{display:flex;align-items:center;gap:3px}
+aside button{padding:9px 12px}
+.following header>div,.following #credit{background:#fffffff2;border-radius:12px;padding:6px 10px}
+.following h1{font-size:18px}
+#map{touch-action:none}
+@media(max-width:760px){aside{top:94px;left:3%;right:auto}aside button{padding:8px 6px}#phase{top:144px}.deck>*{padding:6px}.following header>div{padding:2px}}

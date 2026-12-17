@@ -34,17 +34,23 @@ button:hover{filter:brightness(.94)}
 .summary{background:#ffffffd9;border-radius:10px;padding:6px;text-shadow:none}
 #speed{color:#0b6e60}#credit{position:fixed;right:2%;bottom:19%;font-size:10px;color:#526b80;background:white}
 @media(max-width:760px){#credit{bottom:24%}}
+aside{display:flex;align-items:center;gap:3px}
+aside button{padding:9px 12px}
+.following header>div,.following #credit{background:#fffffff2;border-radius:12px;padding:6px 10px}
+.following h1{font-size:18px}
+#map{touch-action:none}
+@media(max-width:760px){aside{top:94px;left:3%;right:auto}aside button{padding:8px 6px}#phase{top:144px}.deck>*{padding:6px}.following header>div{padding:2px}}
 </style>
 <body>
 <canvas id="map"></canvas>
 <header><div><small>07　 /　 MONACO　·　城市仿真</small><h1>世界在为我让步</h1></div>
 <nav><button id="base">原始通勤</button><button id="alter">幽灵车</button></nav>
 <div class="right"><small id="status"></small><b id="clock"></b></div></header>
-<aside><button id="setup">投放方案　↗</button><button id="sense">导航报时</button></aside>
+<aside><div><button id="overview" class="active">全城</button><button id="follow">车载跟随</button></div><button id="setup">投放方案　↗</button><button id="sense">导航报时</button></aside>
 <section id="phase"><small>三维负载差</small><canvas width="300" height="158" id="plot"></canvas></section>
 <a id="credit" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a><footer>
 <div class="summary"><span id="note"></span><span id="speed"></span></div>
-<div class="deck"><button id="movie">▶　完整演出</button><button id="play">播放</button><select id="pace" aria-label="演出速度"><option value="fast">快放</option><option value="1">实时</option></select>
+<div class="deck"><button id="movie">▶　完整演出</button><button id="play">播放</button><select id="pace" aria-label="演出速度"><option value="auto">自动变速</option><option value="fast">快放</option><option value="1">实时</option></select>
 <div class="track"><input aria-label="进度" type="range" id="progress" min="-20" step=".01"><div><span id="begin"></span><span id="depart"></span><span id="end"></span></div></div>
 <div class="right"><small id="caption">通勤用时</small><b id="time"></b></div></div>
 </footer>
@@ -59,7 +65,7 @@ button:hover{filter:brightness(.94)}
 <p>每辆车可在出发前 1–20 分钟下单。空白起点表示不投放。</p>
 <div class="row"><button type="submit">应用手动方案</button><button id="auto" type="submit">自动寻优</button></div>
 <p id="info"></p>
-<details><summary>教学模型与限制</summary>滚轮缩放，拖动平移，双击复位。摩纳哥历史路网，24 个可选路口。按 OSM 道路几何与单行标记寻路，未计入转弯禁令。背景车辆在各段独立跟驰，步长不超过 0.1 秒。我的车辆按干道速度积分。相邻平行干道的司机按记忆负载差每分钟重新选路。按位置和朝向划分 12 个负载区，双向共用干道负载，订单按路径长度增加一次预约需求。通勤沿固定自由流最短时间路线，按逐分钟车速积分。更改出发时刻会切换初始车流样本。导航搜索比较全程耗时，路口搜索只比较出发瞬间首段车速。逐单采样，不保证全局最优。预设取自筛选，未验证拓扑可迁性。</details>
+<details><summary>教学模型与限制</summary>滚轮缩放，拖动平移，双击复位。摩纳哥历史路网，24 个可选路口。按 OSM 道路几何与单行标记寻路，未计入转弯禁令。背景车辆逐车跟驰，跨路口分流，积分步长不超过 0.05 秒。路色按约 15 米内的车速与密度估计。跳转进度时按该时刻负载重新生成背景车辆。我的车辆按干道速度积分。相邻平行干道的司机按记忆负载差每分钟重新选路。按位置和朝向划分 12 个负载区，双向共用干道负载，订单按路径长度增加一次预约需求。通勤沿固定自由流最短时间路线，按逐分钟车速积分。更改出发时刻会切换初始车流样本。导航搜索比较全程耗时，路口搜索只比较出发瞬间首段车速。逐单采样，不保证全局最优。预设取自筛选，未验证拓扑可迁性。</details>
 </form></dialog>
 <script>
 /* The map and units are shared with scripts/route_choice.py. */
@@ -419,11 +425,257 @@ const Flow=(()=>{
       if((this.cars.at(-1)?.x??Infinity)>12+2*free)this.cars.push({x:0,v:free*.65});
     }
   }
-  return {point,Lane};
+  // Each directed lane keeps vehicles in downstream-first order. The aggregate
+  // navigation model supplies desired speeds, not positions or queue lengths.
+  class Network {
+    constructor(city){
+      this.city=city;
+      this.lanes=city.edges.map(e=>new Lane(e));
+      this.reverse=city.edges.map(e=>e.one?null:new Lane(e));
+      this.all=this.lanes.concat(this.reverse.filter(Boolean));
+      const outgoing=new Map();
+      for(const lane of this.all){
+        const e=lane.edge,reverse=lane===this.reverse[e.id];
+        lane.from=reverse?e.v:e.u;
+        lane.to=reverse?e.u:e.v;
+        if(!outgoing.has(lane.from))outgoing.set(lane.from,[]);
+        outgoing.get(lane.from).push(lane);
+      }
+      for(const lane of this.all){
+        lane.exits=(outgoing.get(lane.to)||[]).filter(next=>next.to!==lane.from);
+      }
+    }
+    car(x,v){
+      const id=++this.serial;
+      return {id,x,v,brake:false,next:null,remaining:500+id*373%1300};
+    }
+    speeds(row){
+      // Within one forecast minute the model reuses its immutable load row.
+      for(const lane of this.all)lane.free=this.city.speed(lane.edge,row)/3.6;
+      this.row=row;
+    }
+    reset(row){
+      this.serial=0;
+      this.speeds(row);
+      for(const lane of this.all){
+        lane.cars.length=0;
+        const spacing=9+2*lane.free;
+        for(let x=lane.length-3;x>=3;x-=spacing)lane.cars.push(this.car(x,lane.free));
+      }
+    }
+    choose(lane,c){
+      // Stable driver preferences, with faster, less crowded exits preferred.
+      let best=-1;
+      for(const next of lane.exits){
+        const preference=((Math.imul(c.id,2654435761)^Math.imul(next.edge.id+1,1597334677))>>>0)/4294967296;
+        const score=(.25+preference)*next.free/(1+8*next.cars.length/next.length);
+        if(score>best){best=score;c.next=next}
+      }
+    }
+    step(row,dt){
+      if(!(dt>0&&dt<=.05))throw new RangeError('逐车步长须在 (0, 0.05] 秒内');
+      if(row!==this.row)this.speeds(row);
+      for(const lane of this.all){
+        let front=Infinity,frontSpeed=0;
+        const first=lane.cars[0];
+        if(first&&first.remaining>lane.length-first.x&&lane.exits.length){
+          if(!first.next)this.choose(lane,first);
+          const target=first.next.cars;
+          const tail=target[target.length-1];
+          if(tail){front=lane.length+tail.x;frontSpeed=tail.v}
+        }
+        for(const c of lane.cars){
+          const gap=Math.max(.01,front-c.x-4);
+          const safe=2+Math.max(0,c.v*(1.25+(c.v-frontSpeed)/4));
+          const ratio=c.v/lane.free;
+          const accel=1.8*(1-ratio*ratio*ratio*ratio-(safe/gap)**2);
+          const old=c.v;
+          c.v=Math.min(Math.max(0,gap-1)/dt,Math.max(0,old+dt*Math.max(-5,accel)));
+          c.brake=c.v<old-.35*dt||c.v<.3;
+          c.x+=c.v*dt;c.remaining-=c.v*dt;
+          front=c.x;frontSpeed=c.v;
+        }
+      }
+      // Transfer after all updates so one vehicle cannot advance twice. The
+      // second merge check prevents simultaneous arrivals sharing a position.
+      for(const lane of this.all){
+        const c=lane.cars[0];
+        if(c&&c.x>=lane.length){
+          const next=c.next,overshoot=c.x-lane.length;
+          const tail=next&&next.cars[next.cars.length-1];
+          if(tail&&tail.x-overshoot<5){
+            c.x=lane.length-.001;c.v=0;c.brake=true;
+          }else{
+            lane.cars.shift();
+            if(next){
+              c.x=overshoot;c.next=null;
+              next.cars.push(c);
+            }
+          }
+        }
+        // Local origins replenish demand at sufficiently large openings.
+        const last=lane.cars[lane.cars.length-1];
+        if(lane.length>18&&(last?last.x:lane.length)>20+3.2*lane.free){
+          lane.cars.push(this.car(0,lane.free*.65));
+        }
+      }
+    }
+  }
+  return {point,Lane,Network};
 })();
 if(typeof module!=='undefined')module.exports=Flow;
 </script>
 <script>
+'use strict';
+const Drive=(()=>{
+  const point=typeof module==='undefined'?Flow.point:require('./flow.js').point;
+  function smooth(u){
+    const v=Math.min(1,Math.max(0,u));
+    return v*v*(3-2*v);
+  }
+  // t is in minutes, output is simulated seconds per wall-clock second.
+  function rate(t,follow){
+    if(t<0)return 1+179*smooth(-t/.55);
+    return follow?1+15*smooth((60*t-4)/30):81;
+  }
+
+  // Walk along the directed route so short ramps do not reset the bearing.
+  function sample(path,i,d){
+    while(i>0&&d<0)d+=path[--i].offsets.at(-1);
+    while(i<path.length-1&&d>path[i].offsets.at(-1)){
+      d-=path[i++].offsets.at(-1);
+    }
+    const e=path[i];
+    return point(e,Math.min(1,Math.max(0,d/e.offsets.at(-1))));
+  }
+
+  class Camera {
+    constructor(){
+      this.mix=0;
+      this.heading=null;
+      this.angle=0;
+    }
+    update({path,seg,f,car,dt,W,H,follow,X,Y,scale}){
+      const before=smooth(this.mix);
+      this.mix=Math.max(0,Math.min(1,this.mix+(follow?1:-1)*dt/.85));
+      if(!this.mix){
+        this.heading=null;
+        this.angle=0;
+        return {x:X,y:Y,angle:0,scale};
+      }
+      const i=path.findIndex(e=>e.id===seg.e.id&&e.from===seg.e.from);
+      const d=f*seg.e.offsets.at(-1);
+      const a=sample(path,i,d-10),b=sample(path,i,d+32);
+      const bearing=-Math.PI/2-Math.atan2(b.y-a.y,b.x-a.x);
+      if(this.heading===null)this.heading=Math.atan2(Math.sin(bearing),Math.cos(bearing));
+      const delta=bearing-this.heading;
+      this.heading+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt/.14));
+      const k=smooth(this.mix);
+      // Unwrap around the current view even when crossing ±π mid-transition.
+      const target=follow?this.heading:0;
+      const diff=target-this.angle;
+      const weight=follow?k:1-k;
+      const previous=follow?before:1-before;
+      const amount=previous<1?(weight-previous)/(1-previous):1;
+      this.angle+=Math.atan2(Math.sin(diff),Math.cos(diff))*amount;
+      const angle=this.angle;
+      const s=scale*(Math.min(W/295,H/242)/scale)**k;
+      // Blend the screen anchor, then solve for translation around the car.
+      const cos=Math.cos(angle),sin=Math.sin(angle);
+      const x=(1-k)*(X+scale*car.x)+k*W*.5-s*(cos*car.x-sin*car.y);
+      const y=(1-k)*(Y+scale*car.y)+k*H*.66-s*(sin*car.x+cos*car.y);
+      return {x,y,angle,scale:s};
+    }
+  }
+  return {Camera,rate};
+})();
+if(typeof module!=='undefined')module.exports=Drive;
+</script><script>
+// Road geometry is static. Only the traffic samples and vehicle positions change.
+const Streets=(()=>{
+  const stops=[[0,172,26,60],[14,216,47,64],[25,248,144,55],[40,231,173,30],[55,0,160,114],[75,0,130,111]];
+  function color(v,light){
+    let i=1;
+    while(i<stops.length-1&&v>stops[i][0])i++;
+    const a=stops[i-1],b=stops[i],f=Math.min(1,(v-a[0])/(b[0]-a[0]));
+    return 'rgb('+[1,2,3].map(k=>Math.round((a[k]*(1-f)+b[k]*f)*(1-light)+255*light)).join(',')+')';
+  }
+  const palettes=[.16,.42,.65].map(light=>Array.from({length:76},(_,i)=>color(i,light)));
+  function prepare(e){
+    const n=Math.max(1,Math.round(e.length*1000/15));
+    const samples=Array.from({length:n+1},(_,i)=>Flow.point(e,i/n));
+    const spans=[];
+    let k=1;
+    for(let i=1;i<=n;i++){
+      const p=samples[i-1],q=samples[i],path=new Path2D();
+      path.moveTo(p.x,p.y);
+      while(k<e.points.length-1&&e.offsets[k]<e.offsets.at(-1)*i/n){
+        path.lineTo(...e.points[k++]);
+      }
+      path.lineTo(q.x,q.y);
+      spans.push({p,q,path});
+    }
+    const xs=e.points.map(p=>p[0]),ys=e.points.map(p=>p[1]);
+    return {spans,samples,minX:Math.min(...xs),maxX:Math.max(...xs),minY:Math.min(...ys),maxY:Math.max(...ys)};
+  }
+  // Smooth the speed and headway within a small neighbourhood of each sample.
+  // The corridor estimate supplies a weak prior where there are no cars.
+  function speeds(lane,reverse,n,free){
+    const result=new Float32Array(n+1),weights=new Float32Array(n+1);
+    function accumulate(track,back){
+      if(!track)return;
+      for(const c of track.cars){
+        const u=(back?1-c.x/track.length:c.x/track.length)*n;
+        for(let i=Math.max(0,Math.floor(u)-1);i<=Math.min(n,Math.ceil(u)+1);i++){
+          const w=Math.max(0,1-Math.abs(u-i)/1.55);
+          weights[i]+=w;result[i]+=w*c.v*3.6;
+        }
+      }
+    }
+    accumulate(lane,false);accumulate(reverse,true);
+    for(let i=0;i<=n;i++){
+      const density=weights[i]/(reverse?2:1);
+      result[i]=(result[i]+.25*free)/(.25+weights[i])/(1+.18*Math.max(0,density-1.3));
+    }
+    return result;
+  }
+  function paint(g,geometry,values,width,tone=0){
+    const palette=palettes[tone];
+    g.lineWidth=width;
+    for(let i=0;i<geometry.spans.length;i++){
+      const {p,q,path}=geometry.spans[i];
+      const c=palette[Math.round(values[i])],d=palette[Math.round(values[i+1])];
+      if(c===d)g.strokeStyle=c;
+      else{
+        const grad=g.createLinearGradient(p.x,p.y,q.x,q.y);
+        grad.addColorStop(0,c);grad.addColorStop(1,d);g.strokeStyle=grad;
+      }
+      g.stroke(path);
+    }
+  }
+  function cars(g,e,lane,back,width,scale){
+    if(!lane)return;
+    for(const c of lane.cars){
+      const u=back?1-c.x/lane.length:c.x/lane.length;
+      const p=Flow.point(e,u),q=Flow.point(e,Math.min(1,u+1/lane.length));
+      const angle=Math.atan2(q.y-p.y,q.x-p.x)+(back?Math.PI:0);
+      const shift=e.one?0:width*.215;
+      const x=p.x-shift*Math.sin(angle),y=p.y+shift*Math.cos(angle);
+      // Keep the diameter below both the lane width and minimum following gap.
+      const radius=Math.min(1.85,width*.19,6/scale);
+      g.beginPath();g.arc(x,y,radius,0,Math.PI*2);
+      g.fillStyle=c.brake?'#ff183e':back?'#224974':'#072a45';
+      g.fill();
+      if(scale>=.85){
+        g.lineWidth=Math.min(.45,1.4/scale);
+        g.strokeStyle='#fff';g.stroke();
+      }
+    }
+  }
+  return {prepare,speeds,paint,cars};
+})();
+if(typeof module!=='undefined')module.exports=Streets;
+</script><script>
 'use strict';
 const $=id=>document.getElementById(id);
 const {nodes,stops,edges,route,speed,evaluate}=City;
@@ -458,18 +710,18 @@ function load(config,orders){
 }
 function sense(){
   $('sense').textContent=local?'家门口路口':'导航报时';
-  $('phase').hidden=local;
+  $('phase').querySelector('small').textContent=local?'起点路口 · '+label(cfg.from):'三维负载差';
   select(active,t);
 }
 $('sense').onclick=()=>{local=!local;sense()};
 $('movie').onclick=()=>{
-  resize();load(preset,demo);local=false;sense();select(base,0);movie=playing=true;
+  $('pace').value='auto';switchView(false);resize();load(preset,demo);local=false;sense();select(base,0);movie=playing=true;
 };
 $('play').onclick=()=>{
-  if(t>=active.duration)t=active===base?0:Math.min(0,...alt.orders.map(o=>o.t))-1;
+  if(t>=active.duration)t=active===base?0:Math.max(-20,Math.min(0,...alt.orders.map(o=>o.t))-1);
   playing=!playing;
 };
-$('progress').oninput=e=>{movie=playing=false;t=+e.target.value};
+$('progress').oninput=e=>{movie=playing=false;flowRun=null;t=+e.target.value};
 for(const id of ['base','alter'])$(id).onclick=()=>{
   movie=false;select(id==='base'?base:alt,t);
 };
@@ -517,12 +769,13 @@ $('settings').onsubmit=e=>{
       orders.push({from:+a.value,to:+b.value,t:-delta});
     }
   }
-  load(config,orders);$('panel').close();
+  load(config,orders);switchView(false);sense();$('panel').close();
   t=Math.max(-20,Math.min(0,...orders.map(o=>o.t))-.7);playing=true;
 };
 let zoom=1,pan;
 $('map').onwheel=e=>{
   e.preventDefault();
+  if(follow)return;
   const next=Math.min(8,Math.max(1,zoom*Math.exp(-e.deltaY*.0016)));
   X=e.clientX+(X-e.clientX)*next/zoom;
   Y=e.clientY+(Y-e.clientY)*next/zoom;
@@ -530,11 +783,12 @@ $('map').onwheel=e=>{
   if(zoom===1)resize();
 };
 $('map').onpointerdown=e=>{
+  if(follow)return;
   e.target.setPointerCapture(e.pointerId);pan={x:e.clientX-X,y:e.clientY-Y};
 };
 $('map').onpointermove=e=>{if(pan){X=e.clientX-pan.x;Y=e.clientY-pan.y}};
 $('map').onpointerup=$('map').onpointercancel=()=>pan=null;
-$('map').ondblclick=()=>resize();
+$('map').ondblclick=()=>{switchView(false);resize()};
 function resize(){
   zoom=1;
   W=innerWidth;H=innerHeight;
@@ -545,19 +799,28 @@ function resize(){
 }
 function circle(p,r,color,fill=true){
   g.beginPath();g.arc(p.x,p.y,r,0,Math.PI*2);
-  if(fill){g.fillStyle=color;g.fill()}else{g.strokeStyle=color;g.lineWidth=1.5/scale;g.stroke()}
+  if(fill){g.fillStyle=color;g.fill()}else{g.strokeStyle=color;g.lineWidth=1.5/viewScale;g.stroke()}
 }
-const lanes=edges.map(e=>new Flow.Lane(e));
-let flowTime,flowRun;
+const network=new Flow.Network(City);
+const streets=edges.map(Streets.prepare);
+const camera=new Drive.Camera();
+let flowTime,flowRun,follow=false,view,viewScale;
+function switchView(value){
+  follow=value;
+  $('follow').classList.toggle('active',follow);
+  $('overview').classList.toggle('active',!follow);
+  document.body.classList.toggle('following',follow);
+}
+$('follow').onclick=()=>switchView(true);
+$('overview').onclick=()=>{resize();switchView(false)};
 function simulate(){
-  if(flowRun!==active||t<flowTime||t-flowTime>.2){
+  if(flowRun!==active||t<flowTime){
     flowRun=active;flowTime=t;
-    for(const lane of lanes)lane.reset(active.rows[20+Math.floor(t)]);
+    network.reset(active.rows[20+Math.floor(t)]);
   }
   while(t-flowTime>1e-9){
-    const dt=Math.min(.1,(t-flowTime)*60);
-    const row=active.rows[20+Math.floor(flowTime)];
-    for(const lane of lanes)lane.step(row,dt);
+    const dt=Math.min(.05,(t-flowTime)*60);
+    network.step(active.rows[20+Math.floor(flowTime)],dt);
     flowTime+=dt/60;
   }
 }
@@ -566,29 +829,43 @@ function stroke(points,color,width){
   for(const [x,y] of points)g.lineTo(x,y);
   g.stroke();
 }
-function road(e,row,now){
-  const v=speed(e,row),visible=!local||e.u===cfg.from||e.v===cfg.from;
-  const color=!visible?'#cbd6dd':v<15?'#d9374d':v<25?'#ef7352':v<41?'#e59d22':v<55?'#6fb745':'#00a277';
+function road(e,row,now,bounds){
+  const geo=streets[e.id];
+  if(geo.minX>bounds.right||geo.maxX<bounds.left||geo.minY>bounds.bottom||geo.maxY<bounds.top)return;
+  const v=speed(e,row);
   const mine=path.some(r=>r.id===e.id);
-  const width=e.over?24:e.ramp?18:e.kind==='residential'?8:14;
+  const lane=network.lanes[e.id],reverse=network.reverse[e.id];
+  const width=Math.max(e.one?5:8,(e.over?6:e.ramp?4:e.kind==='residential'?2.5:4)/viewScale);
   if(e.over){
     g.shadowColor='#28304490';g.shadowBlur=6;g.shadowOffsetY=5;
-    stroke(e.points,'#fff',width+15);
+    stroke(e.points,'#fff',width+6/viewScale);
     g.shadowBlur=0;g.shadowOffsetY=0;
   }
   if(mine){
-    stroke(e.points,'#072e74',width+23);
-    stroke(e.points,'#87ebff',width+12);
+    stroke(e.points,'#072e74',width+10/viewScale);
+    stroke(e.points,'#87ebff',width+5/viewScale);
   }
   g.globalAlpha=.18+.07*Math.sin(now*(v<15?6:2)+e.line);
-  stroke(e.points,color,width+9);
-  g.globalAlpha=e.tunnel?.55:1;
-  stroke(e.points,color,width);g.globalAlpha=1;
-  if(!visible)return;
-  for(const car of lanes[e.id].cars){
-    const p=Flow.point(e,car.x/lanes[e.id].length);
-    circle(p,width*.26,'#ffffffdc');
+  stroke(e.points,'#69869d',width+3/viewScale);
+  g.globalAlpha=1;
+  const speeds=Streets.speeds(lane,reverse,geo.spans.length,v);
+  Streets.paint(g,geo,speeds,width,e.tunnel?2:viewScale>1?1:0);
+  g.globalAlpha=1;
+  Streets.cars(g,e,lane,false,width,viewScale);
+  Streets.cars(g,e,reverse,true,width,viewScale);
+}
+function junction(row){
+  const home=nodes[cfg.from];
+  plot.fillStyle='#eff5fa';plot.fillRect(0,0,300,158);
+  plot.save();plot.translate(150,79);plot.scale(1.4,1.4);plot.translate(-home.x,-home.y);
+  for(const e of edges){
+    if(e.u!==cfg.from&&e.v!==cfg.from)continue;
+    const lane=network.lanes[e.id],reverse=network.reverse[e.id],geo=streets[e.id];
+    Streets.paint(plot,geo,Streets.speeds(lane,reverse,geo.spans.length,speed(e,row)),10);
+    Streets.cars(plot,e,lane,false,10,1.4);
+    Streets.cars(plot,e,reverse,true,10,1.4);
   }
+  plot.restore();
 }
 function projection(index){
   plot.clearRect(0,0,300,158);
@@ -613,18 +890,24 @@ function render(now,elapsed){
   const f=seg.start+(seg.finish-seg.start)*Math.max(0,t-seg.t)/(seg.end-seg.t);
   const car=Flow.point(seg.e,f);
   g.fillStyle='#f5f7f6';g.fillRect(0,0,W,H);
-  g.save();g.translate(X,Y);g.scale(scale,scale);g.lineCap='round';g.lineJoin='round';
-  for(const points of City.map.background)stroke(points,'#dae3e3',5);
-  for(const over of [false,true])for(const e of edges)if(e.over===over)road(e,row,now);
-  const unit=1/scale;
+  view=camera.update({path,seg,f,car,dt:elapsed,W,H,follow,X,Y,scale});
+  viewScale=view.scale;
+  const radius=Math.hypot(W,H)/viewScale;
+  const bounds={left:car.x-radius,right:car.x+radius,top:car.y-radius,bottom:car.y+radius};
+  if(camera.mix<1)Object.assign(bounds,{left:-Infinity,right:Infinity,top:-Infinity,bottom:Infinity});
+  g.save();g.translate(view.x,view.y);g.rotate(view.angle);g.scale(viewScale,viewScale);g.lineCap='round';g.lineJoin='round';
+  for(const points of City.map.background)stroke(points,'#dae3e3',Math.min(5,2/viewScale));
+  for(const over of [false,true])for(const e of edges)if(e.over===over)road(e,row,now,bounds);
+  const unit=1/viewScale;
   g.font='bold '+12*unit+'px monospace';g.textAlign='center';
   for(const p of stops){
     const endpoint=p.id===cfg.from||p.id===cfg.to;
     const r=endpoint?7:3.6+.7*Math.sin(now*3+p.id);
     circle(p,(r+2)*unit,'white');circle(p,r*unit,endpoint?'#1647a2':'#344961');
     const text=(endpoint?(p.id===cfg.from?'起点 ':'终点 '):'')+p.name;
-    const y=p.y-(endpoint?24:10)*unit;
-    g.lineWidth=3*unit;g.strokeStyle='#fff';g.strokeText(text,p.x,y);g.fillStyle='#203655';g.fillText(text,p.x,y);
+    g.save();g.translate(p.x,p.y);g.rotate(-view.angle);
+    const y=-(endpoint?24:10)*unit;
+    g.lineWidth=3*unit;g.strokeStyle='#fff';g.strokeText(text,0,y);g.fillStyle='#203655';g.fillText(text,0,y);g.restore();
   }
   for(const order of active.orders){
     const age=t-order.t;
@@ -635,28 +918,36 @@ function render(now,elapsed){
     for(const e of route(order.from,order.to))stroke(e.points,'#ae2bcc',14);
     g.globalAlpha=1;
   }
+  g.translate(car.x,car.y);g.rotate(-view.angle);
   g.shadowBlur=14;g.shadowColor='#1a82ff';
-  circle(car,(18+3*Math.sin(now*5))*unit,'#165fee',false);circle(car,13*unit,'#1248c1');
-  g.shadowBlur=0;g.fillStyle='white';g.fillText('我',car.x,car.y+4*unit);
+  circle({x:0,y:0},(18+3*Math.sin(now*5))*unit,'#165fee',false);circle({x:0,y:0},13*unit,'#1248c1');
+  g.shadowBlur=0;g.fillStyle='white';if(camera.mix>.5){
+    g.beginPath();g.moveTo(0,-10*unit);g.lineTo(8*unit,8*unit);
+    g.lineTo(0,4*unit);g.lineTo(-8*unit,8*unit);g.fill();
+  }else g.fillText('我',0,4*unit);
   g.restore();
-  if(!local)projection(index);
+  if(local)junction(row);else projection(index);
   $('clock').textContent=clock(cfg.start+t,true);
   $('status').textContent=t<0?'出发前':t>=active.duration?'已抵达':'在途 '+duration(t);
   $('time').textContent=local&&t<active.duration?'—':duration(active.duration);
-  $('speed').textContent=Math.round(local?speed(path[0],row):t<0||t>=active.duration?0:seg.v)+' km/h';
+  $('speed').textContent=Math.round(t<0||t>=active.duration?0:seg.v)+' km/h';
   $('caption').textContent=local?'抵达后结算':'预计全程';
   const orders=active.orders.map(o=>clock(cfg.start+o.t)+' '+label(o.from)+' → '+label(o.to)).join('　');
   const diff=base.duration-alt.duration;
-  $('note').textContent=local?'起点首段实测速度 · 周边路况可见':active===base?'原始通勤　·　无额外订单':orders?orders+'　 ·　'+(diff>=0?'节省 ':'增加 ')+duration(Math.abs(diff)):'未投放额外订单';
+  $('note').textContent=local?'起点首段 '+Math.round(speed(path[0],row))+' km/h · 路口观测':active===base?'原始通勤　·　无额外订单':orders?orders+'　 ·　'+(diff>=0?'节省 ':'增加 ')+duration(Math.abs(diff)):'未投放额外订单';
   $('progress').value=t;
   $('play').textContent=playing?'暂停':t===active.duration?'重播':'播放';
 }
 function animate(ms){
   const elapsed=Math.min(.1,(ms-previous)/1000);previous=ms;
   if(playing){
-    t=Math.min(active.duration,t+elapsed*($("pace").value==="1"?1/60:t<0?2.5:1.35));
+    const pace=$('pace').value;
+    const rate=pace==='1'?1:pace==='fast'?81:Drive.rate(t,follow);
+    const crossing=t<0&&t+elapsed*rate/60>=0;
+    t=crossing?0:Math.min(active.duration,t+elapsed*rate/60);
+    if(crossing&&pace==='auto')switchView(true);
     if(t>=active.duration){
-      if(movie&&active===base)select(alt,-16);
+      if(movie&&active===base){switchView(false);select(alt,-16)}
       else playing=movie=false;
     }
   }

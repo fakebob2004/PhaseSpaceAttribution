@@ -32,18 +32,18 @@ function load(config,orders){
 }
 function sense(){
   $('sense').textContent=local?'家门口路口':'导航报时';
-  $('phase').hidden=local;
+  $('phase').querySelector('small').textContent=local?'起点路口 · '+label(cfg.from):'三维负载差';
   select(active,t);
 }
 $('sense').onclick=()=>{local=!local;sense()};
 $('movie').onclick=()=>{
-  resize();load(preset,demo);local=false;sense();select(base,0);movie=playing=true;
+  $('pace').value='auto';switchView(false);resize();load(preset,demo);local=false;sense();select(base,0);movie=playing=true;
 };
 $('play').onclick=()=>{
-  if(t>=active.duration)t=active===base?0:Math.min(0,...alt.orders.map(o=>o.t))-1;
+  if(t>=active.duration)t=active===base?0:Math.max(-20,Math.min(0,...alt.orders.map(o=>o.t))-1);
   playing=!playing;
 };
-$('progress').oninput=e=>{movie=playing=false;t=+e.target.value};
+$('progress').oninput=e=>{movie=playing=false;flowRun=null;t=+e.target.value};
 for(const id of ['base','alter'])$(id).onclick=()=>{
   movie=false;select(id==='base'?base:alt,t);
 };
@@ -91,12 +91,13 @@ $('settings').onsubmit=e=>{
       orders.push({from:+a.value,to:+b.value,t:-delta});
     }
   }
-  load(config,orders);$('panel').close();
+  load(config,orders);switchView(false);sense();$('panel').close();
   t=Math.max(-20,Math.min(0,...orders.map(o=>o.t))-.7);playing=true;
 };
 let zoom=1,pan;
 $('map').onwheel=e=>{
   e.preventDefault();
+  if(follow)return;
   const next=Math.min(8,Math.max(1,zoom*Math.exp(-e.deltaY*.0016)));
   X=e.clientX+(X-e.clientX)*next/zoom;
   Y=e.clientY+(Y-e.clientY)*next/zoom;
@@ -104,11 +105,12 @@ $('map').onwheel=e=>{
   if(zoom===1)resize();
 };
 $('map').onpointerdown=e=>{
+  if(follow)return;
   e.target.setPointerCapture(e.pointerId);pan={x:e.clientX-X,y:e.clientY-Y};
 };
 $('map').onpointermove=e=>{if(pan){X=e.clientX-pan.x;Y=e.clientY-pan.y}};
 $('map').onpointerup=$('map').onpointercancel=()=>pan=null;
-$('map').ondblclick=()=>resize();
+$('map').ondblclick=()=>{switchView(false);resize()};
 function resize(){
   zoom=1;
   W=innerWidth;H=innerHeight;
@@ -119,19 +121,28 @@ function resize(){
 }
 function circle(p,r,color,fill=true){
   g.beginPath();g.arc(p.x,p.y,r,0,Math.PI*2);
-  if(fill){g.fillStyle=color;g.fill()}else{g.strokeStyle=color;g.lineWidth=1.5/scale;g.stroke()}
+  if(fill){g.fillStyle=color;g.fill()}else{g.strokeStyle=color;g.lineWidth=1.5/viewScale;g.stroke()}
 }
-const lanes=edges.map(e=>new Flow.Lane(e));
-let flowTime,flowRun;
+const network=new Flow.Network(City);
+const streets=edges.map(Streets.prepare);
+const camera=new Drive.Camera();
+let flowTime,flowRun,follow=false,view,viewScale;
+function switchView(value){
+  follow=value;
+  $('follow').classList.toggle('active',follow);
+  $('overview').classList.toggle('active',!follow);
+  document.body.classList.toggle('following',follow);
+}
+$('follow').onclick=()=>switchView(true);
+$('overview').onclick=()=>{resize();switchView(false)};
 function simulate(){
-  if(flowRun!==active||t<flowTime||t-flowTime>.2){
+  if(flowRun!==active||t<flowTime){
     flowRun=active;flowTime=t;
-    for(const lane of lanes)lane.reset(active.rows[20+Math.floor(t)]);
+    network.reset(active.rows[20+Math.floor(t)]);
   }
   while(t-flowTime>1e-9){
-    const dt=Math.min(.1,(t-flowTime)*60);
-    const row=active.rows[20+Math.floor(flowTime)];
-    for(const lane of lanes)lane.step(row,dt);
+    const dt=Math.min(.05,(t-flowTime)*60);
+    network.step(active.rows[20+Math.floor(flowTime)],dt);
     flowTime+=dt/60;
   }
 }
@@ -140,29 +151,43 @@ function stroke(points,color,width){
   for(const [x,y] of points)g.lineTo(x,y);
   g.stroke();
 }
-function road(e,row,now){
-  const v=speed(e,row),visible=!local||e.u===cfg.from||e.v===cfg.from;
-  const color=!visible?'#cbd6dd':v<15?'#d9374d':v<25?'#ef7352':v<41?'#e59d22':v<55?'#6fb745':'#00a277';
+function road(e,row,now,bounds){
+  const geo=streets[e.id];
+  if(geo.minX>bounds.right||geo.maxX<bounds.left||geo.minY>bounds.bottom||geo.maxY<bounds.top)return;
+  const v=speed(e,row);
   const mine=path.some(r=>r.id===e.id);
-  const width=e.over?24:e.ramp?18:e.kind==='residential'?8:14;
+  const lane=network.lanes[e.id],reverse=network.reverse[e.id];
+  const width=Math.max(e.one?5:8,(e.over?6:e.ramp?4:e.kind==='residential'?2.5:4)/viewScale);
   if(e.over){
     g.shadowColor='#28304490';g.shadowBlur=6;g.shadowOffsetY=5;
-    stroke(e.points,'#fff',width+15);
+    stroke(e.points,'#fff',width+6/viewScale);
     g.shadowBlur=0;g.shadowOffsetY=0;
   }
   if(mine){
-    stroke(e.points,'#072e74',width+23);
-    stroke(e.points,'#87ebff',width+12);
+    stroke(e.points,'#072e74',width+10/viewScale);
+    stroke(e.points,'#87ebff',width+5/viewScale);
   }
   g.globalAlpha=.18+.07*Math.sin(now*(v<15?6:2)+e.line);
-  stroke(e.points,color,width+9);
-  g.globalAlpha=e.tunnel?.55:1;
-  stroke(e.points,color,width);g.globalAlpha=1;
-  if(!visible)return;
-  for(const car of lanes[e.id].cars){
-    const p=Flow.point(e,car.x/lanes[e.id].length);
-    circle(p,width*.26,'#ffffffdc');
+  stroke(e.points,'#69869d',width+3/viewScale);
+  g.globalAlpha=1;
+  const speeds=Streets.speeds(lane,reverse,geo.spans.length,v);
+  Streets.paint(g,geo,speeds,width,e.tunnel?2:viewScale>1?1:0);
+  g.globalAlpha=1;
+  Streets.cars(g,e,lane,false,width,viewScale);
+  Streets.cars(g,e,reverse,true,width,viewScale);
+}
+function junction(row){
+  const home=nodes[cfg.from];
+  plot.fillStyle='#eff5fa';plot.fillRect(0,0,300,158);
+  plot.save();plot.translate(150,79);plot.scale(1.4,1.4);plot.translate(-home.x,-home.y);
+  for(const e of edges){
+    if(e.u!==cfg.from&&e.v!==cfg.from)continue;
+    const lane=network.lanes[e.id],reverse=network.reverse[e.id],geo=streets[e.id];
+    Streets.paint(plot,geo,Streets.speeds(lane,reverse,geo.spans.length,speed(e,row)),10);
+    Streets.cars(plot,e,lane,false,10,1.4);
+    Streets.cars(plot,e,reverse,true,10,1.4);
   }
+  plot.restore();
 }
 function projection(index){
   plot.clearRect(0,0,300,158);
@@ -187,18 +212,24 @@ function render(now,elapsed){
   const f=seg.start+(seg.finish-seg.start)*Math.max(0,t-seg.t)/(seg.end-seg.t);
   const car=Flow.point(seg.e,f);
   g.fillStyle='#f5f7f6';g.fillRect(0,0,W,H);
-  g.save();g.translate(X,Y);g.scale(scale,scale);g.lineCap='round';g.lineJoin='round';
-  for(const points of City.map.background)stroke(points,'#dae3e3',5);
-  for(const over of [false,true])for(const e of edges)if(e.over===over)road(e,row,now);
-  const unit=1/scale;
+  view=camera.update({path,seg,f,car,dt:elapsed,W,H,follow,X,Y,scale});
+  viewScale=view.scale;
+  const radius=Math.hypot(W,H)/viewScale;
+  const bounds={left:car.x-radius,right:car.x+radius,top:car.y-radius,bottom:car.y+radius};
+  if(camera.mix<1)Object.assign(bounds,{left:-Infinity,right:Infinity,top:-Infinity,bottom:Infinity});
+  g.save();g.translate(view.x,view.y);g.rotate(view.angle);g.scale(viewScale,viewScale);g.lineCap='round';g.lineJoin='round';
+  for(const points of City.map.background)stroke(points,'#dae3e3',Math.min(5,2/viewScale));
+  for(const over of [false,true])for(const e of edges)if(e.over===over)road(e,row,now,bounds);
+  const unit=1/viewScale;
   g.font='bold '+12*unit+'px monospace';g.textAlign='center';
   for(const p of stops){
     const endpoint=p.id===cfg.from||p.id===cfg.to;
     const r=endpoint?7:3.6+.7*Math.sin(now*3+p.id);
     circle(p,(r+2)*unit,'white');circle(p,r*unit,endpoint?'#1647a2':'#344961');
     const text=(endpoint?(p.id===cfg.from?'起点 ':'终点 '):'')+p.name;
-    const y=p.y-(endpoint?24:10)*unit;
-    g.lineWidth=3*unit;g.strokeStyle='#fff';g.strokeText(text,p.x,y);g.fillStyle='#203655';g.fillText(text,p.x,y);
+    g.save();g.translate(p.x,p.y);g.rotate(-view.angle);
+    const y=-(endpoint?24:10)*unit;
+    g.lineWidth=3*unit;g.strokeStyle='#fff';g.strokeText(text,0,y);g.fillStyle='#203655';g.fillText(text,0,y);g.restore();
   }
   for(const order of active.orders){
     const age=t-order.t;
@@ -209,28 +240,36 @@ function render(now,elapsed){
     for(const e of route(order.from,order.to))stroke(e.points,'#ae2bcc',14);
     g.globalAlpha=1;
   }
+  g.translate(car.x,car.y);g.rotate(-view.angle);
   g.shadowBlur=14;g.shadowColor='#1a82ff';
-  circle(car,(18+3*Math.sin(now*5))*unit,'#165fee',false);circle(car,13*unit,'#1248c1');
-  g.shadowBlur=0;g.fillStyle='white';g.fillText('我',car.x,car.y+4*unit);
+  circle({x:0,y:0},(18+3*Math.sin(now*5))*unit,'#165fee',false);circle({x:0,y:0},13*unit,'#1248c1');
+  g.shadowBlur=0;g.fillStyle='white';if(camera.mix>.5){
+    g.beginPath();g.moveTo(0,-10*unit);g.lineTo(8*unit,8*unit);
+    g.lineTo(0,4*unit);g.lineTo(-8*unit,8*unit);g.fill();
+  }else g.fillText('我',0,4*unit);
   g.restore();
-  if(!local)projection(index);
+  if(local)junction(row);else projection(index);
   $('clock').textContent=clock(cfg.start+t,true);
   $('status').textContent=t<0?'出发前':t>=active.duration?'已抵达':'在途 '+duration(t);
   $('time').textContent=local&&t<active.duration?'—':duration(active.duration);
-  $('speed').textContent=Math.round(local?speed(path[0],row):t<0||t>=active.duration?0:seg.v)+' km/h';
+  $('speed').textContent=Math.round(t<0||t>=active.duration?0:seg.v)+' km/h';
   $('caption').textContent=local?'抵达后结算':'预计全程';
   const orders=active.orders.map(o=>clock(cfg.start+o.t)+' '+label(o.from)+' → '+label(o.to)).join('　');
   const diff=base.duration-alt.duration;
-  $('note').textContent=local?'起点首段实测速度 · 周边路况可见':active===base?'原始通勤　·　无额外订单':orders?orders+'　 ·　'+(diff>=0?'节省 ':'增加 ')+duration(Math.abs(diff)):'未投放额外订单';
+  $('note').textContent=local?'起点首段 '+Math.round(speed(path[0],row))+' km/h · 路口观测':active===base?'原始通勤　·　无额外订单':orders?orders+'　 ·　'+(diff>=0?'节省 ':'增加 ')+duration(Math.abs(diff)):'未投放额外订单';
   $('progress').value=t;
   $('play').textContent=playing?'暂停':t===active.duration?'重播':'播放';
 }
 function animate(ms){
   const elapsed=Math.min(.1,(ms-previous)/1000);previous=ms;
   if(playing){
-    t=Math.min(active.duration,t+elapsed*($("pace").value==="1"?1/60:t<0?2.5:1.35));
+    const pace=$('pace').value;
+    const rate=pace==='1'?1:pace==='fast'?81:Drive.rate(t,follow);
+    const crossing=t<0&&t+elapsed*rate/60>=0;
+    t=crossing?0:Math.min(active.duration,t+elapsed*rate/60);
+    if(crossing&&pace==='auto')switchView(true);
     if(t>=active.duration){
-      if(movie&&active===base)select(alt,-16);
+      if(movie&&active===base){switchView(false);select(alt,-16)}
       else playing=movie=false;
     }
   }

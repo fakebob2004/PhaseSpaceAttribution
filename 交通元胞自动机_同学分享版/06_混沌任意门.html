@@ -608,9 +608,12 @@ const trafficView=(()=>{
       const v=mean(r.cars.map(c=>c.v))*21.6;
       const times=sim.trips.filter(t=>t.lane===i).slice(-10);
       g.fillStyle='#24384a';g.fillRect(10,y,575,36);
-      g.fillStyle='#e8f2ff';for(let x=12;x<580;x+=26)g.fillRect(x,y+17,13,2);
-      g.fillStyle=i?'#ffb357':'#44ffcf';
-      for(const c of r.cars)g.fillRect(14+9.4*(c.prev+c.v*phase),y+11,8,14);
+      for(const c of r.cars){
+        const x=18+9.4*(c.prev+c.v*phase);
+        g.beginPath();g.arc(x,y+18,3.6,0,2*Math.PI);
+        g.fillStyle=c.brake?'#ff5469':i?'#ffbd5d':'#52ffe1';
+        g.fill();
+      }
       g.font='22px monospace';g.fillStyle=document.body.classList.contains('light')?'#183047':'#ddedff';
       g.fillText('AB'[i]+' '+Math.round((i?1-prob:prob)*100)+'%  '+(r.cars.length?Math.round(v):'—')+' km/h  排队 '+r.queue.length+'  '+(times.length?Math.round(mean(times.map(t=>t.time)))+' s':'—'),10,y-9);
     });
